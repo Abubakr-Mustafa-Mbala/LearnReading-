@@ -13,8 +13,11 @@ export default async () => {
   if (!url || !key || !vpub || !vpriv) return new Response("off");
   const pkey = crypto.createHmac("sha256", vpriv).update("class-reminders").digest("hex");
   const r = await fetch(url + "/rest/v1/rpc/reminders_due", { method: "POST", headers: { apikey: key, authorization: "Bearer " + key, "content-type": "application/json" }, body: JSON.stringify({ p_key: pkey }) }).catch(() => null);
-  if (!r || !r.ok) return new Response("nothing");
-  const list = await r.json().catch(() => []);
+  const list = r && r.ok ? await r.json().catch(() => []) : [];
+  // homework due soon, not handed in yet (database version 28 and later)
+  const h = await fetch(url + "/rest/v1/rpc/hw_reminders_due", { method: "POST", headers: { apikey: key, authorization: "Bearer " + key, "content-type": "application/json" }, body: JSON.stringify({ p_key: pkey }) }).catch(() => null);
+  if (h && h.ok) { const hl = await h.json().catch(() => []); if (Array.isArray(hl) && Array.isArray(list)) list.push(...hl); }
+  if (!Array.isArray(list) || !list.length) return new Response("nothing");
   let sent = 0;
   await Promise.all((Array.isArray(list) ? list : []).map(async s => {
     try {

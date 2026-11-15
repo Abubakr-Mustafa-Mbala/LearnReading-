@@ -27,3 +27,57 @@ self.addEventListener("notificationclick", e => {
     return self.clients.openWindow(url);
   }));
 });
+
+// ---- offline: the app, its last data, and every recording, picture and book page already seen stay on this phone ----
+const SHELL = "rc-shell-v1", MEDIA = "rc-media-v1", DATA = "rc-data-v1";
+const READ_RPC = /\/rest\/v1\/rpc\/(whoami|schema_version|qa_status|qa_public|qa_mine|my_academies|has_teacher|academy_public|my_courses)(\?|$)/;
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+self.addEventListener("fetch", e => {
+  const r = e.request; let u; try { u = new URL(r.url); } catch (x) { return; }
+  if (r.method === "GET" && u.pathname.indexOf("/storage/v1/object/public/") >= 0) { e.respondWith(media(e, r)); return; }
+  if (u.pathname.indexOf("/rest/v1/") >= 0 && (r.method === "GET" || (r.method === "POST" && READ_RPC.test(u.pathname)))) { e.respondWith(data(r)); return; }
+  if (r.method !== "GET") return;
+  if (r.mode === "navigate" && u.origin === self.location.origin) { e.respondWith(page(r)); return; }
+  if ((u.origin === self.location.origin && u.pathname.indexOf("/.netlify/") < 0 && /\.(js|json|webmanifest|png|svg|glb|bin)$/.test(u.pathname)) || /(^|\.)(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.host)) { e.respondWith(fresh(r)); return; }
+});
+// the app's page: the newest when there's a connection, the kept one when there isn't
+async function page(r) {
+  const c = await caches.open(SHELL);
+  try { const res = await fetch(r); if (res.ok) c.put("/__page", res.clone()); return res; }
+  catch (x) { return (await c.match("/__page")) || Response.error(); }
+}
+// scripts and fonts: straight from the phone, refreshed in the background
+async function fresh(r) {
+  const c = await caches.open(SHELL), hit = await c.match(r);
+  const net = fetch(r).then(res => { if (res && (res.ok || res.type === "opaque")) c.put(r, res.clone()); return res; }).catch(() => null);
+  return hit || (await net) || Response.error();
+}
+// the class's data: the newest when there's a connection; offline, what was seen last
+async function data(r) {
+  const c = await caches.open(DATA); let key = r.url;
+  if (r.method === "POST") { const b = await r.clone().text().catch(() => ""); key = r.url + (r.url.indexOf("?") >= 0 ? "&" : "?") + "__b=" + hash(b); }
+  try { const res = await fetch(r); if (res.ok) c.put(new Request(key), res.clone()).catch(() => {}); return res; }
+  catch (x) { const hit = await c.match(key); if (hit) return hit; throw x; }
+}
+// a recording or picture: from the phone if it's kept; else from the internet (and kept for next time)
+async function media(e, r) {
+  const c = await caches.open(MEDIA), key = r.url.split("#")[0], range = r.headers.get("range");
+  const hit = await c.match(key);
+  if (hit) return range ? partial(hit, range) : hit;
+  if (range) { e.waitUntil(keep(c, key)); return fetch(r); }   // playing starts at once; the whole file is kept in the background
+  try { const res = await fetch(key); if (res.ok && res.status === 200 && +(res.headers.get("content-length") || 0) < 80e6) c.put(key, res.clone()).catch(() => {}); return res; }
+  catch (x) { return fetch(r); }
+}
+async function keep(c, key) { try { if (await c.match(key)) return; const res = await fetch(key); if (res.ok && res.status === 200 && +(res.headers.get("content-length") || 0) < 80e6) await c.put(key, res); } catch (x) {} }
+async function partial(res, range) {
+  const buf = await res.clone().arrayBuffer(), n = buf.byteLength, m = /bytes=(\d*)-(\d*)/.exec(range || "");
+  let a = m && m[1] ? +m[1] : 0, b = m && m[2] ? +m[2] : n - 1; if (m && !m[1] && m[2]) { a = Math.max(0, n - +m[2]); b = n - 1; }
+  if (a >= n) return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + n } });
+  b = Math.min(b, n - 1);
+  return new Response(buf.slice(a, b + 1), { status: 206, headers: { "Content-Type": res.headers.get("content-type") || "application/octet-stream", "Content-Range": "bytes " + a + "-" + b + "/" + n, "Content-Length": String(b - a + 1), "Accept-Ranges": "bytes" } });
+}
+// the app asks: is this class kept, and how much is there
+self.addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.t === "forget-data") e.waitUntil(caches.delete(DATA));
+});

@@ -1988,6 +1988,81 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .dlogo.sm{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:var(--paper-2);flex:0 0 auto}.dlogo.sm img{width:100%;height:100%;object-fit:cover}
 
 .roomicons{display:flex;flex-wrap:wrap;gap:6px}.roomicons .iconbtn.on{background:var(--blue-soft);color:var(--blue)}.roomnew{display:flex;flex-direction:column;gap:10px}.roomview{gap:10px}
+
+/* a live Q&A session */
+.qasess{display:flex;flex-direction:column;background:var(--paper)}.qasess .fhead{gap:10px;color:var(--ink);background:var(--paper)}.qasess .fhead .iconbtn{color:var(--ink)}.qasess .recpill{margin-left:auto}
+.qsstage{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;padding:14px;position:relative}
+.qsq{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:28px 24px;border-radius:24px;background:linear-gradient(180deg,#132B4E,#0B1728);color:#fff;box-shadow:0 20px 50px -24px rgba(16,35,63,.6)}
+.qsq small{color:#E2B04F;font:700 13px var(--font);letter-spacing:.08em;text-transform:uppercase}.qsq p{margin:0;font:700 clamp(26px,5.4vw,52px)/1.25 Fraunces,Georgia,serif}.qsq p.ar{font-family:Amiri,serif;line-height:1.7}
+.qsq.done{background:var(--card);color:var(--ink);border:1px dashed var(--line)}.qsq.done p{font-size:26px}
+.qsbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.qsbar .big{width:56px;height:56px}
+.qscam{position:absolute;right:24px;top:24px;width:min(30vw,220px);aspect-ratio:4/3;object-fit:cover;border-radius:14px;transform:scaleX(-1);z-index:2;box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
+.qsrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.qsrow .dcm{flex:1;min-width:0}
+.qsintro{display:flex;flex-direction:column;gap:6px}.btn.big1{min-height:54px;font-size:17px}
+
+/* the clips studio */
+.clips .card{display:flex;flex-direction:column;gap:10px}.clipprev{width:100%;max-height:46vh;border-radius:14px;background:#000}.cliprange{display:flex;gap:8px;flex-wrap:wrap}
+.capduo{display:flex;flex-direction:column;gap:4px;margin:6px 0}.capduo input{width:100%}.capduo .trin{font-size:14px;color:var(--ink-2);background:var(--paper-2)}
+
+/* the lesson as a book: the board on top, the book filling the rest, the tools down the side */
+.full.studio.lessonstudio.bookview>.sbody{flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;display:flex}
+.bookview .sboard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px;width:100%;height:100%;align-items:start}
+.bookview .sboard.rec{grid-template-columns:minmax(0,1fr) 62px}
+.bookview .sboard>.crwrap{grid-column:1;grid-row:1;margin:4px 4px 0}
+.bookview>.sbody .crstage{width:min(100%,calc(34vh * 16 / 9));width:min(100%,calc(34dvh * 16 / 9));margin:0 auto}
+.bookview .sboard>.btools{grid-column:2;grid-row:1 / span 2;flex-direction:column;flex:none;width:62px;max-height:100%;overflow-y:auto;overflow-x:hidden;padding:2px 0;align-self:stretch}
+.bookview .sboard>.btools .tool{width:60px;min-width:0;flex:0 0 auto;padding:5px 2px;font-size:10px}
+.bkstack{grid-column:1;grid-row:2;min-height:0;align-self:stretch;height:auto;overflow-y:auto;overscroll-behavior:contain;padding:4px 6px;display:flex;flex-direction:column;gap:14px;scroll-snap-type:y proximity;border-radius:14px;background:linear-gradient(90deg,rgba(0,0,0,.06),transparent 14px),#F6EFDD}
+.bkpg{scroll-snap-align:start;background:#FFFDF7;border-radius:6px 12px 12px 6px;box-shadow:inset 6px 0 8px -6px rgba(0,0,0,.25),0 6px 16px -10px rgba(16,35,63,.45);padding:8px 8px 10px;display:flex;flex-direction:column;gap:6px}
+.bkpg header{display:flex;align-items:center;gap:8px;color:#1d2433}.bkpg header i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#A8741A;color:#fff;display:grid;place-items:center;font:700 12px var(--font)}.bkpg header b{flex:1;min-width:0;font:700 15px Amiri,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkpg header small{color:#8a8f99}
+.bkpg canvas{width:100%;aspect-ratio:1192/530;border-radius:6px;touch-action:pan-y;display:block}.bkstack.inking canvas{touch-action:none}
+.bknote{margin:0;color:#5b6474;font-size:13.5px;line-height:1.4}.bkend{text-align:center;color:#8a8f99;font:600 13px var(--font);padding:10px 10px 30vh;flex:none}
+.full.studio.lessonstudio.bookview>.sfoot{flex:0 0 auto;max-height:30vh;overflow:auto;gap:6px;padding-top:6px}.full.studio.lessonstudio.bookview>.sfoot>.help,.full.studio.lessonstudio.bookview>.sfoot>.helpbox{display:none}.bookview .mtray{flex-wrap:nowrap;overflow-x:auto}
+[data-theme="dark"] .bkstack{background:#1b1f25}[data-theme="dark"] .bkpg{background:#20242A}[data-theme="dark"] .bkpg header{color:#E6E8EB}
+@media (min-aspect-ratio:5/4) and (min-width:640px){.bookview>.sbody .crstage{width:min(100%,calc(42vh * 16 / 9))}.full.studio.lessonstudio.bookview>.sfoot{max-height:none;overflow:auto}}
+
+/* the feed, like X */
+.feed{gap:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}.feed.fpeek{margin-bottom:10px}
+.ed.feed{padding:0;max-width:640px;margin:0 auto}
+.xpost{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 16px 6px;border-bottom:1px solid var(--line);position:relative}.xpost:last-child{border-bottom:0}.xpost.later{background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.xav{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#10233F;display:grid;place-items:center;flex:0 0 auto}.xav img{width:100%;height:100%;object-fit:cover}.xav b{color:#D9A441;font:800 19px var(--font)}
+.xmain{min-width:0;display:flex;flex-direction:column;gap:4px}
+.xhead{display:flex;align-items:center;gap:4px;min-width:0;font-size:15px;line-height:20px}.xhead>b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.xhead svg{flex:0 0 auto}
+.xmuted{color:var(--ink-3);white-space:nowrap}.xhead .xmuted{font-size:14.5px}
+.xmore{margin-left:auto;border:0;background:transparent;color:var(--ink-3);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}.xmore:hover{background:var(--blue-soft);color:var(--blue)}
+.xto{font-size:13px;color:var(--ink-3)}.xto span{color:var(--blue);font-weight:600}
+.xmenu{position:absolute;right:14px;top:44px;z-index:6;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px -10px rgba(16,35,63,.35);padding:6px;display:flex;flex-direction:column;min-width:220px}
+.xmenu button,.xmenu a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:transparent;border-radius:10px;color:var(--ink);font:600 14.5px var(--font);text-decoration:none;text-align:start}.xmenu button:hover,.xmenu a:hover{background:var(--paper-2)}.xmenu .danger{color:#D93025}
+.xtext p{margin:0;font-size:15.5px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}.xtext p+p{margin-top:2px}
+.xmedia{margin-top:8px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000}.xmedia img,.xmedia video{width:100%;max-height:560px;object-fit:cover;display:block}.xmedia.xyt{background:transparent;border:0}.xmedia.xyt figure{margin:0}
+.xvoice{margin-top:6px}
+.xacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;margin:4px -8px 0;max-width:440px}
+.xact{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--ink-3);font:500 13.5px var(--font);padding:8px;border-radius:99px;min-height:36px;justify-self:start}.xact:hover{color:var(--blue);background:var(--blue-soft)}
+.xact.like:hover,.xact.like.on{color:#F91880}.xact.like:hover{background:rgba(249,24,128,.1)}.xact.like.on svg path{fill:#F91880}.xact.off{visibility:hidden}
+.xreact{position:relative;display:inline-flex;align-items:center}.xmoreemo{padding:8px 4px;font-size:11px}.xemo{font-style:normal;font-size:17px}
+.xemos{display:inline-flex}.xemos i{font-style:normal;font-size:15px;margin-left:-4px;background:var(--card);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
+.xsched{font-size:13px;padding:4px 0 8px}
+.xcompose{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--line);background:var(--card);text-align:start}.xph{flex:1;color:var(--ink-3);font-size:17px}
+.reactpick{bottom:calc(100% + 4px)}
+
+.duerow{display:flex;flex-direction:column;gap:6px;margin:6px 0}.duerow .chipsel{padding:6px 10px}
+.duetag{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;font:700 12px var(--font);padding:3px 9px;border-radius:99px;background:var(--paper-2);color:var(--ink-2)}
+.duetag.soon{background:#FFF3DC;color:#A8741A}.duetag.late{background:#FDE8E7;color:#C5221F}.bkmain .duetag{margin-top:4px}.duetxt.soon{color:#A8741A;font-weight:700}.duetxt.late{color:#C5221F;font-weight:700}
+
+.offrow{align-items:center;flex-wrap:wrap}.offrow .dcm{flex:1 1 60%;min-width:0}.offrow .dcm small{white-space:normal}.offrow .dcm .vmbar{display:block;margin-top:6px}.offrow .row2{display:flex;gap:6px;flex-basis:100%;justify-content:flex-end}
+
+/* the guided tour */
+.tour{position:fixed;inset:0;z-index:200}.tourdim{position:absolute;inset:0;background:rgba(10,18,32,.6)}
+.tourlight{position:absolute;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,18,32,.6),0 0 0 3px #D9A441;transition:all .25s;pointer-events:none}
+.tourbub{position:absolute;left:50%;transform:translateX(-50%);width:min(92vw,380px);background:var(--card);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 20px 50px -14px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:6px}
+.tourbub small{color:#A8741A;font:700 12px var(--font);letter-spacing:.06em;text-transform:uppercase}.tourbub b{font-size:17px}.tourbub p{margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.45}.tourbub .row2{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+
+.scrim:has(>.delask){z-index:300}.bkup .card{display:flex;flex-direction:column;gap:10px}.bkup .help.warn{color:#A8741A;font-weight:600}
+
+.workpick .seg{display:grid;grid-template-columns:1fr 1fr}
+
+.cimport .card{display:flex;flex-direction:column;gap:10px}.imstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.imlist summary{cursor:pointer;font-weight:600;color:var(--blue)}.immod{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--line)}.immod small{color:var(--ink-3)}
 /* ================= the week and the plan ================= */
 .week{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--lift)}
 .wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -6424,7 +6499,114 @@ drop policy if exists "read rooms" on public.rooms;
 create policy "read rooms" on public.rooms for select to authenticated using (public.can_teach(org) or public.can_site(org) or public.can_see_post(org, course, now() - interval '1 second'));
 drop policy if exists "staff write rooms" on public.rooms;
 create policy "staff write rooms" on public.rooms for all to authenticated using (public.can_teach(org) or public.can_site(org)) with check (public.can_teach(org) or public.can_site(org));
-create or replace function public.schema_version() returns int language sql immutable as $$ select 28 $$;
+
+-- the clips studio uses your paid tools: only you switch it on for an academy (they may switch it off)
+create or replace function public.org_games_owner() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if not public.is_owner() then
+    foreach k in array array['games', 'qa_lock', 'media_paid', 'qa_off_all'] loop
+      if coalesce(new.settings -> k, 'null'::jsonb) is distinct from coalesce(old.settings -> k, 'null'::jsonb) then
+        new.settings := case when old.settings ? k then jsonb_set(coalesce(new.settings, '{}'::jsonb), array[k], old.settings -> k) else coalesce(new.settings, '{}'::jsonb) - k end;
+      end if;
+    end loop;
+    foreach k in array array['mushaf', 'islamic', 'studio'] loop
+      if coalesce((new.settings ->> k)::boolean, false) and not coalesce((old.settings ->> k)::boolean, false) then
+        new.settings := coalesce(new.settings, '{}'::jsonb) - k;
+      end if;
+    end loop;
+    if coalesce((old.settings ->> 'qa_lock')::boolean, false) and coalesce((new.settings ->> 'qa_off')::boolean, false) is distinct from true then
+      new.settings := jsonb_set(new.settings, '{qa_off}', 'true'::jsonb);
+    end if;
+  end if;
+  return new;
+end
+$$;
+
+-- homework with a date to hand it in by: a reminder goes to the student's phone the day before, once, if it isn't handed in yet
+create or replace function public.safe_json(t text) returns jsonb language plpgsql immutable as $$
+begin
+  if t is null or t !~ '^\s*\{' then return null; end if;
+  return t::jsonb;
+exception when others then return null;
+end
+$$;
+create or replace function public.hw_reminders_due(p_key text)
+returns table (endpoint text, p256dh text, auth text, title text, body text, tag text)
+language plpgsql security definer set search_path = public as $$
+declare k text; r record;
+begin
+  select v into k from public.app_keys where app_keys.k = 'reminder';
+  if k is null or coalesce(length(p_key), 0) < 24 or k <> p_key then raise exception 'bad key'; end if;
+  for r in
+    select m.id, m.student, (public.safe_json(m.body) ->> 'due')::timestamptz as due, st.course, st.org
+    from public.msgs m join public.students st on st.id = m.student
+    where m.kind = 'hw' and m.sender = 'teacher' and m.created_at > now() - interval '60 days'
+      and public.safe_json(m.body) ? 'due'
+      and (public.safe_json(m.body) ->> 'due')::timestamptz between now() and now() + interval '18 hours'
+      and not exists (select 1 from public.msgs a where a.student = m.student and a.kind = 'hwans' and public.safe_json(a.body) ->> 'hw' = m.id)
+      and not exists (select 1 from public.reminders_sent x where x.slot = 'hw:' || m.id)
+  loop
+    insert into public.reminders_sent (slot, day) values ('hw:' || r.id, r.due::date) on conflict do nothing;
+    return query
+      select s.endpoint, s.p256dh, s.auth, '📝 Homework due soon'::text,
+        coalesce((select c.name from public.classes c where c.id = r.course), case r.course when 'ar' then 'Arabic class' else 'Reading class' end) || ' · hand it in on time'::text,
+        ('hw-' || r.id)::text
+      from public.push_subs s where s.student = r.student and not ('reminder' = any(s.off));
+  end loop;
+end
+$$;
+revoke all on function public.hw_reminders_due(text) from public;
+grant execute on function public.hw_reminders_due(text) to anon, authenticated;
+-- Version 29: a quiz made only of multiple-choice questions, set to show results at once, marks itself the moment it's handed in.
+-- (A paper with any written question is still marked by you.) Adds new things only; nothing is deleted.
+create or replace function public.exam_automark(p_attempt text) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.exam_attempts; e public.exams; pp public.exam_papers; paper jsonb; q jsonb; sc real := 0; tot real := 0; mk jsonb := '{}'::jsonb; k text; pick text; w real;
+begin
+  select * into a from public.exam_attempts where id = p_attempt;
+  if a.id is null or a.status <> 'submitted' then return; end if;
+  select * into e from public.exams where id = a.exam;
+  if e.id is null or coalesce(e.release, '') <> 'now' then return; end if;
+  select * into pp from public.exam_papers where exam = a.exam;
+  if pp.exam is null then return; end if;
+  paper := case when a.version = 'b' and pp.paper_b is not null then pp.paper_b else pp.paper end;
+  if jsonb_typeof(paper -> 'qs') is distinct from 'array' or jsonb_array_length(paper -> 'qs') = 0 then return; end if;
+  for q in select * from jsonb_array_elements(paper -> 'qs') loop
+    if coalesce(q ->> 't', '') <> 'mcq' then return; end if;
+    k := pp.keys -> (q ->> 'id') ->> 'a';
+    if k is null then return; end if;
+    pick := a.answers -> (q ->> 'id') ->> 'pick';
+    w := coalesce(nullif(q ->> 'marks', '')::real, 1); tot := tot + w;
+    if pick is not null and pick = k then sc := sc + w; mk := mk || jsonb_build_object(q ->> 'id', w); else mk := mk || jsonb_build_object(q ->> 'id', 0); end if;
+  end loop;
+  insert into public.exam_marks (attempt, student, org, marks, notes, score, out_of, released)
+    values (a.id, a.student, a.org, mk, '{}'::jsonb, sc, tot, true) on conflict (attempt) do nothing;
+end
+$$;
+revoke all on function public.exam_automark(text) from public;
+create or replace function public.exam_save(p_attempt text, p_answers jsonb, p_done boolean) returns json
+language plpgsql security definer set search_path = public as $$
+declare a public.exam_attempts;
+begin
+  select * into a from public.exam_attempts where id = p_attempt and student = public.my_student();
+  if a.id is null then raise exception 'not yours'; end if;
+  if a.status <> 'open' then raise exception 'already handed in'; end if;
+  if now() > a.due_at + interval '2 minutes' then
+    update public.exam_attempts set status = 'submitted', submitted_at = a.due_at where id = a.id;
+    raise exception 'time is up';
+  end if;
+  update public.exam_attempts set answers = coalesce(p_answers, answers), status = case when p_done then 'submitted' else 'open' end,
+    submitted_at = case when p_done then now() else null end where id = a.id;
+  if p_done then perform public.exam_automark(a.id); end if;
+  return json_build_object('ok', true, 'saved', now());
+end
+$$;
+revoke all on function public.exam_save(text, jsonb, boolean) from public;
+grant execute on function public.exam_save(text, jsonb, boolean) to authenticated;
+
+create or replace function public.schema_version() returns int language sql immutable as $$ select 29 $$;
 grant execute on function public.schema_version() to anon, authenticated;
 notify pgrst, 'reload schema';
 </script>
@@ -10035,7 +10217,114 @@ drop policy if exists "read rooms" on public.rooms;
 create policy "read rooms" on public.rooms for select to authenticated using (public.can_teach(org) or public.can_site(org) or public.can_see_post(org, course, now() - interval '1 second'));
 drop policy if exists "staff write rooms" on public.rooms;
 create policy "staff write rooms" on public.rooms for all to authenticated using (public.can_teach(org) or public.can_site(org)) with check (public.can_teach(org) or public.can_site(org));
-create or replace function public.schema_version() returns int language sql immutable as $$ select 28 $$;
+
+-- the clips studio uses your paid tools: only you switch it on for an academy (they may switch it off)
+create or replace function public.org_games_owner() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if not public.is_owner() then
+    foreach k in array array['games', 'qa_lock', 'media_paid', 'qa_off_all'] loop
+      if coalesce(new.settings -> k, 'null'::jsonb) is distinct from coalesce(old.settings -> k, 'null'::jsonb) then
+        new.settings := case when old.settings ? k then jsonb_set(coalesce(new.settings, '{}'::jsonb), array[k], old.settings -> k) else coalesce(new.settings, '{}'::jsonb) - k end;
+      end if;
+    end loop;
+    foreach k in array array['mushaf', 'islamic', 'studio'] loop
+      if coalesce((new.settings ->> k)::boolean, false) and not coalesce((old.settings ->> k)::boolean, false) then
+        new.settings := coalesce(new.settings, '{}'::jsonb) - k;
+      end if;
+    end loop;
+    if coalesce((old.settings ->> 'qa_lock')::boolean, false) and coalesce((new.settings ->> 'qa_off')::boolean, false) is distinct from true then
+      new.settings := jsonb_set(new.settings, '{qa_off}', 'true'::jsonb);
+    end if;
+  end if;
+  return new;
+end
+$$;
+
+-- homework with a date to hand it in by: a reminder goes to the student's phone the day before, once, if it isn't handed in yet
+create or replace function public.safe_json(t text) returns jsonb language plpgsql immutable as $$
+begin
+  if t is null or t !~ '^\s*\{' then return null; end if;
+  return t::jsonb;
+exception when others then return null;
+end
+$$;
+create or replace function public.hw_reminders_due(p_key text)
+returns table (endpoint text, p256dh text, auth text, title text, body text, tag text)
+language plpgsql security definer set search_path = public as $$
+declare k text; r record;
+begin
+  select v into k from public.app_keys where app_keys.k = 'reminder';
+  if k is null or coalesce(length(p_key), 0) < 24 or k <> p_key then raise exception 'bad key'; end if;
+  for r in
+    select m.id, m.student, (public.safe_json(m.body) ->> 'due')::timestamptz as due, st.course, st.org
+    from public.msgs m join public.students st on st.id = m.student
+    where m.kind = 'hw' and m.sender = 'teacher' and m.created_at > now() - interval '60 days'
+      and public.safe_json(m.body) ? 'due'
+      and (public.safe_json(m.body) ->> 'due')::timestamptz between now() and now() + interval '18 hours'
+      and not exists (select 1 from public.msgs a where a.student = m.student and a.kind = 'hwans' and public.safe_json(a.body) ->> 'hw' = m.id)
+      and not exists (select 1 from public.reminders_sent x where x.slot = 'hw:' || m.id)
+  loop
+    insert into public.reminders_sent (slot, day) values ('hw:' || r.id, r.due::date) on conflict do nothing;
+    return query
+      select s.endpoint, s.p256dh, s.auth, '📝 Homework due soon'::text,
+        coalesce((select c.name from public.classes c where c.id = r.course), case r.course when 'ar' then 'Arabic class' else 'Reading class' end) || ' · hand it in on time'::text,
+        ('hw-' || r.id)::text
+      from public.push_subs s where s.student = r.student and not ('reminder' = any(s.off));
+  end loop;
+end
+$$;
+revoke all on function public.hw_reminders_due(text) from public;
+grant execute on function public.hw_reminders_due(text) to anon, authenticated;
+-- Version 29: a quiz made only of multiple-choice questions, set to show results at once, marks itself the moment it's handed in.
+-- (A paper with any written question is still marked by you.) Adds new things only; nothing is deleted.
+create or replace function public.exam_automark(p_attempt text) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.exam_attempts; e public.exams; pp public.exam_papers; paper jsonb; q jsonb; sc real := 0; tot real := 0; mk jsonb := '{}'::jsonb; k text; pick text; w real;
+begin
+  select * into a from public.exam_attempts where id = p_attempt;
+  if a.id is null or a.status <> 'submitted' then return; end if;
+  select * into e from public.exams where id = a.exam;
+  if e.id is null or coalesce(e.release, '') <> 'now' then return; end if;
+  select * into pp from public.exam_papers where exam = a.exam;
+  if pp.exam is null then return; end if;
+  paper := case when a.version = 'b' and pp.paper_b is not null then pp.paper_b else pp.paper end;
+  if jsonb_typeof(paper -> 'qs') is distinct from 'array' or jsonb_array_length(paper -> 'qs') = 0 then return; end if;
+  for q in select * from jsonb_array_elements(paper -> 'qs') loop
+    if coalesce(q ->> 't', '') <> 'mcq' then return; end if;
+    k := pp.keys -> (q ->> 'id') ->> 'a';
+    if k is null then return; end if;
+    pick := a.answers -> (q ->> 'id') ->> 'pick';
+    w := coalesce(nullif(q ->> 'marks', '')::real, 1); tot := tot + w;
+    if pick is not null and pick = k then sc := sc + w; mk := mk || jsonb_build_object(q ->> 'id', w); else mk := mk || jsonb_build_object(q ->> 'id', 0); end if;
+  end loop;
+  insert into public.exam_marks (attempt, student, org, marks, notes, score, out_of, released)
+    values (a.id, a.student, a.org, mk, '{}'::jsonb, sc, tot, true) on conflict (attempt) do nothing;
+end
+$$;
+revoke all on function public.exam_automark(text) from public;
+create or replace function public.exam_save(p_attempt text, p_answers jsonb, p_done boolean) returns json
+language plpgsql security definer set search_path = public as $$
+declare a public.exam_attempts;
+begin
+  select * into a from public.exam_attempts where id = p_attempt and student = public.my_student();
+  if a.id is null then raise exception 'not yours'; end if;
+  if a.status <> 'open' then raise exception 'already handed in'; end if;
+  if now() > a.due_at + interval '2 minutes' then
+    update public.exam_attempts set status = 'submitted', submitted_at = a.due_at where id = a.id;
+    raise exception 'time is up';
+  end if;
+  update public.exam_attempts set answers = coalesce(p_answers, answers), status = case when p_done then 'submitted' else 'open' end,
+    submitted_at = case when p_done then now() else null end where id = a.id;
+  if p_done then perform public.exam_automark(a.id); end if;
+  return json_build_object('ok', true, 'saved', now());
+end
+$$;
+revoke all on function public.exam_save(text, jsonb, boolean) from public;
+grant execute on function public.exam_save(text, jsonb, boolean) to authenticated;
+
+create or replace function public.schema_version() returns int language sql immutable as $$ select 29 $$;
 grant execute on function public.schema_version() to anon, authenticated;
 notify pgrst, 'reload schema';
 </script>
@@ -10763,6 +11052,7 @@ notify pgrst, 'reload schema';
     if (classRec.active) { try { await classRec.stop(true); } catch (e) {} }
     live.leave();
     try { await sb.auth.signOut(); } catch (e) {}
+    try { if ("caches" in window) caches.delete("rc-data-v1"); } catch (e) {}
     store.set({ phase: "signin", wantTeacher: true, fresh: false, isOwner: false, media: false, guardian: false, roles: null, sid: null, lessons: [], recs: [], explains: [], students: [], msgs: [], email: "" });
   }
   function forgetProject() { localStorage.removeItem(CFG_KEY); location.reload(); }
@@ -13343,7 +13633,7 @@ notify pgrst, 'reload schema';
     const [type, setType] = useState(ar ? "homework" : "spelling");
     const blank = t => ({ id: uid(), text: "", mode: t === "spelling" ? "write" : "type", rec: null });
     const [items, setItems] = useState(() => (ar ? [] : [blank("spelling")]));
-    const [note, setNote] = useState(""), [picker, setPicker] = useState(null), [noTash, setNoTash] = useState(false);
+    const [note, setNote] = useState(""), [picker, setPicker] = useState(null), [noTash, setNoTash] = useState(false), [due, setDue] = useState("");
     const [intro, setIntro] = useState(null);
     const [busy, setBusy] = useState(false);
     const upd = (id, patch) => setItems(xs => xs.map(x => (x.id === id ? Object.assign({}, x, patch) : x)));
@@ -13366,7 +13656,7 @@ notify pgrst, 'reload schema';
           out.push(o);
         }
         const introPath = intro ? await uploadBlob(intro.blob) : null;
-        await sendRow({ student: student.id, lesson: lesson.id, from: "teacher", kind: "hw", hw: true, asset: introPath, secs: intro ? round1(intro.secs) : 0, text: JSON.stringify(Object.assign({ v: 1, type, items: out }, ar ? { ar: true, note: note.trim(), noTash } : {})) });
+        await sendRow({ student: student.id, lesson: lesson.id, from: "teacher", kind: "hw", hw: true, asset: introPath, secs: intro ? round1(intro.secs) : 0, text: JSON.stringify(Object.assign({ v: 1, type, items: out }, ar ? { ar: true, note: note.trim(), noTash } : {}, due ? { due: new Date(due).toISOString() } : {})) });
         toast(EX_TYPES[type] + " sent to " + who + ".");
         onClose();
       } catch (e) { toast(errText(e)); setBusy(false); }
@@ -13407,6 +13697,7 @@ notify pgrst, 'reload schema';
         ${picker === "bank" ? html`<${ArDrillPick} lesson=${lesson} onClose=${() => setPicker(null)} onAdd=${xs => { setItems(ys => ys.concat(xs)); setPicker(null); }}/>` : null}
         ${picker === "ayat" ? html`<${ArAyatPick} onClose=${() => setPicker(null)} onAdd=${x => { setItems(ys => ys.concat(x)); setPicker(null); }}/>` : null}
         ${!ready ? html`<p class="help">${spell ? "Record every word before sending." : !items.length ? "Add a question." : "Each question needs a recording or something on the board" + (ar ? "; a choice needs its right answer ticked; a match needs two pairs" : "") + "."}</p>` : null}
+        <${DueRow} due=${due} setDue=${setDue}/>
         <button class="btn" disabled=${!ready || busy} onClick=${send}>${busy ? "Sending…" : "Send to " + who}</button>
       </div></div>
     </div>`;
@@ -13675,10 +13966,30 @@ notify pgrst, 'reload schema';
     if (mk) return html`<span class="hwnums" aria-label=${right + " of " + n + " right"}>${items.map((_, k) => html`<i key=${k} class=${mk.marks[k] === true ? "ok" : mk.marks[k] === false ? "no" : ""}>${k + 1}</i>`)}</span>`;
     return html`<span class="hwsum">${n} question${n === 1 ? "" : "s"} · ${ans ? "handed in" : "not done yet"}</span>`;
   }
+  // the date to hand it in by: quick choices, or any day and time
+  const localIso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  function DueRow({ due, setDue }) {
+    const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h || 18, 0, 0, 0); return localIso(d); };
+    const opts = [["Tomorrow", at(1)], ["In 3 days", at(3)], ["Next week", at(7)]];
+    return html`<div class="duerow"><span class="lbl">Hand it in by</span>
+      <div class="vmchips"><button class=${"chip" + (!due ? " on" : "")} onClick=${() => setDue("")}>No date</button>${opts.map(([l, v]) => html`<button key=${l} class=${"chip" + (due === v ? " on" : "")} onClick=${() => setDue(v)}>${l}</button>`)}
+        <input type="datetime-local" class="chipsel" value=${due} min=${localIso(new Date())} onChange=${e => setDue(e.target.value)} aria-label="Any day and time"/></div>
+      ${due ? html`<small class="help">Due ${new Date(due).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. The student's phone reminds them the day before.</small>` : null}</div>`;
+  }
+  // when it's due, said plainly
+  function dueTag(d, ans) {
+    if (!d || !d.due) return null; const t = Date.parse(d.due); if (!t) return null;
+    if (ans) return ans.at && ans.at > t ? ["late", "Handed in late"] : null;
+    const h = (t - Date.now()) / 3600000, day = new Date(t).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }), tm = new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    if (h < 0) return ["late", "Late · was due " + day];
+    if (h < 24) return ["soon", "Due " + (new Date(t).getDate() === new Date().getDate() ? "today" : "tomorrow") + " " + tm];
+    return ["due", "Due " + day];
+  }
   function HwCard({ m, msgs, teacher, onOpen }) {
     const d = hwData(m), items = d.items || [];
-    const ans = answersFor(m.id, msgs), mk = ans ? marksFor(ans.id, msgs) : null, sc = scoreOf(mk);
+    const ans = answersFor(m.id, msgs), mk = ans ? marksFor(ans.id, msgs) : null, sc = scoreOf(mk), dt = dueTag(d, ans);
     return html`<button class=${"hwcard" + (d.type === "test" ? " test" : "")} onClick=${onOpen}>
+      ${dt ? html`<span class=${"duetag " + dt[0]}><${Ic.clock} size=${13}/>${dt[1]}</span>` : null}
       <span class="hwtop"><${exIcon(d)} size=${22}/><b>${exLabel(d)}</b><span class="hwn">${items.length}</span></span>
 <${HwSum} items=${items} mk=${mk} ans=${ans}/>
       <span class="hwfoot">${sc ? html`<span class="score">${sc.right}/${sc.total}</span>`
@@ -13712,9 +14023,10 @@ notify pgrst, 'reload schema';
     const papers = (s && s.books || []).filter(b => b.kind === "paper" && (b.course || "ar") === course && (teacher || b.shared));
     const state = r => r.sc ? html`<span class="score">${r.sc.right}/${r.sc.total}</span>${r.wrongN ? html`<small class="fix">${r.wrongN} to correct</small>` : null}`
       : r.ans ? html`<small>Sent · waiting for marks</small>` : html`<small class="todo">To do</small>`;
+    const dueOf = r => { const t = dueTag(r.d, r.ans); return t ? html`<span class=${"duetag " + t[0]}><${Ic.clock} size=${12}/>${t[1]}</span>` : null; };
     const row = r => html`<button class="bkrow" key=${r.hw.id} onClick=${() => onOpen(r.hw)}>
       <span class="bkmain"><span class="bkname"><${exIcon(r.d)} size=${18}/>${exLabel(r.d)}<small>${fmtDay(r.hw.at)}</small></span>
-        <${HwSum} items=${r.d.items || []} mk=${r.mk} ans=${r.ans}/></span>
+        <${HwSum} items=${r.d.items || []} mk=${r.mk} ans=${r.ans}/>${dueOf(r)}</span>
       <span class="bkstate">${state(r)}</span></button>`;
     async function addPaper(e) {
       const files = Array.from(e.target.files || []); e.target.value = ""; if (!files.length) return;
@@ -17717,6 +18029,8 @@ notify pgrst, 'reload schema';
     wait: p => html`<${Svg} ...${p}><path d="M7 3.5h10M7 20.5h10M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5s8 4 8 8.5"/></${Svg}>`,
     edit: p => html`<${Svg} ...${p}><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></${Svg}>`,
     speaker: p => html`<${Svg} ...${p}><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></${Svg}>`,
+    heart: p => html`<${Svg} ...${p}><path d="M12 20s-7.5-4.6-9.2-9.3C1.6 7.4 3.9 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.1 0 5.4 2.9 4.2 6.2C19.5 15.4 12 20 12 20z"/></${Svg}>`,
+    verified: p => html`<svg viewBox="0 0 24 24" width=${p.size || 18} height=${p.size || 18} aria-label="Verified" role="img"><path fill="#D9A441" d="M12 2l2.4 1.8 3-.2 1 2.8 2.6 1.6-.8 2.9 1 2.8-2.4 1.8-.4 3-3 .4L13.6 21 12 22l-2.4-1.8-3 .2-1-2.8L3 16l.8-2.9-1-2.8L5.2 8.5l.4-3 3-.4L10.4 3z"/><path d="M8 12.2l2.6 2.6L16.2 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     chat: p => html`<${Svg} ...${p}><path d="M4.5 18.5V7a2.5 2.5 0 0 1 2.5-2.5h10A2.5 2.5 0 0 1 19.5 7v6.5A2.5 2.5 0 0 1 17 16H8z"/></${Svg}>`,
     arrow: p => html`<${Svg} ...${p}><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></${Svg}>`,
     hand: p => html`<${Svg} ...${p}><path d="M8.5 13.5V5a1.5 1.5 0 0 1 3 0v6"/><path d="M11.5 10.5a1.5 1.5 0 0 1 3 0v1"/><path d="M14.5 11a1.5 1.5 0 0 1 3 0v1"/><path d="M17.5 12a1.5 1.5 0 0 1 3 0v3a6.5 6.5 0 0 1-6.5 6.5h-1.3a6 6 0 0 1-4.6-2.2l-3.3-4a1.6 1.6 0 0 1 2.4-2.1l1.8 1.8"/></${Svg}>`,
@@ -20072,6 +20386,63 @@ notify pgrst, 'reload schema';
           : html`<button class="btn sec slim" disabled=${!v.trim()} onClick=${() => onDone(v, false)}>Letter by letter</button><button class="btn slim" disabled=${!v.trim()} onClick=${() => onDone(v, true)}>Show it whole</button>`}</div>
     </div></div>`;
   }
+  // the lesson's pages as a book you scroll; each page is the board's own picture, so what you do on it lands on the board
+  const BK_RECT = { x: CR_BOARD.x + 20, y: CR_BOARD.y + 8, w: CR_BOARD.w - 40, h: CR_BOARD.h - 82 };   // the board's face, without the desk in front of it
+  function BookStack({ lesson, number, cues, nowT, rec, tool, penCol, stripOn, onPage, onTap, onStroke }) {
+    const N = (lesson.pages || []).length, cvs = useRef([]), S = useRef({}), box = useRef(null), pen = useRef(null), lastPg = useRef(-1);
+    S.current = { cues, nowT, tool, penCol, rec, stripOn, onPage };
+    const B = BK_RECT;
+    useEffect(() => {
+      const off = document.createElement("canvas"); off.width = CR_W; off.height = CR_H; const oc = off.getContext("2d"), done = new Map();
+      let raf = 0, last = 0;
+      const tick = now => {
+        raf = requestAnimationFrame(tick); if (now - last < 50 || document.hidden) return; last = now;
+        const R = S.current, list = crSorted(R.cues), fx = fxOnly(list), t = R.nowT(), live = stageAt(fx, t + 0.001), cur = live.page || 0, vh = window.innerHeight;
+        cvs.current.forEach((cv, i) => {
+          if (!cv) return; const r = cv.getBoundingClientRect(); if (r.bottom < -40 || r.top > vh + 40) return;
+          const w = Math.round(cv.clientWidth * Math.min(2, window.devicePixelRatio || 1)); if (!w) return;
+          const isCur = R.rec && i === cur, p = pen.current, drawing = p && p.i === i && p.drawing;
+          if (!isCur && !drawing && done.get(i) === w) return;
+          if (cv.width !== w) { cv.width = w; cv.height = Math.round(w * B.h / B.w); }
+          const st = isCur ? Object.assign({}, live, { cam: null }) : stageAt([{ t: 0, k: "pg", v: i }], 1), A = crAssets(lesson, number, R.stripOn, i);
+          oc.setTransform(1, 0, 0, 1, 0, 0);
+          crFrame(oc, { room: A.room, front: A.front, lay: A.lay, lesson, t, wall: now / 1000, stage: st, list: isCur ? list : [], lead: 0, turnCue: isCur ? crTurnAt(list, t) : null, pic: st.img ? crPic(st.img.a) : null, pics: crPic });
+          if (drawing && p.P.length > 1) { const hl = R.tool === "hl"; oc.strokeStyle = hl ? CR_HL : markCol({ s: "pen", col: R.penCol }); oc.lineWidth = hl ? 26 : 5; oc.lineCap = "round"; oc.lineJoin = "round"; oc.beginPath(); p.P.forEach((q, k) => (k ? oc.lineTo(q[0], q[1]) : oc.moveTo(q[0], q[1]))); oc.stroke(); }
+          cv.getContext("2d").drawImage(off, B.x, B.y, B.w, B.h, 0, 0, cv.width, cv.height);
+          done.set(i, isCur || drawing ? -1 : w);
+        });
+      };
+      raf = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(raf);
+    }, [lesson.id]);
+    // the page you've scrolled to is the board's page
+    useEffect(() => {
+      const el = box.current; if (!el) return; let tm = 0;
+      const look = () => { const r0 = el.getBoundingClientRect(), mid = r0.top + Math.min(r0.height, 420) * 0.45; let best = -1, bd = 1e9;
+        cvs.current.forEach((cv, i) => { if (!cv) return; const r = cv.getBoundingClientRect(), d = mid < r.top ? r.top - mid : mid > r.bottom ? mid - r.bottom : 0; if (d < bd) { bd = d; best = i; } });
+        if (best >= 0 && best !== lastPg.current) { lastPg.current = best; S.current.onPage(best); } };
+      const on = () => { clearTimeout(tm); tm = setTimeout(look, 160); };
+      el.addEventListener("scroll", on, { passive: true }); return () => { el.removeEventListener("scroll", on); clearTimeout(tm); };
+    }, []);
+    const at = (e, i) => { const r = cvs.current[i].getBoundingClientRect(); return [B.x + (e.clientX - r.left) / r.width * B.w, B.y + (e.clientY - r.top) / r.height * B.h]; };
+    const inks = () => S.current.rec && (S.current.tool === "pen" || S.current.tool === "hl");
+    const down = (e, i) => { if (inks()) { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} } pen.current = { id: e.pointerId, i, at: Date.now(), x0: e.clientX, y0: e.clientY, P: [at(e, i)], drawing: inks() }; };
+    const move = (e, i) => { const p = pen.current; if (!p || p.id !== e.pointerId) return; if (!p.drawing) { if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 12) pen.current = null; return; } const q = at(e, i), l = p.P[p.P.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) >= 4) p.P.push(q); };
+    const up = (e, i) => {
+      const p = pen.current; if (!p || p.id !== e.pointerId) return; pen.current = null;
+      if (S.current.rec) { lastPg.current = i; onPage(i); }   // working on a page brings the board to it first
+      if (p.drawing) { if (p.P.length > 1) onStroke({ at: p.at, dur: (Date.now() - p.at) / 1000, P: p.P }); else onTap({ x: p.P[0][0], y: p.P[0][1], it: null }); return; }
+      if (Date.now() - p.at > 700) return;   // a long press while scrolling is not a tap
+      const [x, y] = p.P[0]; onTap({ x, y, it: crHit(crAssets(lesson, number, S.current.stripOn, i).lay, x, y) });
+    };
+    return html`<div class=${"bkstack" + (inks() ? " inking" : "")} ref=${box} aria-label="The lesson as a book">
+      ${(lesson.pages || []).map((p0, i) => { const p = arPg(p0), n = p.say || p.note || (lesson.notes && lesson.notes[i]) || "";
+        return html`<section class="bkpg" key=${i}><header><i>${i + 1}</i><b dir="auto">${p.title || AR_KIND_NAMES[p.kind] || "Page " + (i + 1)}</b><small>${i + 1} / ${N}</small></header>
+          <canvas ref=${el => (cvs.current[i] = el)} onPointerDown=${e => down(e, i)} onPointerMove=${e => move(e, i)} onPointerUp=${e => up(e, i)} onPointerCancel=${() => { pen.current = null; }}></canvas>
+          ${n ? html`<p class="bknote" dir="auto">${String(n).split("\n")[0]}</p>` : null}</section>`; })}
+      <div class="bkend">The end of the lesson</div>
+    </div>`;
+  }
   function ExplainStudio({ ix, lesson, number, onClose, talk, onSave }) {
     useBack(() => { if (window.confirm("Leave this screen? Anything not saved will be lost.")) onClose(); }, true, true);
     const pst = usePlayer();
@@ -20371,13 +20742,13 @@ notify pgrst, 'reload schema';
         <h3 dir="auto">${p.title || AR_KIND_NAMES[p.kind] || "Concept " + (pg + 1)}</h3>
         ${n ? String(n).split("\n").map((x, i) => html`<p key=${i} dir="auto">${x ? withAyat(x) : "\u00a0"}</p>`) : html`<p class="sbkempty">Nothing planned to say here. Add it in the lesson (Plan).</p>`}
       </div>`; };
-    const pageNote = pg => { if (bookV && (lesson.pages || []).length) return bookPage(pg, i => setPrevPg(i)); const p = arPg((lesson.pages || [])[pg]), n = p.say || p.note || (lesson.notes && lesson.notes[pg]) || ""; if (!n && !p.title) return null;
+    const pageNote = pg => { if (bookV && (lesson.pages || []).length) return null; const p = arPg((lesson.pages || [])[pg]), n = p.say || p.note || (lesson.notes && lesson.notes[pg]) || ""; if (!n && !p.title) return null;
       return html`<details class="script" key=${"sc" + pg}><summary><b dir="auto">${p.title || "Concept " + (pg + 1)}</b>${n ? html`<span dir="auto">${String(n).split(/\n/)[0]}</span>` : null}</summary>${n ? html`<div dir="auto">${n}</div>` : null}</details>`; };
     const curPg = rec && lesson.pages ? arPg(lesson.pages[board().page || 0]) : null, canReveal = arL && curPg && ["match", "fill", "choose"].includes(curPg.kind), revealed = canReveal && !!board().rv;
     const pageBar = lesson.pages && rec ? (() => { const pg = board().page || 0, N = lesson.pages.length; return html`<div class="pgbar">
       <button class="chip" disabled=${pg <= 0} onClick=${() => add({ t: elapsed(), k: "pg", v: pg - 1 })}>${lesson.rtl ? "▶" : "◀"} Back</button>
       <b>Concept ${pg + 1} of ${N}</b>
-      <button class="btn slim" disabled=${pg >= N - 1} onClick=${() => add({ t: elapsed(), k: "pg", v: pg + 1 })}>Next ${lesson.rtl ? "◀" : "▶"}</button></div>${bookV ? bookPage(pg, i => add({ t: elapsed(), k: "pg", v: i })) : pageNote(pg)}`; })() : null;
+      <button class="btn slim" disabled=${pg >= N - 1} onClick=${() => add({ t: elapsed(), k: "pg", v: pg + 1 })}>Next ${lesson.rtl ? "◀" : "▶"}</button></div>${bookV ? null : pageNote(pg)}`; })() : null;
     const tray = html`<div class="mtray" aria-label="Pictures and videos">
       ${media.map(m => html`<button key=${m.a} class=${"mthumb" + ((shownImg && shownImg.a === m.a) || (m.type === "map" && rec && board().map && board().map.mid === m.a) || (m.type === "drift" && rec && board().drift && board().drift.cue.mid === m.a) ? " on" : "")} onClick=${() => showMedia(m)} aria-label=${m.type === "vid" ? "Play this video" : m.type === "map" ? "Show this map" : "Show this picture"}>
         ${m.type === "drift" ? html`<span class="mdrift">${(m.pics || []).slice(0, 3).map((a, i) => html`<img key=${i} src=${srcFor(a)} alt=""/>`)}<small>${(m.pics || []).length} moving</small></span>` : m.type === "map" ? html`<span class="mmap"><${Ic.map} size=${20}/><small dir="auto">${crMapName(m.it || {})}</small></span>` : m.type === "vid" ? html`<video src=${srcFor(m.a) + "#t=0.5"} preload="metadata" muted playsinline></video><span class="mbadge">▶ ${fmtDur(m.secs || 0)}</span>` : html`<img src=${srcFor(m.a)} alt=""/>`}
@@ -20454,6 +20825,8 @@ notify pgrst, 'reload schema';
               ${rec && board().drift && crDriftState(board().drift, nowT()).stop ? html`<button class="crfloat" onClick=${() => add({ t: elapsed(), k: "dgo" })}>▶ Continue</button>` : null}
               ${rec && !board().zm && board().cam && board().cam.s > 1 ? html`<button class="crfloat" onClick=${() => add({ t: elapsed(), k: "camx" })}>🔍 Zoom out</button>` : null}
             </div></div>`}
+        ${bookV && (lesson.pages || []).length && mode !== "review" && mode !== "saving" ? html`<${BookStack} lesson=${lesson} number=${number} cues=${cues} nowT=${nowT} rec=${rec} tool=${tool} penCol=${penCol} stripOn=${hasStrip(cues) || tool === "word"}
+            onPage=${i => { if (rec && i !== (board().page || 0)) add({ t: elapsed(), k: "pg", v: i }); }} onTap=${onTap} onStroke=${onStroke}/>` : null}
         ${rec ? html`<div class="btools" role="toolbar" aria-label="Tools">
             ${TOOLS.map(([k, ic, lbl]) => html`<button key=${k} class=${"tool" + (tool === k ? " on" : "")} aria-pressed=${tool === k ? "true" : "false"} onClick=${() => pickTool(k)}><span>${ic}</span>${lbl}</button>`)}
             <button class="tool" onClick=${undo}><span>↶</span>Undo</button>
@@ -20471,7 +20844,7 @@ notify pgrst, 'reload schema';
           <p class="help">Start talking when it says Recording.</p><button class="btn quiet" onClick=${cancelGetting}>Cancel</button>` : null}
         ${mode === "ready" && stash ? html`<div class="stashbox" role="alert"><b>A recording wasn't saved</b><span>${fmtDur(stash.secs)} recorded ${fmtWhen(stash.at)}. It was kept on this phone.</span><div class="row2"><button class="btn slim" onClick=${openKept}>Open it</button><button class="btn quiet slim" onClick=${dropKept}>Throw it away</button></div></div>` : null}
         ${mode === "ready" ? html`
-          ${lesson.pages ? html`<p class="help">${lesson.pages.length} concepts. ${bookV ? "Your plan is the book under the board: turn its page and the board goes with it." : "Tap Next as you go; what you planned to say shows under the board, one line until you open it."}</p>${pageNote(bookV ? Math.min(prevPg, lesson.pages.length - 1) : 0)}` : null}
+          ${lesson.pages ? html`<p class="help">${lesson.pages.length} concepts. ${bookV ? "The book under the board is your lesson: scroll it, and point, circle or draw on its pages. It all shows on the board." : "Tap Next as you go; what you planned to say shows under the board, one line until you open it."}</p>${pageNote(bookV ? Math.min(prevPg, lesson.pages.length - 1) : 0)}` : null}
           ${tray}
           ${!talk && lesson.explain ? html`<button class="btn quiet" disabled=${loadingOld} onClick=${editOld}>${loadingOld ? "Opening…" : "✏️ Change the lesson you saved (add pictures, maps or more talking)"}</button>` : null}
           <button class="big red" onClick=${start} aria-label="Start recording"><${Ic.mic} size=${30}/></button>` : null}
@@ -25809,12 +26182,46 @@ notify pgrst, 'reload schema';
       ${phase !== "start" && phase !== "ended" ? html`<div class="duobar">${phase === "connected" ? html`<span class="duolive">● LIVE</span>` : null}<button class="btn slim quiet" onClick=${mute}>${muted ? "🔇 Unmute" : "🎙 Mute"}</button><button class="btn slim quiet" onClick=${() => join(local.current && local.current.getVideoTracks()[0] && (local.current.getVideoTracks()[0].getSettings().facingMode === "environment") ? "user" : "environment")}>🔄 Flip</button><button class="btn slim danger" onClick=${leave}>Leave</button></div>` : null}
     </div>`;
   }
+  // ---- a guided tour: a light on one part at a time, with a sentence about it ----
+  function Tour({ steps, name, onDone }) {
+    const [i, setI] = useState(0), [rect, setRect] = useState(null), [, tick] = useState(0), [ready, setReady] = useState(false);
+    useEffect(() => { const t = setTimeout(() => setReady(true), 500); return () => clearTimeout(t); }, []);
+    const live = ready ? steps.filter(x => !x.sel || document.querySelector(x.sel)) : [], st = live[Math.min(i, live.length - 1)];
+    useEffect(() => { if (!ready) return; const el = st && st.sel ? document.querySelector(st.sel) : null; if (el) { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); setTimeout(() => setRect(el.getBoundingClientRect()), 260); } else setRect(null);
+      const on = () => tick(x => x + 1); window.addEventListener("resize", on); return () => window.removeEventListener("resize", on); }, [i, ready]);
+    const finish = () => { lsSet("rc.tour." + name, "1"); onDone(); };
+    if (!ready) return null;
+    if (!st) { setTimeout(finish, 0); return null; }
+    const r = rect, pad = 8, vh = window.innerHeight, below = !r || r.bottom + 190 < vh;
+    const bub = r ? (below ? "top:" + Math.min(vh - 180, r.bottom + pad + 10) + "px" : "bottom:" + Math.max(10, vh - r.top + pad + 10) + "px") : "top:40%";
+    return html`<div class="tour" role="dialog" aria-label="Guided tour">
+      ${r ? html`<div class="tourlight" style=${"left:" + (r.left - pad) + "px;top:" + (r.top - pad) + "px;width:" + (r.width + pad * 2) + "px;height:" + (r.height + pad * 2) + "px"}></div>` : html`<div class="tourdim"></div>`}
+      <div class="tourbub" style=${bub}><small>${i + 1} of ${live.length}</small><b>${st.t}</b><p>${st.d}</p>
+        <div class="row2"><button class="btn quiet slim" onClick=${finish}>${i + 1 < live.length ? "Skip" : "Close"}</button>${i > 0 ? html`<button class="btn sec slim" onClick=${() => setI(i - 1)}>Back</button>` : null}<button class="btn slim" onClick=${() => (i + 1 < live.length ? setI(i + 1) : finish())}>${i + 1 < live.length ? "Next" : "Start making"}</button></div></div>
+    </div>`;
+  }
+  const TOUR_VM = [
+    { sel: ".vmhome .vmlist > .btn:nth-of-type(1)", t: "A new video", d: "Choose tall (Shorts, Reels, TikTok) or wide (YouTube), with your camera or faceless, and the kind of video." },
+    { sel: ".vmhome .vmlist > .btn:nth-of-type(2)", t: "Edit any video", d: "Bring a video from your phone: cut it, add captions, words, music, blur faces, then export it." },
+    { sel: ".vmhome .vmlist > .btn:nth-of-type(3)", t: "Your style", d: "Your logo, colours, opening and ending: set once, and every video looks like yours." },
+    { sel: ".vmhome .vmlist > .btn:nth-of-type(4)", t: "Thumbnails", d: "The picture people tap. Designs ready to change, with your photo and big words." },
+    { t: "Taking editing work?", d: "Make each client's video from New video or Edit any video, set their style once, and export in the size they need." },
+  ];
+  const TOUR_VMEDIT = [
+    { sel: ".vm .vmstage", t: "Your video", d: "What you see here is exactly what people will see." },
+    { sel: ".vm .vmtray", t: "What you can show", d: "Pictures, clips, words, maps, rankings. While you record, tap one and it comes on screen at that moment." },
+    { sel: ".vm .vmlays", t: "Who's on screen", d: "You, split screen, or the clip full: switch while you talk." },
+    { sel: ".vm .vmopts", t: "Options", d: "Captions, background, the opening and the ending." },
+    { sel: '.vm [aria-label="Start recording"]', t: "Record", d: "Talk, and tap what to show. Pause any time. Afterwards you can cut, trim and add more." },
+    { sel: ".vm .vmtrim", t: "Cut and trim", d: "Take out mistakes, shorten the start and the end." },
+    { sel: ".vm .vmclipbar", t: "Finish it", d: "Style, opening, music and words on top. Then make the video and share it." },
+  ];
   function VideoMaker({ onClose }) {
     useBack(() => { if (window.confirm("Leave this screen? Anything not saved will be lost.")) onClose(); }, true, true);
     useEffect(() => { setTimeout(vmGrabTidy, 4000); }, []);
     const [list, setList] = useState(null);
     const [open, setOpen] = useState(null);
-    const [fresh, setFresh] = useState(false);
+    const [fresh, setFresh] = useState(false), [tour, setTour] = useState(() => !lsGet("rc.tour.vm"));
     const [style, setStyle] = useState(false);
     const [arm, setArm] = useState(null);
     const [thumbs, setThumbs] = useState(null);
@@ -25866,6 +26273,7 @@ notify pgrst, 'reload schema';
         <button class="btn sec" onClick=${importVid}>✂️ Edit a video from my phone</button>
         <button class="btn quiet" onClick=${() => setStyle(true)}>🎨 My style: how all my videos look</button>
         <button class="btn quiet" onClick=${() => setThumbs({ from: null })}>🖼 Thumbnails: make the picture people click</button>
+        <button class="linkbtn" onClick=${() => setTour(true)}>🧭 Take the tour</button>
         ${list === null ? html`<p class="help">Loading…</p>` : !list.filter(p => String(p.id).indexOf("__") !== 0).length ? null : html`<h4 class="vmh">Your videos</h4>`}
         ${(list || []).filter(p => String(p.id).indexOf("__") !== 0).map(p => html`<div class="card vmcard" key=${p.id}>
           <span class=${"vmshape " + p.fmt}></span>
@@ -25877,6 +26285,7 @@ notify pgrst, 'reload schema';
         </div>`)}
       </div>
       ${fresh ? html`<${VMNew} onClose=${() => setFresh(false)} onMake=${p => { setFresh(false); vmDb.put(p).catch(() => {}); setOpen(p); }}/>` : null}
+      ${tour ? html`<${Tour} steps=${TOUR_VM} name="vm" onDone=${() => setTour(false)}/>` : null}
     </div>`;
   }
   const vmDayTitle = sr => ("DAY " + sr.day + (sr.of ? " OF " + sr.of : "")).toUpperCase();
@@ -27296,6 +27705,7 @@ notify pgrst, 'reload schema';
     }
   }
   function VMEdit({ start, onClose }) {
+    const [vtour, setVtour] = useState(() => !lsGet("rc.tour.vmedit"));
     const [proj, setProjS] = useState(start);
     const projRef = useRef(start), saveT = useRef(null);
     const setProj = p => { const v = Object.assign({}, projRef.current, typeof p === "function" ? p(projRef.current) : p, { updatedAt: Date.now() }); projRef.current = v; setProjS(v); clearTimeout(saveT.current); saveT.current = setTimeout(() => vmDb.put(projRef.current).catch(() => toast("Couldn't keep the video on this phone. Is it full?")), 500); };
@@ -28114,8 +28524,10 @@ notify pgrst, 'reload schema';
       return null; })();
     const styleSheet = styling ? html`<${VMStyle} focus=${styleFocus.current} onClose=${() => { setStyling(false); styleFocus.current = null; setSt(vmStyle()); S.current.dirty = true; }}/>` : null;
     return html`<div class="full studio vm" role="dialog" aria-label="Make a video">
+      ${vtour ? html`<${Tour} steps=${TOUR_VMEDIT} name="vmedit" onDone=${() => setVtour(false)}/>` : null}
       <div class="fhead">
         <span>🎬 ${proj.title || "Untitled"} · ${VM_FMT[proj.fmt].name}${camOn ? " · 📷" : ""}</span>
+        <button class="iconbtn" onClick=${() => setVtour(true)} aria-label="Take the tour" title="Take the tour">?</button>
         <button class="iconbtn" onClick=${() => { if (rec && !window.confirm("Stop and throw away this recording?")) return; onClose(); }} aria-label="Close"><${Ic.x}/></button>
       </div>
       <div class="sbody">
@@ -28894,6 +29306,7 @@ notify pgrst, 'reload schema';
             <span class="bookops"><button class="chip" onClick=${() => enterOrg(a.id)}>Open inside</button><button class="chip" onClick=${() => headLink(a)}>A head link</button>${(s.schemaVer || 0) >= 15 ? html`<button class=${"gamesw slim" + ((sets[a.id] || {}).games ? " on" : "")} onClick=${async () => { if (await askDelete({ plain: true, title: ((sets[a.id] || {}).games ? "Turn off" : "Turn on") + " games for " + a.name + "?" })) games(a); }} aria-pressed=${!!(sets[a.id] || {}).games}><span class="knob"></span><span>Games</span></button>` : null}
               ${(s.schemaVer || 0) >= 15 ? html`<button class=${"gamesw slim" + ((sets[a.id] || {}).islamic ? " on" : "")} onClick=${() => feat(a, "islamic", "Islamic academy", "Islamic designs, calligraphy and examples appear for them.", "They get the plain look, for any subject.")} aria-pressed=${!!(sets[a.id] || {}).islamic}><span class="knob"></span><span>Islamic academy</span></button>
                 <button class=${"gamesw slim" + ((sets[a.id] || {}).mushaf ? " on" : "")} onClick=${() => feat(a, "mushaf", "the Mushaf", "The Mushaf goes in their library, and students can put ayat in their notes and questions.", "The Mushaf leaves their library.")} aria-pressed=${!!(sets[a.id] || {}).mushaf}><span class="knob"></span><span>Mushaf</span></button>
+                <button class=${"gamesw slim" + ((sets[a.id] || {}).studio ? " on" : "")} onClick=${() => feat(a, "studio", "the clips studio", "Their media team and teachers can make clips. Writing the words and translating use your OpenAI key.", "The clips studio leaves their tools.")} aria-pressed=${!!(sets[a.id] || {}).studio}><span class="knob"></span><span>Clips studio</span></button>
                 <button class=${"gamesw slim" + (!(sets[a.id] || {}).feed_off ? " on" : "")} onClick=${() => feat(a, "feed_off", "the feed", "Their posts and the feed are hidden.", "Their teachers can post to their students again.")} aria-pressed=${!(sets[a.id] || {}).feed_off}><span class="knob"></span><span>Feed</span></button>
                 <button class=${"gamesw slim" + (!(sets[a.id] || {}).fees_off ? " on" : "")} onClick=${() => feat(a, "fees_off", "fees", "Fees and payments are hidden: good for a free academy.", "Fees and payments come back.")} aria-pressed=${!(sets[a.id] || {}).fees_off}><span class="knob"></span><span>Fees</span></button>` : null}${(s.schemaVer || 0) >= 18 ? html`<button class=${"gamesw slim" + (!(sets[a.id] || {}).qa_off && !s.qaAllOff ? " on" : "")} disabled=${s.qaAllOff} onClick=${async () => { if (await askDelete({ plain: true, title: ((sets[a.id] || {}).qa_off ? "Turn on" : "Turn off") + " Q&A for " + a.name + "?" })) qaSw(a); }} aria-pressed=${!(sets[a.id] || {}).qa_off}><span class="knob"></span><span>Q&A</span></button>` : null}</span></span>
         </div>`) : html`<div class="empty"><p>No academies yet.</p></div>`}
@@ -29138,28 +29551,37 @@ notify pgrst, 'reload schema';
   }
   function PostCard({ s, F, p, teacher, onComments }) {
     const A = feedAcct(s), me = myUid(), mine = F.R.find(r => r.post === p.id && r.who === me), nC = F.C.filter(c => c.post === p.id).length, later = Date.parse(p.publish_at) > Date.now();
-    const counts = FEED_EMO.map(([k, e]) => [k, e, F.R.filter(r => r.post === p.id && r.emoji === k).length]).filter(z => z[2]);
-    const [menu, setMenu] = useState(false), [pick, setPick] = useState(false);
+    const all = F.R.filter(r => r.post === p.id), counts = FEED_EMO.map(([k, e]) => [k, e, all.filter(r => r.emoji === k).length]).filter(z => z[2]).sort((x, y) => y[2] - x[2]);
+    const [menu, setMenu] = useState(false), [pick, setPick] = useState(false), hold = useRef(0);
     async function del() { if (!(await askDelete({ title: "Delete this post?", lines: [String(p.body || "").slice(0, 80) || "The post"], keep: false }))) return; try { await q(sb.from("posts").delete().eq("id", p.id)); F.load(); toast("Post deleted."); } catch (e) { toast(errText(e)); } }
-    return html`<article class=${"post" + (later ? " later" : "")}>
-      <header class="posth"><span class="postav">${A.logo ? html`<img src=${A.logo} alt=""/>` : html`<${Ic.halaqa} size=${22}/>`}</span>
-        <span class="dcm"><b dir="auto">${A.name}</b><small>${later ? "🕒 Goes out " + new Date(p.publish_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : feedWhen(p.publish_at)}${p.course ? html` · <span dir="auto">${courseName(p.course)}</span>` : ""}</small></span>
-        <button class="iconbtn" onClick=${() => setMenu(!menu)} aria-label="More"><${Ic.dots || Ic.chev} size=${18}/></button></header>
-      ${menu ? html`<div class="postmenu"><button class="chip" onClick=${() => { setMenu(false); postImage(s, p); }}><${Ic.img} size=${15}/>Save as a picture</button>
-        ${p.allow_dl && p.asset ? html`<a class="chip" href=${srcFor(p.asset)} download target="_blank" rel="noopener"><${Ic.download} size=${15}/>Download the ${p.kind === "video" ? "video" : p.kind === "voice" ? "recording" : "photo"}</a>` : null}
-        ${teacher ? html`<button class="chip danger" onClick=${() => { setMenu(false); del(); }}><${Ic.trash} size=${15}/>Delete</button>` : null}</div>` : null}
-      ${p.body ? html`<div class="postbody" dir="auto">${String(p.body).split("\n").map((l, i) => html`<p key=${i} dir="auto">${l ? withAyat(l) : " "}</p>`)}</div>` : null}
-      ${p.kind === "photo" && p.asset ? html`<img class="postmedia" src=${srcFor(p.asset)} alt="" loading="lazy"/>` : null}
-      ${p.kind === "video" && p.asset ? html`<video class="postmedia" src=${srcFor(p.asset)} controls playsinline preload="metadata" controlsList=${p.allow_dl ? null : "nodownload"}></video>` : null}
-      ${p.kind === "voice" && p.asset ? html`<${QaPlay} k=${"post" + p.id} src=${srcFor(p.asset)} secs=${p.secs} label="Voice note"/>` : null}
-      ${p.kind === "yt" && ytId(p.yt || "") ? html`<${NbYouTube} id=${ytId(p.yt)} url=${p.yt}/>` : null}
-      ${later ? null : html`<footer class="postf">
-        ${counts.length ? html`<span class="postcounts">${counts.map(([k, e, n]) => html`<span key=${k}>${e} ${n}</span>`)}</span>` : null}
-        <span class="postact">
-          <span class="reactwrap"><button class=${"chip" + (mine ? " on" : "")} onClick=${() => setPick(!pick)} aria-expanded=${pick ? "true" : "false"}>${mine ? (FEED_EMO.find(z => z[0] === mine.emoji) || ["", "❤️"])[1] : html`<${Ic.heart || Ic.star} size=${15}/>`} ${mine ? "Reacted" : "React"}</button>
+    // tap the heart to like; hold it (or tap the small arrow) for the other reactions
+    const press = () => { hold.current = setTimeout(() => { hold.current = 0; setPick(true); }, 420); };
+    const release = () => { if (hold.current) { clearTimeout(hold.current); hold.current = 0; feedReact(F, p, mine ? mine.emoji : "heart"); } };
+    const when = later ? "Scheduled" : feedWhen(p.publish_at), goes = new Date(p.publish_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return html`<article class=${"xpost" + (later ? " later" : "")}>
+      <span class="xav">${A.logo ? html`<img src=${A.logo} alt=""/>` : html`<b>${(A.name[0] || "A").toUpperCase()}</b>`}</span>
+      <div class="xmain">
+        <div class="xhead"><b dir="auto">${A.name}</b><${Ic.verified} size=${17}/>${A.handle ? html`<span class="xmuted">${A.handle}</span>` : null}<span class="xmuted">·</span><span class="xmuted">${when}</span>
+          <button class="xmore" onClick=${() => setMenu(!menu)} aria-label="More"><${Ic.dots} size=${18}/></button></div>
+        ${p.course ? html`<span class="xto">To <span dir="auto">${courseName(p.course)}</span></span>` : null}
+        ${menu ? html`<div class="xmenu" role="menu"><button role="menuitem" onClick=${() => { setMenu(false); postImage(s, p); }}><${Ic.img} size=${17}/>Save as a picture</button>
+          ${p.allow_dl && p.asset ? html`<a role="menuitem" href=${srcFor(p.asset)} download target="_blank" rel="noopener" onClick=${() => setMenu(false)}><${Ic.download} size=${17}/>Download the ${p.kind === "video" ? "video" : p.kind === "voice" ? "recording" : "photo"}</a>` : null}
+          ${teacher ? html`<button role="menuitem" class="danger" onClick=${() => { setMenu(false); del(); }}><${Ic.trash} size=${17}/>Delete</button>` : null}</div>` : null}
+        ${p.body ? html`<div class="xtext" dir="auto">${String(p.body).split("\n").map((l, i) => html`<p key=${i} dir="auto">${l ? withAyat(l) : " "}</p>`)}</div>` : null}
+        ${p.kind === "photo" && p.asset ? html`<div class="xmedia"><img src=${srcFor(p.asset)} alt="" loading="lazy"/></div>` : null}
+        ${p.kind === "video" && p.asset ? html`<div class="xmedia"><video src=${srcFor(p.asset)} controls playsinline preload="metadata" controlsList=${p.allow_dl ? null : "nodownload"}></video></div>` : null}
+        ${p.kind === "voice" && p.asset ? html`<div class="xvoice"><${QaPlay} k=${"post" + p.id} src=${srcFor(p.asset)} secs=${p.secs} label="Voice note"/></div>` : null}
+        ${p.kind === "yt" && ytId(p.yt || "") ? html`<div class="xmedia xyt"><${NbYouTube} id=${ytId(p.yt)} url=${p.yt}/></div>` : null}
+        ${later ? html`<p class="xmuted xsched">🕒 Goes out ${goes}. Students see it then.</p>` : html`<div class="xacts">
+          ${p.comments_on || nC ? html`<button class="xact" onClick=${() => onComments(p)} aria-label="Comments"><${Ic.chat} size=${19}/><span>${nC || ""}</span></button>` : html`<span class="xact off"></span>`}
+          <span class="xreact"><button class=${"xact like" + (mine ? " on" : "")} onPointerDown=${press} onPointerUp=${release} onPointerLeave=${() => { if (hold.current) { clearTimeout(hold.current); hold.current = 0; } }} onContextMenu=${e => e.preventDefault()} aria-label=${mine ? "Take back your reaction" : "Like"} aria-pressed=${mine ? "true" : "false"}>
+              ${mine && mine.emoji !== "heart" ? html`<i class="xemo">${(FEED_EMO.find(z => z[0] === mine.emoji) || ["", "❤️"])[1]}</i>` : html`<${Ic.heart} size=${19}/>`}<span>${all.length || ""}</span></button>
+            <button class="xact xmoreemo" onClick=${() => setPick(!pick)} aria-label="More reactions">▾</button>
             ${pick ? html`<span class="reactpick" role="menu">${FEED_EMO.map(([k, e]) => html`<button key=${k} role="menuitem" class=${mine && mine.emoji === k ? "on" : ""} onClick=${() => { setPick(false); feedReact(F, p, k); }} aria-label=${k}>${e}</button>`)}</span>` : null}</span>
-          ${p.comments_on || nC ? html`<button class="chip" onClick=${() => onComments(p)}><${Ic.qa} size=${15}/>${nC ? nC + " comment" + (nC === 1 ? "" : "s") : "Comment"}</button>` : null}
-        </span></footer>`}
+          ${counts.length ? html`<span class="xemos" aria-label="Reactions">${counts.slice(0, 3).map(([k, e]) => html`<i key=${k}>${e}</i>`)}</span>` : html`<span></span>`}
+          <button class="xact" onClick=${() => postImage(s, p)} aria-label="Save as a picture"><${Ic.share} size=${18}/></button>
+        </div>`}
+      </div>
     </article>`;
   }
   function PostComments({ s, F, p, teacher, onClose }) {
@@ -29169,7 +29591,7 @@ notify pgrst, 'reload schema';
     async function del(c) { try { await q(sb.from("post_comments").delete().eq("id", c.id)); F.setC(F.C.filter(x => x.id !== c.id)); } catch (e) { toast(errText(e)); } }
     return html`<div class="scrim" onClick=${e => { if (e.target === e.currentTarget) onClose(); }}><div class="sheet postcm" role="dialog" aria-label="Comments">
       <div class="sethead"><b>Comments</b><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x} size=${20}/></button></div>
-      <div class="cmlist">${list.length ? list.map(c => html`<div key=${c.id} class="cmrow"><span class="av">${initial(c.name || "?")}</span><span class="dcm"><b dir="auto">${c.name || "Someone"}</b><span dir="auto">${c.body}</span><small>${feedWhen(c.created_at)}</small></span>
+      <div class="cmlist">${list.length ? list.map(c => html`<div key=${c.id} class="cmrow"><span class="av" style=${"background:" + COLORS[Math.abs([...String(c.name || "?")].reduce((n, ch) => n * 31 + ch.charCodeAt(0), 7)) % COLORS.length]}>${initial(c.name || "?")}</span><span class="dcm"><b dir="auto">${c.name || "Someone"}</b><span dir="auto">${c.body}</span><small>${feedWhen(c.created_at)}</small></span>
           ${c.who === me || teacher ? html`<button class="iconbtn" onClick=${() => del(c)} aria-label="Delete the comment"><${Ic.x} size=${15}/></button>` : null}</div>`) : html`<p class="help">No comments yet.</p>`}</div>
       ${p.comments_on ? html`<div class="cmin"><input dir="auto" maxlength="1000" value=${t} placeholder="Write a comment…" onInput=${e => setT(e.target.value)} onKeyDown=${e => { if (e.key === "Enter") send(); }}/><button class="btn slim" disabled=${!t.trim() || busy} onClick=${send}><${Ic.send} size=${16}/></button></div>` : html`<p class="help">Comments are off for this post.</p>`}
     </div></div>`;
@@ -29297,7 +29719,7 @@ notify pgrst, 'reload schema';
     const list = (F.L || []).filter(p => teacher || Date.parse(p.publish_at) <= Date.now());
     return html`<div class="full sheetpage" role="dialog" aria-label="Feed"><div class="fhead"><span class="bktitle"><${Ic.mega} size=${22}/>${teacher ? "Feed" : "From your teachers"}</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="ed feed">
-        ${teacher ? html`<button class="btn" onClick=${() => setCmp(true)}><${Ic.plus} size=${18}/>New post</button>` : null}
+        ${teacher ? html`<button class="xcompose" onClick=${() => setCmp(true)}><span class="xav">${feedAcct(s).logo ? html`<img src=${feedAcct(s).logo} alt=""/>` : html`<b>${(feedAcct(s).name[0] || "A").toUpperCase()}</b>`}</span><span class="xph">What's new for your students?</span><span class="btn slim">Post</span></button>` : null}
         ${F.L == null ? html`<p class="help">Loading…</p>` : list.length ? list.map(p => html`<${PostCard} key=${p.id} s=${s} F=${F} p=${p} teacher=${teacher} onComments=${setCmt}/>`) : html`<div class="dempty"><p>${teacher ? "Nothing posted yet. A reminder, a benefit, a photo from class: it all goes here." : "Nothing here yet."}</p></div>`}
       </div></div>
       ${cmp ? html`<${PostCompose} s=${s} onClose=${() => setCmp(false)} onDone=${() => { setCmp(false); F.load(); }}/>` : null}
@@ -29547,8 +29969,100 @@ notify pgrst, 'reload schema';
       <div class="qaacts">${a.public ? html`<button class="btn slim gold" onClick=${() => onPost({ x, a })}><${Ic.share} size=${15}/>Make a post</button>` : null}${a.public && onMedia ? html`<button class="btn slim sec" onClick=${() => onMedia({ x, a })}><${Ic.film} size=${15}/>To the media team</button>` : null}<span class="grow"></span>
         <button class="btn quiet slim" disabled=${busy} onClick=${flip}>${a.public ? "Make private" : "Publish to the archive"}</button><button class="btn quiet slim" disabled=${busy} onClick=${undo}>Take back</button></div></div>`;
   }
+  // ---- a live Q&A session ----
+  // one stretch of a recording, as its own file (voice only for the answer; with the camera for downloading)
+  async function cutClip(blob, t0, t1, voiceOnly) {
+    const MB = await loadMux(), mp4 = /mp4/i.test(blob.type);
+    const input = new MB.Input({ source: new MB.BlobSource(blob), formats: MB.ALL_FORMATS });
+    const output = new MB.Output({ format: mp4 ? new MB.Mp4OutputFormat({ fastStart: "in-memory" }) : new MB.WebMOutputFormat(), target: new MB.BufferTarget() });
+    const conv = await MB.Conversion.init(Object.assign({ input, output, trim: { start: Math.max(0, t0), end: Math.max(t0 + 0.5, t1) } }, voiceOnly ? { video: { discard: true } } : {}));
+    if (!conv.isValid) throw new Error("invalid");
+    await conv.execute();
+    const video = !voiceOnly && /video/.test(blob.type);
+    return new Blob([output.target.buffer], { type: (video ? "video/" : "audio/") + (mp4 ? "mp4" : "webm") });
+  }
+  function QaSession({ s, questions: qs0, byName, onClose }) {
+    const [questions] = useState(() => qs0.slice().sort((a, b) => (a.at || 0) - (b.at || 0)));   // the oldest first; kept as they were when the session began
+    useBack(() => { if (phase !== "rec") { if (phase !== "saving") onClose(); } else if (window.confirm("End the session? What you recorded is kept to save.")) end(); }, true, true);
+    const [phase, setPhase] = useState("ready"), [cam, setCam] = useState(false), [queue, setQueue] = useState(() => questions.map(x => x.id)), [later, setLater] = useState([]), [done, setDone] = useState([]);
+    const [t0, setT0] = useState(0), [, tick] = useState(0), [take, setTake] = useState(null), [pub, setPub] = useState(true), [keep, setKeep] = useState({}), [prog, setProg] = useState(null), [paused, setPaused] = useState(false);
+    const rec = useRef(null), stream = useRef(null), chunks = useRef([]), start0 = useRef(0), pz = useRef({ total: 0, at: 0 }), vref = useRef(null);
+    const Q = id => questions.find(x => x.id === id), cur = queue.length ? Q(queue[0]) : null;
+    const now = () => (performance.now() - start0.current - pz.current.total - (pz.current.at ? performance.now() - pz.current.at : 0)) / 1000;
+    useEffect(() => { if (phase !== "rec") return; const i = setInterval(() => tick(x => x + 1), 500); return () => clearInterval(i); }, [phase]);
+    useEffect(() => { if (phase === "rec" && cam && vref.current && stream.current) { vref.current.srcObject = stream.current; vref.current.play().catch(() => {}); } }, [phase]);
+    useEffect(() => () => { try { if (rec.current && rec.current.state !== "inactive") rec.current.stop(); } catch (e) {} (stream.current ? stream.current.getTracks() : []).forEach(t => t.stop()); }, []);
+    async function begin() {
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: cam ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } : false });
+        stream.current = st; if (vref.current && cam) { vref.current.srcObject = st; vref.current.play().catch(() => {}); }
+        const types = cam ? ["video/mp4;codecs=avc1,mp4a", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
+        const mt = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+        const r = new MediaRecorder(st, mt ? { mimeType: mt } : undefined); chunks.current = []; r.ondataavailable = e => { if (e.data && e.data.size) chunks.current.push(e.data); };
+        r.start(1000); rec.current = r; start0.current = performance.now(); pz.current = { total: 0, at: 0 }; setT0(0); setPhase("rec");
+      } catch (e) { toast(cam ? "The camera or microphone isn't available. Allow them for this site, or record with the voice only." : "The microphone isn't available. Allow it for this site, then try again."); }
+    }
+    function pause() { const r = rec.current; if (!r) return; if (paused) { r.resume(); pz.current.total += performance.now() - pz.current.at; pz.current.at = 0; setPaused(false); } else { r.pause(); pz.current.at = performance.now(); setPaused(true); } }
+    function answered() { if (!cur) return; const t = now(); setDone(done.concat({ id: cur.id, t0, t1: t })); setKeep(Object.assign({}, keep, { [cur.id]: true })); setT0(t); setQueue(queue.slice(1)); }
+    function skip() { if (queue.length < 2) return; setT0(now()); setQueue(queue.slice(1).concat(queue[0])); }
+    function putLater() { if (!cur) return; setT0(now()); setLater(later.concat(cur.id)); setQueue(queue.slice(1)); }
+    async function end() {
+      const r = rec.current; if (!r) { onClose(); return; }
+      if (paused) pause();
+      const blob = await new Promise(res => { r.onstop = () => res(new Blob(chunks.current, { type: (r.mimeType || (cam ? "video/webm" : "audio/webm")).split(";")[0] })); try { r.stop(); } catch (e) { res(new Blob(chunks.current)); } });
+      (stream.current ? stream.current.getTracks() : []).forEach(t => t.stop()); rec.current = null;
+      setTake({ blob, url: URL.createObjectURL(blob), secs: now() }); setPhase("review");
+    }
+    async function saveAll() {
+      const list = done.filter(d => keep[d.id]); if (!list.length) { onClose(); return; }
+      setPhase("saving");
+      for (let i = 0; i < list.length; i++) {
+        const d = list[i], x = Q(d.id); setProg({ i, n: list.length });
+        try {
+          const clip = await cutClip(take.blob, d.t0, d.t1, true), audio = await uploadBlob(clip), secs = Math.round((d.t1 - d.t0) * 10) / 10;
+          await rt.db.collection("qa_answers").doc("r" + newId().replace(/-/g, "")).set({ question: x.id, body: "", audio, secs, public: pub, refs: "", byName: (byName || "").trim() });
+          await update("qa_questions/" + x.id, { status: pub ? "answered" : "private" });
+          pushSend({ topic: "qa", to: "qa", question: x.id, title: "Your question has been answered", body: "A voice answer from " + ((byName || "").trim() || "your teacher"), url: "./?qa=1", tag: "qa-" + x.id });
+          if (pub && (s.schemaVer || 0) >= 18) pushSend({ topic: "media", to: "media", org: s.org || "main", title: "A new answer to post", body: String(x.body || "A voice question").slice(0, 140), url: "./", tag: "qa-post-" + x.id });
+        } catch (e) { toast("Question " + (i + 1) + " couldn't be saved: " + errText(e)); }
+      }
+      setProg(null); toast(list.length + (list.length === 1 ? " answer saved." : " answers saved.") + " Each student has been told."); onClose();
+    }
+    async function dl(d, i) { try { const b = d ? await cutClip(take.blob, d.t0, d.t1, false) : take.blob, ext = /mp4/.test(b.type) ? "mp4" : "webm"; saveFile(b, (d ? "answer-" + (i + 1) : "qa-session") + "." + ext); } catch (e) { toast("Couldn't cut that clip. Download the whole session instead."); } }
+    const qtext = x => (!x ? "" : (x.body || (x.audio ? "A voice question" : "")) + "");
+    return html`<div class="full qasess" role="dialog" aria-label="Q&A session">
+      <div class="fhead"><span class="bktitle"><${Ic.qa} size=${22}/>Q&A session</span>
+        ${phase === "rec" ? html`<span class=${"recpill" + (paused ? " paused" : "")} role="status">${paused ? html`<span class="pausedot"></span>` : html`<span class="recdot"></span>`}${paused ? "Paused" : "Recording"} · ${fmtDur(now())}</span>` : null}
+        <button class="iconbtn" onClick=${() => (phase === "rec" ? (window.confirm("End the session? What you recorded is kept to save.") && end()) : onClose())} aria-label="Close"><${Ic.x}/></button></div>
+      ${phase === "ready" ? html`<div class="sbody"><div class="ed">
+          <div class="qsintro"><b>${questions.length} question${questions.length === 1 ? "" : "s"} waiting</b><p class="help">Each question is shown big, for you or a reader to read out (share this screen in your Zoom or Meet so everyone sees it). Answer it, then tap <b>Answered</b>. <b>Skip</b> sends it to the back; <b>Later</b> keeps it for another day. One recording runs the whole time, and at the end each answer is cut out by itself and saved to its question.</p></div>
+          <div class="prow"><span class="dcm"><b>Record the camera too</b><small>For clips your media team can post. Answers in the app are saved as voice.</small></span><button class=${"swt" + (cam ? " on" : "")} role="switch" aria-checked=${cam ? "true" : "false"} onClick=${() => setCam(!cam)}><i></i></button></div>
+          <button class="btn big1" disabled=${!questions.length} onClick=${begin}><${Ic.mic} size=${20}/>Start the session</button></div></div>`
+      : phase === "rec" ? html`<div class="qsstage">
+          ${cam ? html`<video ref=${vref} class="qscam" muted playsinline autoplay></video>` : null}
+          ${cur ? html`<div class="qsq"><small>Question ${done.length + 1} · ${queue.length} left${later.length ? " · " + later.length + " for later" : ""}${cur.topic ? " · " + cur.topic : ""}</small>
+              <p dir="auto" class=${isArT(qtext(cur)) ? "ar" : ""}>${qtext(cur)}</p>
+              ${cur.audio ? html`<${QaPlay} k=${"qs:" + cur.id} src=${srcFor(cur.audio)} secs=${cur.secs} label="Their question"/>` : null}</div>`
+            : html`<div class="qsq done"><p>That's every question.</p><small>End the session to save the answers.</small></div>`}
+          <div class="qsbar">
+            <button class="btn quiet" disabled=${!cur} onClick=${putLater}>Later</button>
+            <button class="btn quiet" disabled=${queue.length < 2} onClick=${skip}>Skip</button>
+            <button class=${"btn quiet" + (paused ? " on" : "")} onClick=${pause}>${paused ? "▶ Resume" : "⏸ Pause"}</button>
+            <button class="btn" disabled=${!cur || paused} onClick=${answered}><${Ic.tick} size=${18}/>Answered</button>
+            <button class="big red" onClick=${end} aria-label="End the session"><${Ic.stop} size=${24}/></button></div></div>`
+      : html`<div class="sbody"><div class="ed">
+          <p class="help">${fmtDur(take ? take.secs : 0)} recorded · ${done.length} answer${done.length === 1 ? "" : "s"}. Untick any you don't want to keep.</p>
+          ${done.map((d, i) => html`<div class="qsrow" key=${d.id}><button class=${"swt" + (keep[d.id] ? " on" : "")} role="switch" aria-checked=${keep[d.id] ? "true" : "false"} onClick=${() => setKeep(Object.assign({}, keep, { [d.id]: !keep[d.id] }))}><i></i></button>
+            <span class="dcm"><b dir="auto">${qtext(Q(d.id)).slice(0, 120)}</b><small>Answer ${i + 1} · ${fmtDur(d.t1 - d.t0)}</small></span><button class="iconbtn" disabled=${phase === "saving"} onClick=${() => dl(d, i)} aria-label="Download this clip"><${Ic.download} size=${18}/></button></div>`)}
+          ${later.length ? html`<p class="help">${later.length} kept for later: they stay in New.</p>` : null}
+          <div class="prow"><span class="dcm"><b>Publish the answers</b><small>${pub ? "In the archive, without the students' names" : "Private: only each student who asked"}</small></span><button class=${"swt" + (pub ? " on" : "")} role="switch" aria-checked=${pub ? "true" : "false"} onClick=${() => setPub(!pub)}><i></i></button></div>
+          ${prog ? html`<div class="bookbusy"><b>Saving answer ${prog.i + 1} of ${prog.n}…</b><div class="vmbar"><i style=${"width:" + Math.round((prog.i + 0.5) / prog.n * 100) + "%"}></i></div><small>Keep this screen open.</small></div>`
+            : html`<div class="row2"><button class="btn sec" onClick=${() => dl(null)}><${Ic.download} size=${17}/>The whole session</button><button class="btn" onClick=${saveAll}>Save ${done.filter(d => keep[d.id]).length} answers</button></div>`}
+        </div></div>`}
+    </div>`;
+  }
   function QaQueue({ s }) {
-    const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null);
+    const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false);
     if ((s.schemaVer || 0) < 15) return html`<section class="list"><div class="empty"><p>Run the database update first (the box above). Then the Q&A opens here.</p></div></section>`;
     const Q = s.qa_questions || [], ans = id => (s.qa_answers || []).find(a => a.question === id);
     const lists = { new: Q.filter(x => x.status === "new").slice().reverse(), answered: Q.filter(x => x.status === "answered" && ans(x.id)), private: Q.filter(x => x.status === "private" && ans(x.id)), hidden: Q.filter(x => x.status === "hidden") };
@@ -29557,6 +30071,8 @@ notify pgrst, 'reload schema';
       <p class="help">Students ask here instead of messaging you. No alerts come to you: answer whenever you're free. Published answers go in the academy's archive without the student's name, and the student who asked is told. Your social media team gets each published answer by itself, ready to post: you don't have to post it yourself.</p>
       <div class="field qaname"><label for="qan">Your name on answers</label><input id="qan" value=${byName} placeholder="e.g. Ms Phiri" onInput=${e => setByName(e.target.value)} onBlur=${() => lsSet("rc.qaName", byName.trim() || null)}/></div>
       <div class="seg" role="tablist">${[["new", "New"], ["answered", "Published"], ["private", "Private"], ["hidden", "Aside"]].map(([k, t]) => html`<button key=${k} role="tab" aria-selected=${seg === k ? "true" : "false"} class=${seg === k ? "on" : ""} onClick=${() => setSeg(k)}>${t}${lists[k].length ? html` <small>${lists[k].length}</small>` : null}</button>`)}</div>
+      ${seg === "new" && L.length ? html`<button class="ovneed qasessbtn" onClick=${() => setSess(true)}><${DashIcon} name="mic" tint="red"/><span class="dcm"><b>Answer them live, one after another</b><small>A Q&A session: each question shown big, one recording, every answer saved to its question</small></span><${Ic.chev} size=${18}/></button>` : null}
+      ${sess ? html`<${QaSession} s=${s} questions=${lists.new.slice().reverse()} byName=${byName} onClose=${() => setSess(false)}/>` : null}
       ${!L.length ? html`<div class="empty"><p>${seg === "new" ? "No new questions." : "Nothing here yet."}</p></div>`
         : seg === "new" ? L.map(x => html`<${QaAnswerCard} key=${x.id} s=${s} x=${x} byName=${byName}/>`)
         : seg === "hidden" ? L.map(x => html`<div key=${x.id} class="card qaans"><p class="qaq" dir="auto">${x.body || "A voice question"}</p>${x.audio ? html`<${QaPlay} k=${"qaq:" + x.id} src=${srcFor(x.audio)} secs=${x.secs}/>` : null}<div class="qaacts"><span class="grow"></span><button class="btn quiet slim" onClick=${() => update("qa_questions/" + x.id, { status: "new" }).catch(e => toast(errText(e)))}>Back to New</button><button class="btn quiet slim" onClick=${() => { if (confirm("Delete this question for good?")) remove("qa_questions/" + x.id).catch(e => toast(errText(e))); }}>Delete</button></div></div>`)
@@ -29638,13 +30154,15 @@ notify pgrst, 'reload schema';
     if (d.site) { c.fillStyle = T.acc; c.font = "700 26px Inter, sans-serif"; c.textAlign = "right"; c.fillText(d.site, W - P, fy + 26); c.textAlign = "left"; }
   }
   async function postLogo(org) { if (!org || !org.logo) return null; try { const r = await fetch(publicUrl(org.logo)); if (!r.ok) return null; return await createImageBitmap(await r.blob()); } catch (e) { return null; } }
-  const postFonts = () => Promise.all(["700 54px Fraunces", "500 40px Inter", "700 34px Inter", "600 22px Inter", "italic 500 24px Inter", "700 54px Amiri", "400 40px Amiri"].map(f => document.fonts.load(f).catch(() => {}))).catch(() => {});
+  const QA_LIGHT = { bg: "#FBF6E9", ink: "#10233F", soft: "#3B4A61", acc: "#A8741A", pat: "#A8741A" };
+  const postFonts = () => Promise.all(["700 70px 'Aref Ruqaa'", "italic 600 60px Fraunces", "700 54px Fraunces", "500 40px Inter", "700 34px Inter", "600 22px Inter", "italic 500 24px Inter", "700 54px Amiri", "400 40px Amiri"].map(f => document.fonts.load(f).catch(() => {}))).catch(() => {});
   function postData(s, x, a, logo) {
     const org = s.orgInfo, main = !org || org.id === "main";
     return { q: x.body || "A question about " + (x.topic || "this"), a: a.body || "", refs: a.refs || "", by: a.byName || "", topic: x.topic || "", academy: main ? (org && org.name && org.name !== "My classes" ? org.name : "Al-Halaqa") : org.name, logo, init: main ? "" : String(org.name || "").trim().slice(0, 1).toUpperCase(), site: org && org.slug ? location.host + "/" + org.slug : main ? location.host : "" };
   }
   // the voice answer as a tall video: the question (4 s), the voice with a moving waveform and captions, then the academy's ending card
-  async function qaVideo(d, voiceSrc, words, onP) {
+  async function qaVideo(d, voiceSrc, words, onP, trLines) {
+    if (trLines) d = Object.assign({}, d, { tr: trLines });
     const MB = await loadMux(), FPS = 15, INTRO = 4, OUTRO = 3;
     const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: "in-memory" }), target: new MB.BufferTarget() });
     const order = (have, want) => want.filter(x => have.includes(x)).concat(have.filter(x => !want.includes(x)));
@@ -29661,35 +30179,45 @@ notify pgrst, 'reload schema';
     const out = ac.createBuffer(1, Math.ceil(total * vb.sampleRate), vb.sampleRate), od = out.getChannelData(0), off = Math.round(INTRO * vb.sampleRate);
     for (let ch = 0; ch < vb.numberOfChannels; ch++) { const x = vb.getChannelData(ch); for (let k = 0; k < x.length; k++) od[off + k] += x[k] / vb.numberOfChannels; }
     try { ac.close(); } catch (e) {}
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d"), k0 = W / 1080, T = POST_TH.story;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d"), k0 = W / 1080, LT = d.look === "light", T = LT ? QA_LIGHT : POST_TH.story;
     const lines = capLines(words || []);
-    const bg = () => { c.setTransform(1, 0, 0, 1, 0, 0); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#132B4E"); g.addColorStop(1, "#0B1728"); c.fillStyle = g; c.fillRect(0, 0, W, H); c.setTransform(k0, 0, 0, k0, 0, 0); postPattern(c, 1080, 1920, T.pat, 0.08); c.setTransform(k0, 0, 0, k0, 0, 0); };
-    const head = () => { postMark(c, 138, 192, 42, T.acc, d.logo, d.init); c.textBaseline = "alphabetic"; c.fillStyle = T.ink; c.font = "700 34px Inter, sans-serif"; c.fillText(d.academy, 200, 190); c.fillStyle = T.acc; c.font = "600 22px Inter, sans-serif"; c.fillText("QUESTIONS & ANSWERS", 200, 224); };
-    const fade = a => { if (a < 1) { c.fillStyle = "rgba(11,23,40," + (1 - Math.max(0, a)).toFixed(3) + ")"; c.fillRect(0, 0, 1080, 1920); } };
+    const bg = () => { c.setTransform(1, 0, 0, 1, 0, 0); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, LT ? "#FBF6E9" : "#132B4E"); g.addColorStop(1, LT ? "#F1E4C4" : "#0B1728"); c.fillStyle = g; c.fillRect(0, 0, W, H); c.setTransform(k0, 0, 0, k0, 0, 0); postPattern(c, 1080, 1920, T.pat, LT ? 0.06 : 0.08); c.setTransform(k0, 0, 0, k0, 0, 0);
+      if (LT && d.islamic) { const m = 34; c.strokeStyle = T.acc; c.lineWidth = 4; c.strokeRect(m, m, 1080 - m * 2, 1920 - m * 2); c.lineWidth = 1.5; c.strokeRect(m + 14, m + 14, 1080 - m * 2 - 28, 1920 - m * 2 - 28); [[m + 7, m + 7], [1080 - m - 7, m + 7], [m + 7, 1920 - m - 7], [1080 - m - 7, 1920 - m - 7]].forEach(([x, y]) => { c.fillStyle = "#FBF6E9"; c.beginPath(); c.arc(x, y, 28, 0, 7); c.fill(); pstrRosette(c, x, y, 22, T.acc); }); }
+      else if (LT) { c.fillStyle = T.acc; c.fillRect(0, 0, 1080, 10); } };
+    // who is answering: large, with a dot that breathes with the voice
+    const plate = (v, lv) => { const nm = d.by || "The teacher", ar = isArT(nm); c.textAlign = "center"; c.textBaseline = "alphabetic";
+      c.fillStyle = T.acc; c.font = "700 24px Inter, sans-serif"; const lab = d.plate || "ANSWERING", lw = c.measureText(lab).width; c.fillText(lab, 540 + 14, 668);
+      c.beginPath(); c.arc(540 - lw / 2 - 12, 660, 7 + 5 * Math.min(1, lv * 2), 0, 7); c.fillStyle = "#E5484D"; c.globalAlpha = 0.35; c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(540 - lw / 2 - 12, 660, 6, 0, 7); c.fill();
+      c.fillStyle = T.ink; c.font = ar ? "700 76px 'Aref Ruqaa', Amiri, serif" : "italic 600 58px Fraunces, Georgia, serif"; c.direction = ar ? "rtl" : "ltr"; c.fillText(nm, 540, 748); c.direction = "ltr"; c.textAlign = "left"; };
+    const head = () => { postMark(c, 138, 192, 42, T.acc, d.logo, d.init); c.textBaseline = "alphabetic"; c.fillStyle = T.ink; c.font = "700 34px Inter, sans-serif"; c.fillText(d.academy, 200, 190); c.fillStyle = T.acc; c.font = "600 22px Inter, sans-serif"; c.fillText(d.label || "QUESTIONS & ANSWERS", 200, 224); };
+    const fade = a => { if (a < 1) { c.fillStyle = (LT ? "rgba(251,246,233," : "rgba(11,23,40,") + (1 - Math.max(0, a)).toFixed(3) + ")"; c.fillRect(0, 0, 1080, 1920); } };
     const draw = t => {
       bg();
       if (t < INTRO) {   // the question
         head(); const qo = { fam: fam(d.q, "q"), weight: "700", max: 118, min: 40, w: 888, h: 1000, lh: isArT(d.q) ? 1.5 : 1.18 }, qb = postFit(c, d.q, qo), qh = qb.lines.length * qb.size * qo.lh, qy = 330 + Math.max(0, (1170 - 56 - qh) / 2);
-        c.fillStyle = T.acc; c.font = "700 26px Inter, sans-serif"; c.textBaseline = "top"; c.textAlign = isArT(d.q) ? "right" : "left"; c.fillText("THE QUESTION", isArT(d.q) ? 984 : 96, qy); c.textAlign = "left"; c.fillRect(isArT(d.q) ? 864 : 96, qy + 38, 120, 5);
+        c.fillStyle = T.acc; c.font = "700 26px Inter, sans-serif"; c.textBaseline = "top"; c.textAlign = isArT(d.q) ? "right" : "left"; c.fillText(d.kicker || "THE QUESTION", isArT(d.q) ? 984 : 96, qy); c.textAlign = "left"; c.fillRect(isArT(d.q) ? 864 : 96, qy + 38, 120, 5);
         postText(c, qb, qo, 96, qy + 64, T.ink);
-        c.fillStyle = T.soft; c.font = "500 30px Inter, sans-serif"; c.fillText((d.by || "The teacher") + " answers…", 96, 1560);
+        c.fillStyle = T.soft; c.font = "500 30px Inter, sans-serif"; c.fillText(d.intro2 || ((d.by || "The teacher") + " answers…"), 96, 1560);
         fade(Math.min(t / 0.5, (INTRO - t) / 0.4));
       } else if (t < INTRO + dur) {   // the voice
         const v = t - INTRO; head();
-        c.fillStyle = "rgba(255,255,255,.07)"; c.beginPath(); c.roundRect ? c.roundRect(72, 300, 936, 300, 28) : c.rect(72, 300, 936, 300); c.fill();
+        c.fillStyle = LT ? "rgba(16,35,63,.05)" : "rgba(255,255,255,.07)"; c.beginPath(); c.roundRect ? c.roundRect(72, 300, 936, 300, 28) : c.rect(72, 300, 936, 300); c.fill();
         const qo = { fam: fam(d.q, "q"), weight: "700", max: 60, min: 26, w: 856, h: 236, lh: isArT(d.q) ? 1.5 : 1.22 }, qb = postFit(c, d.q, qo); postText(c, qb, qo, 112, 300 + Math.max(32, (300 - qb.lines.length * qb.size * qo.lh) / 2), T.ink);
+        plate(v, levels[Math.max(0, Math.min(levels.length - 1, Math.floor(v * 20)))] || 0);
         const base = Math.floor(v * 20), N = 31;   // the waveform, moving with the voice
         for (let i = 0; i < N; i++) { const L = levels[Math.max(0, Math.min(levels.length - 1, base - 15 + i))] || 0, hgt = 16 + 300 * L * (1 - Math.abs(i - 15) / 22), x = 540 + (i - 15) * 30; c.fillStyle = i === 15 ? T.acc : "rgba(226,176,79," + (0.35 + 0.5 * L).toFixed(2) + ")"; c.beginPath(); c.roundRect ? c.roundRect(x - 9, 960 - hgt / 2, 18, hgt, 9) : c.rect(x - 9, 960 - hgt / 2, 18, hgt); c.fill(); }
         let ln = null; for (const l of lines) { if (l[0][0] - 0.15 <= v && v <= l[l.length - 1][1] + 0.6) { ln = l; break; } }
         if (ln) {   // the caption, the word being said in gold
           const txt = ln.map(w => w[2]).join(" "), rtl = isArT(txt); c.font = "700 54px " + (rtl ? "Amiri" : "Inter, sans-serif"); const L2 = postWrap(c, txt, 900).slice(0, 3);
-          c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.roundRect ? c.roundRect(60, 1250, 960, L2.length * 76 + 48, 24) : c.rect(60, 1250, 960, L2.length * 76 + 48); c.fill();
+          c.fillStyle = LT ? "rgba(16,35,63,.07)" : "rgba(0,0,0,.35)"; c.beginPath(); c.roundRect ? c.roundRect(60, 1250, 960, L2.length * 76 + 48, 24) : c.rect(60, 1250, 960, L2.length * 76 + 48); c.fill();
           c.textBaseline = "top"; c.textAlign = "center"; c.direction = rtl ? "rtl" : "ltr";
           let wi = 0; L2.forEach((line, li) => { const ws = line.split(" "), lw = c.measureText(line).width; let x = rtl ? 540 + lw / 2 : 540 - lw / 2; c.textAlign = rtl ? "right" : "left";
-            ws.forEach(w => { const wd = c.measureText(w + " ").width, now = ln[wi] && v >= ln[wi][0] && v <= ln[wi][1] + 0.05; c.fillStyle = now ? T.acc : "#FFFFFF"; c.fillText(w, x, 1274 + li * 76); x += rtl ? -wd : wd; wi++; }); });
+            ws.forEach(w => { const wd = c.measureText(w + " ").width, now = ln[wi] && v >= ln[wi][0] && v <= ln[wi][1] + 0.05; c.fillStyle = now ? T.acc : LT ? T.ink : "#FFFFFF"; c.fillText(w, x, 1274 + li * 76); x += rtl ? -wd : wd; wi++; }); });
           c.textAlign = "left"; c.direction = "ltr";
-        } else if (!lines.length && d.a) { const ao = { fam: fam(d.a, "a"), weight: isArT(d.a) ? "400" : "500", max: 44, min: 26, w: 888, h: 400, lh: isArT(d.a) ? 1.6 : 1.4 }; postText(c, postFit(c, d.a, ao), ao, 96, 1220, T.soft); }   // no captions: the written answer instead
-        c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(96, 1700, 888, 8); c.fillStyle = T.acc; c.fillRect(96, 1700, 888 * Math.min(1, v / dur), 8);
+        }
+        if (d.tr) { const tl = d.tr.find(z => z[0] - 0.15 <= v && v <= z[1] + 0.6); if (tl) { const rt2 = isArT(tl[2]); c.font = (rt2 ? "400 42px Amiri, serif" : "500 36px Inter, sans-serif"); const L3 = postWrap(c, tl[2], 900).slice(0, 2); c.fillStyle = LT ? T.soft : "#D3DDEC"; c.textBaseline = "top"; c.textAlign = "center"; c.direction = rt2 ? "rtl" : "ltr"; L3.forEach((l, i) => c.fillText(l, 540, 1530 + i * 54)); c.textAlign = "left"; c.direction = "ltr"; } }
+        if (!ln && !lines.length && d.a) { const ao = { fam: fam(d.a, "a"), weight: isArT(d.a) ? "400" : "500", max: 44, min: 26, w: 888, h: 400, lh: isArT(d.a) ? 1.6 : 1.4 }; postText(c, postFit(c, d.a, ao), ao, 96, 1220, T.soft); }   // no captions: the written answer instead
+        c.fillStyle = LT ? "rgba(16,35,63,.12)" : "rgba(255,255,255,.18)"; c.fillRect(96, 1700, 888, 8); c.fillStyle = T.acc; c.fillRect(96, 1700, 888 * Math.min(1, v / dur), 8);
         c.fillStyle = T.soft; c.font = "600 28px Inter, sans-serif"; c.textBaseline = "top"; c.fillText(d.by || "The teacher", 96, 1740); c.textAlign = "right"; c.fillText(fmtDur(v) + " / " + fmtDur(dur), 984, 1740); c.textAlign = "left";
         if (d.refs) { c.fillStyle = T.acc; c.font = "italic 500 26px Inter, sans-serif"; c.fillText(postWrap(c, d.refs, 888)[0] || "", 96, 1790); }
       } else {   // the ending card
@@ -29710,10 +30238,142 @@ notify pgrst, 'reload schema';
     await audioDone; await output.finalize(); onP && onP(1);
     return new Blob([output.target.buffer], { type: "video/mp4" });
   }
+  // ---- the clips studio ----
+  const studioOn = s => !!(s.isOwner && (!s.org || s.org === "main")) || !!(s.paid && (!s.org || s.org === "main")) || !!(s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.studio);
+  async function translateLines(lines, to) {
+    const { data } = await sb.auth.getSession(), tok = data && data.session && data.session.access_token;
+    const r = await fetch("/.netlify/functions/translate", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (tok || "") }, body: JSON.stringify({ lines, to }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.off) throw { code: "nokey" };
+    if (!r.ok || !Array.isArray(j.lines)) throw { code: "failed" };
+    return j.lines;
+  }
+  const CLIP_LANGS = ["English", "Arabic", "French", "Urdu", "Swahili", "Hausa", "Somali", "Indonesian", "Turkish", "Bengali", "Dutch", "Bemba", "Nyanja"];
+  // the original video, framed in the academy's design: its title above, the video, his name, the captions
+  async function clipOriginal(blob, d, onP) {
+    const MB = await loadMux(), W = 1080, H = 1920, LT = d.look === "light", T = LT ? QA_LIGHT : POST_TH.story;
+    const input = new MB.Input({ source: new MB.BlobSource(blob), formats: MB.ALL_FORMATS });
+    const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: "in-memory" }), target: new MB.BufferTarget() });
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+    const lines = capLines(d.words || []);
+    const draw = (t, img, iw, ih) => {
+      c.setTransform(1, 0, 0, 1, 0, 0); const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, LT ? "#FBF6E9" : "#132B4E"); g.addColorStop(1, LT ? "#F1E4C4" : "#0B1728"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      postPattern(c, W, H, T.pat, LT ? 0.06 : 0.08); c.setTransform(1, 0, 0, 1, 0, 0);
+      if (LT && d.islamic) { const m = 34; c.strokeStyle = T.acc; c.lineWidth = 4; c.strokeRect(m, m, W - m * 2, H - m * 2); c.lineWidth = 1.5; c.strokeRect(m + 14, m + 14, W - m * 2 - 28, H - m * 2 - 28); [[m + 7, m + 7], [W - m - 7, m + 7], [m + 7, H - m - 7], [W - m - 7, H - m - 7]].forEach(([x, y]) => { c.fillStyle = "#FBF6E9"; c.beginPath(); c.arc(x, y, 28, 0, 7); c.fill(); pstrRosette(c, x, y, 22, T.acc); }); }
+      postMark(c, 138, 172, 42, T.acc, d.logo, d.init); c.textBaseline = "alphabetic"; c.textAlign = "left"; c.fillStyle = T.ink; c.font = "700 34px Inter, sans-serif"; c.fillText(d.academy, 200, 170); c.fillStyle = T.acc; c.font = "600 22px Inter, sans-serif"; c.fillText(d.kicker || "BENEFIT", 200, 204);
+      if (d.q) { const qo = { fam: fam(d.q, "q"), weight: "700", max: 58, min: 30, w: 900, h: 190, lh: isArT(d.q) ? 1.45 : 1.18 }, qb = postFit(c, d.q, qo), qr = isArT(d.q); c.font = qo.weight + " " + qb.size + "px " + qo.fam; c.fillStyle = T.ink; c.textBaseline = "top"; c.textAlign = "center"; c.direction = qr ? "rtl" : "ltr"; qb.lines.forEach((l, i) => c.fillText(l, 540, 262 + i * qb.size * qo.lh)); c.direction = "ltr"; c.textAlign = "left"; }
+      // the video, as large as fits, with rounded corners
+      const bx = 60, bw = 960, bh = 820, s0 = Math.min(bw / iw, bh / ih), w = iw * s0, h = ih * s0, x = bx + (bw - w) / 2, y = 470 + Math.max(0, (1360 - (h + 400)) / 2);   // the video, his name and the captions sit together in the middle
+      c.save(); c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 26) : c.rect(x, y, w, h); c.clip(); if (img) { try { c.drawImage(img, x, y, w, h); } catch (e) {} } c.restore();
+      // his name
+      const nm = d.by || "", ar = isArT(nm); c.textAlign = "center";
+      if (nm) { c.fillStyle = T.ink; c.font = ar ? "700 64px 'Aref Ruqaa', Amiri, serif" : "italic 600 50px Fraunces, Georgia, serif"; c.direction = ar ? "rtl" : "ltr"; c.fillText(nm, 540, y + h + 84); c.direction = "ltr"; }
+      if (d.src) { c.fillStyle = T.acc; c.font = "500 26px Inter, sans-serif"; c.fillText(d.src, 540, y + h + (nm ? 148 : 60)); }
+      // the captions: the word being said in gold, the translation under it
+      let ln = null; for (const l of lines) { if (l[0][0] - 0.15 <= t && t <= l[l.length - 1][1] + 0.6) { ln = l; break; } }
+      let cy = y + h + (d.src ? 200 : nm ? 150 : 50);
+      if (ln) { const txt = ln.map(w2 => w2[2]).join(" "), rtl = isArT(txt); c.font = "700 50px " + (rtl ? "Amiri" : "Inter, sans-serif"); const L2 = postWrap(c, txt, 900).slice(0, 2);
+        c.fillStyle = LT ? "rgba(16,35,63,.07)" : "rgba(0,0,0,.35)"; c.beginPath(); c.roundRect ? c.roundRect(60, cy, 960, L2.length * 70 + 40, 24) : c.rect(60, cy, 960, L2.length * 70 + 40); c.fill();
+        c.textBaseline = "top"; c.direction = rtl ? "rtl" : "ltr"; let wi = 0;
+        L2.forEach((line, li) => { const ws = line.split(" "), lw = c.measureText(line).width; let xx = rtl ? 540 + lw / 2 : 540 - lw / 2; c.textAlign = rtl ? "right" : "left";
+          ws.forEach(w2 => { const wd = c.measureText(w2 + " ").width, now = ln[wi] && t >= ln[wi][0] && t <= ln[wi][1] + 0.05; c.fillStyle = now ? T.acc : LT ? T.ink : "#FFFFFF"; c.fillText(w2, xx, cy + 20 + li * 70); xx += rtl ? -wd : wd; wi++; }); });
+        cy += L2.length * 70 + 60; c.direction = "ltr"; }
+      if (d.tr) { const tl = d.tr.find(z => z[0] - 0.15 <= t && t <= z[1] + 0.6); if (tl) { const rt2 = isArT(tl[2]); c.font = rt2 ? "400 40px Amiri, serif" : "500 34px Inter, sans-serif"; c.fillStyle = LT ? T.soft : "#D3DDEC"; c.textBaseline = "top"; c.textAlign = "center"; c.direction = rt2 ? "rtl" : "ltr"; postWrap(c, tl[2], 920).slice(0, 2).forEach((l, i) => c.fillText(l, 540, cy + i * 50)); c.direction = "ltr"; } }
+      c.textAlign = "left"; c.fillStyle = T.acc; c.font = "600 24px Inter, sans-serif"; c.fillText(d.site || "", 90, 1840);
+    };
+    const conv = await MB.Conversion.init({ input, output, video: { processedWidth: W, processedHeight: H, bitrate: 2400000, forceTranscode: true, process: sample => { draw(sample.timestamp, sample.toCanvasImageSource(), sample.displayWidth, sample.displayHeight); return cv; } }, audio: { bitrate: 128000 } });
+    if (!conv.isValid) throw new Error("nocodec");
+    conv.onProgress = p => onP && onP(p);
+    await conv.execute();
+    return new Blob([output.target.buffer], { type: "video/mp4" });
+  }
+  function ClipsStudio({ s, onClose }) {
+    useBack(onClose, true);
+    const A = feedAcct(s), isl = islamicOn(s), O = s.orgInfo || {}, S0 = (O.settings && O.settings.clipStyle) || {};
+    const [file, setFile] = useState(null), [url, setUrl] = useState(null), [isVid, setIsVid] = useState(false), [dur, setDur] = useState(0), [a, setA] = useState(0), [b, setB] = useState(0);
+    const [title, setTitle] = useState(""), [by, setBy] = useState(() => lsGet("rc.clipBy") || ""), [srcTxt, setSrcTxt] = useState("");
+    const [caps, setCaps] = useState(null), [tr, setTr] = useState(null), [lang, setLang] = useState(() => lsGet("rc.clipLang") || "English"), [show, setShow] = useState("both");
+    const [mode, setMode] = useState(S0.mode || "original"), [look, setLook] = useState(S0.look || "light"), [busy, setBusy] = useState(null), [vid, setVid] = useState(null), [logo, setLogo] = useState(undefined);
+    const pref = useRef(null), fref = useRef(null);
+    useEffect(() => { postLogo(s.orgInfo).then(setLogo); }, []);
+    function pick(e) { const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return; if (url) URL.revokeObjectURL(url); setFile(f); setUrl(URL.createObjectURL(f)); setIsVid(/^video\//.test(f.type)); setMode(/^video\//.test(f.type) ? (S0.mode || "original") : "faceless"); setCaps(null); setTr(null); setVid(null);
+      // the length, even when this browser can't play the file itself
+      loadMux().then(async MB => { const inp = new MB.Input({ source: new MB.BlobSource(f), formats: MB.ALL_FORMATS }); const d0 = await inp.computeDuration(); setDur(x => x || d0); setB(x => x || Math.min(d0, 180)); }).catch(() => {}); }
+    const meta = e => { const d0 = e.target.duration || 0; setDur(d0); setA(0); setB(Math.min(d0, 180)); };
+    const here = () => (pref.current ? pref.current.currentTime || 0 : 0);
+    const len = Math.max(0, b - a);
+    async function words() {
+      setBusy("Taking out the voice…");
+      try { const voice = await cutClip(file, a, b, true); setBusy("Writing the words from the voice…"); const id = await uploadBlob(voice); const w = await transcribe({ path: id }); setCaps({ words: w, lines: capLines(w).map(l => l.map(z => z[2]).join(" ")) }); setTr(null); }
+      catch (e) { toast(e && e.code === "nokey" ? "Writing the words needs OPENAI_API_KEY in Netlify." : "Couldn't write the words. Check the connection and try again."); }
+      setBusy(null);
+    }
+    async function translate() {
+      setBusy("Translating…");
+      try { const out = await translateLines(caps.lines, lang); setTr(out); lsSet("rc.clipLang", lang); } catch (e) { toast(e && e.code === "nokey" ? "Translating needs OPENAI_API_KEY in Netlify." : "Couldn't translate. Try again."); }
+      setBusy(null);
+    }
+    // corrected lines keep their timing
+    const timed = arr => { if (!caps || !caps.words) return []; const ls = capLines(caps.words), out = []; ls.forEach((l, i) => { const ws = String(arr[i] || "").split(/\s+/).filter(Boolean), t0 = l[0][0], t1 = l[l.length - 1][1]; ws.forEach((w, j) => out.push([t0 + (t1 - t0) * j / ws.length, t0 + (t1 - t0) * (j + 1) / ws.length, w])); }); return out; };
+    const trLines = () => { if (!caps || !tr) return null; const ls = capLines(caps.words); return ls.map((l, i) => [l[0][0], l[l.length - 1][1], tr[i] || ""]); };
+    async function make() {
+      setVid(null); lsSet("rc.clipBy", by.trim() || null);
+      const main = show === "tr" && tr ? timed(tr) : caps ? timed(caps.lines) : [], second = show === "both" && tr ? trLines() : null;
+      const d = { q: title.trim(), by: by.trim(), src: srcTxt.trim(), academy: A.name, logo, init: (A.name[0] || "A").toUpperCase(), look, islamic: isl, kicker: "BENEFIT", label: "BENEFIT", plate: "SPEAKING", intro2: by.trim() ? "From " + by.trim() : " ", words: main, tr: second, site: O.slug ? location.host + "/" + O.slug : "" };
+      try {
+        await postFonts(); setBusy("Cutting the part you chose…"); const part = await cutClip(file, a, b, mode !== "original");
+        setBusy("Making the video… 0%");
+        const out = mode === "original" ? await clipOriginal(part, d, p => setBusy("Making the video… " + Math.round(p * 100) + "%")) : await qaVideo(Object.assign({}, d, { q: d.q || "A benefit" }), URL.createObjectURL(part), main, p => setBusy("Making the video… " + Math.round(p * 100) + "%"), second);
+        setVid({ blob: out, url: URL.createObjectURL(out) });
+      } catch (e) { toast(e && e.message === "nocodec" ? "This browser can't make videos. Try Chrome on a computer or a newer phone." : "Couldn't make the video. Try a shorter part, or try again."); }
+      setBusy(null);
+    }
+    async function saveStyle() { try { await q(sb.from("orgs").update({ settings: Object.assign({}, O.settings || {}, { clipStyle: { mode, look } }) }).eq("id", O.id || s.org || "main")); store.set({ orgInfo: Object.assign({}, O, { settings: Object.assign({}, O.settings || {}, { clipStyle: { mode, look } }) }) }); toast("Saved as the academy's style for clips."); } catch (e) { toast(errText(e)); } }
+    async function toFeed() {
+      if (vid.blob.size > 48 * 1048576) { toast("The video is over 48 MB: download it and share it, or make a shorter part."); return; }
+      setBusy("Posting…");
+      try { const asset = await uploadBlob(vid.blob); await q(sb.from("posts").insert({ org: s.org || "main", kind: "video", body: [title.trim(), by.trim() ? "— " + by.trim() : ""].filter(Boolean).join("\n"), asset, secs: len, allow_dl: true, comments_on: true, publish_at: new Date().toISOString(), author_name: A.name })); toast("Posted to the feed."); }
+      catch (e) { toast(errText(e)); }
+      setBusy(null);
+    }
+    const nm = (title.trim() || "clip").replace(/[\\/:*?"<>|]+/g, "").slice(0, 40);
+    return html`<div class="full sheetpage" role="dialog" aria-label="Clips studio"><div class="fhead"><span class="bktitle"><${Ic.film} size=${22}/>Clips studio</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
+      <div class="sbody"><div class="ed clips">
+        <section class="card"><b class="csh">1 · The recording</b>
+          <button class="btn sec" onClick=${() => fref.current && fref.current.click()}><${Ic.upload} size=${17}/>${file ? file.name : "Choose a video or a recording"}</button>
+          <input ref=${fref} type="file" accept="video/*,audio/*" style="display:none" onChange=${pick}/>
+          ${url ? html`${isVid ? html`<video ref=${pref} class="clipprev" src=${url} controls playsinline preload="metadata" onLoadedMetadata=${meta}></video>` : html`<audio ref=${pref} src=${url} controls preload="metadata" onLoadedMetadata=${meta}></audio>`}
+            <div class="cliprange"><button class="btn slim quiet" onClick=${() => { const t = here(); setA(t); if (b <= t) setB(Math.min(dur, t + 60)); setCaps(null); }}>⟦ Starts here · ${fmtDur(a)}</button><button class="btn slim quiet" onClick=${() => { const t = here(); if (t > a + 1) { setB(t); setCaps(null); } else toast("Play a little further first."); }}>Ends here · ${fmtDur(b)} ⟧</button></div>
+            <small class="help">The clip: ${fmtDur(len)}. Play to where it starts and ends, and tap.${len > 600 ? " Long clips take a while: under 3 minutes is best for Shorts and Reels." : ""}</small>` : html`<p class="help">A lecture, a dars or an answer: a video, or just the voice. You choose the part to make into a clip.</p>`}
+        </section>
+        ${file ? html`<section class="card"><b class="csh">2 · About it</b>
+          <div class="field"><label>The title</label><input dir="auto" maxlength="120" value=${title} placeholder="e.g. The virtue of patience" onInput=${e => setTitle(e.target.value)}/></div>
+          <div class="field"><label>Who is speaking</label><input dir="auto" maxlength="60" value=${by} placeholder=${isl ? "e.g. الشيخ محمد بن صالح العثيمين" : "e.g. Dr Banda"} onInput=${e => setBy(e.target.value)}/><small class="help">An Arabic name is written in calligraphy.</small></div>
+          <div class="field"><label>Where it's from (optional)</label><input dir="auto" maxlength="80" value=${srcTxt} placeholder="e.g. Sharh Riyadh as-Salihin, lesson 12" onInput=${e => setSrcTxt(e.target.value)}/></div></section>
+        <section class="card"><b class="csh">3 · The words</b>
+          ${!caps ? html`<button class="btn sec" disabled=${!!busy || len < 1} onClick=${words}><${Ic.text} size=${17}/>Write the words from the voice</button><small class="help">They come with their timing. Check every line: names and Arabic terms especially.</small>`
+            : html`<details class="capedit" open=${caps.lines.length <= 10}><summary>The words (${caps.lines.length} lines): tap to correct</summary>${caps.lines.map((l, i) => html`<div key=${i} class="capduo"><input dir="auto" value=${l} onInput=${e => { const ls = caps.lines.slice(); ls[i] = e.target.value; setCaps(Object.assign({}, caps, { lines: ls })); }}/>${tr ? html`<input dir="auto" class="trin" value=${tr[i] || ""} onInput=${e => { const t2 = tr.slice(); t2[i] = e.target.value; setTr(t2); }}/>` : null}</div>`)}</details>
+              <div class="prow"><span class="dcm"><b>Translate into</b></span><select class="chipsel" value=${lang} onChange=${e => setLang(e.target.value)}>${CLIP_LANGS.map(l => html`<option key=${l} value=${l}>${l}</option>`)}</select><button class="btn slim sec" disabled=${!!busy} onClick=${translate}>${tr ? "Again" : "Translate"}</button></div>
+              ${tr ? html`<div class="seg" role="radiogroup">${[["both", "Both"], ["orig", "As spoken"], ["tr", "Translation only"]].map(([k, l]) => html`<button key=${k} role="radio" aria-checked=${show === k ? "true" : "false"} class=${show === k ? "on" : ""} onClick=${() => setShow(k)}>${l}</button>`)}</div>` : null}
+              <button class="linkbtn" onClick=${() => { setCaps(null); setTr(null); }}>Write them again</button>`}
+        </section>
+        <section class="card"><b class="csh">4 · The look</b>
+          <div class="seg" role="radiogroup"><button role="radio" aria-checked=${mode === "original" ? "true" : "false"} class=${mode === "original" ? "on" : ""} disabled=${!isVid} onClick=${() => setMode("original")}>Original video</button><button role="radio" aria-checked=${mode === "faceless" ? "true" : "false"} class=${mode === "faceless" ? "on" : ""} onClick=${() => setMode("faceless")}>Faceless</button></div>
+          <div class="pstrlooks qalooks">${[["light", "Light", "#FBF6E9", "#F1E4C4", "#A8741A"], ["night", "Night", "#132B4E", "#0B1728", "#D9A441"]].map(([k, n, a1, a2, ac]) => html`<button key=${k} class=${"pstrlook" + (look === k ? " on" : "")} aria-pressed=${look === k ? "true" : "false"} onClick=${() => setLook(k)}><i style=${"background:linear-gradient(" + a1 + "," + a2 + ");border-color:" + ac}></i>${n}</button>`)}</div>
+          <small class="help">${mode === "original" ? "His real video in the middle, the title above, his name and the captions below, in your academy's colours and logo." : "No face: your academy's design, a moving waveform with his voice, the captions."}</small>
+          ${can(s, "site") ? html`<button class="linkbtn" onClick=${saveStyle}>Make this the academy's style for clips</button>` : null}
+        </section>
+        ${busy ? html`<div class="bookbusy"><b>${busy}</b><small>Keep this screen open.</small></div>`
+          : vid ? html`<video class="postvid" src=${vid.url} controls playsinline></video>
+              <div class="row2"><button class="btn" onClick=${() => shareFile(vid.blob, nm + ".mp4", title || "Clip")}><${Ic.share} size=${18}/>${canShareFiles() ? "Share" : "Save"}</button><button class="btn sec" onClick=${() => saveFile(vid.blob, nm + ".mp4")}><${Ic.download} size=${18}/>Download</button>${feedOn(s) ? html`<button class="btn sec" onClick=${toFeed}><${Ic.mega} size=${18}/>Post to the feed</button>` : null}</div>
+              <button class="btn quiet" onClick=${make}>Make it again</button>`
+          : html`<button class="btn big1" disabled=${len < 1} onClick=${make}><${Ic.video} size=${19}/>Make the clip · ${fmtDur(len + (mode === "faceless" ? 7 : 0))}</button>`}` : null}
+      </div></div></div>`;
+  }
   function QaPost({ s, x, a, onClose }) {
     useBack(onClose, true);
     const [fmt, setFmt] = useState(() => lsGet("rc.postFmt") || (a.audio ? "video" : "square")), [img, setImg] = useState(null), [logo, setLogo] = useState(undefined);
-    const [caps, setCaps] = useState(null), [vid, setVid] = useState(null), [prog, setProg] = useState(null);
+    const [caps, setCaps] = useState(null), [vid, setVid] = useState(null), [prog, setProg] = useState(null), [look, setLook] = useState(() => lsGet("rc.qaLook") || "light");
     useEffect(() => { postLogo(s.orgInfo).then(setLogo); }, []);
     useEffect(() => {
       if (logo === undefined || fmt === "video") return; let gone = false;
@@ -29731,7 +30391,7 @@ notify pgrst, 'reload schema';
       ls.forEach((l, i) => { const ws = String(caps.lines[i] || "").split(/\s+/).filter(Boolean), t0 = l[0][0], t1 = l[l.length - 1][1]; ws.forEach((w, j) => out.push([t0 + (t1 - t0) * j / ws.length, t0 + (t1 - t0) * (j + 1) / ws.length, w])); }); return out; };
     async function makeVideo() {
       setProg(0); setVid(null);
-      try { await postFonts(); const b = await qaVideo(postData(s, x, a, logo), srcFor(a.audio), fixWords(), setProg); setVid({ blob: b, url: URL.createObjectURL(b) }); }
+      try { await postFonts(); const b = await qaVideo(Object.assign(postData(s, x, a, logo), { look, islamic: islamicOn(s) }), srcFor(a.audio), fixWords(), setProg); setVid({ blob: b, url: URL.createObjectURL(b) }); }
       catch (e) { toast(e && e.message === "nocodec" ? "This browser can't make videos. Try Chrome on a computer or a newer phone." : "Couldn't make the video. Try again."); }
       setProg(null);
     }
@@ -29744,6 +30404,7 @@ notify pgrst, 'reload schema';
           <div class=${"postprev " + fmt}>${img && img.f.k === fmt ? html`<img src=${img.url} alt="The post"/>` : html`<div class="loader"><i></i><i></i><i></i></div>`}</div>
           <div class="row2"><button class="btn" disabled=${!img} onClick=${() => shareFile(img.blob, name + "-" + fmt + ".png", "Answer")}><${Ic.share} size=${18}/>${canShareFiles() ? "Share" : "Save"}</button>${canShareFiles() ? html`<button class="btn sec" disabled=${!img} onClick=${() => saveFile(img.blob, name + "-" + fmt + ".png")}><${Ic.download} size=${18}/>Save</button>` : null}</div>`
         : html`<p class="help">A tall video (9:16): the question for 4 seconds, your voice with a moving waveform${caps && caps.words ? " and captions" : ""}, then the academy's ending card.</p>
+          <div class="pstrlooks qalooks">${[["light", "Light", "#FBF6E9", "#F1E4C4", "#A8741A"], ["night", "Night", "#132B4E", "#0B1728", "#D9A441"]].map(([k, n, a1, a2, ac]) => html`<button key=${k} class=${"pstrlook" + (look === k ? " on" : "")} aria-pressed=${look === k ? "true" : "false"} onClick=${() => { setLook(k); lsSet("rc.qaLook", k); setVid(null); }}><i style=${"background:linear-gradient(" + a1 + "," + a2 + ");border-color:" + ac}></i>${n}</button>`)}</div>
           ${caps && caps.busy ? html`<p class="help"><b>Getting the captions from your voice…</b></p>` : caps && caps.none ? html`<p class="help">${caps.none}</p>`
             : caps && caps.lines ? html`<details class="capedit" open=${caps.lines.length <= 8}><summary>Check the captions (${caps.lines.length} lines)</summary>${caps.lines.map((l, i) => html`<input key=${i} dir="auto" value=${l} onInput=${e => { const ls = caps.lines.slice(); ls[i] = e.target.value; setCaps(Object.assign({}, caps, { lines: ls })); }}/>`)}</details>` : null}
           ${vid ? html`<video class="postvid" src=${vid.url} controls playsinline></video>
@@ -31818,6 +32479,60 @@ notify pgrst, 'reload schema';
     setTimeout(() => { for (const k of PUSH_WORDS) if (!I18N.dict[k] && /[A-Za-z]/.test(k)) I18N.miss.add(k); if (I18N.miss.size) i18nAskSoon(); i18nPushWords(); }, 4000);
     setTimeout(async () => { try { if (!sb) return; const r = await sb.from("i18n").select("src,txt").eq("lang", l).limit(10000); if (r && !r.error && r.data) { for (const x of r.data) if (!I18N.dict[x.src]) I18N.dict[x.src] = x.txt; i18nSave(); i18nAll(); } } catch (e) {} }, 1500);
   }
+  // ---- a workplace class: the app's own words become work words while that class is open (English) ----
+  const WORK_LEADERS = ["Trainer", "Manager", "Team leader", "Coach"], WORK_MEMBERS = ["Team member", "Colleague", "Affiliate", "Trainee"];
+  const WORK = { on: false, key: "", orig: new WeakMap(), done: new WeakMap(), nodes: new Set(), attrs: new Map(), mo: null, rules: [] };
+  const workPlural = w => (/(ch|sh|s|x)$/i.test(w) ? w + "es" : w + "s");
+  const workCase = (src, w) => (src === src.toUpperCase() && /[A-Z]/.test(src) && src.length > 1 ? w.toUpperCase() : /^[A-Z]/.test(src) ? w.charAt(0).toUpperCase() + w.slice(1) : w.toLowerCase());
+  function workRules(leader, member) {
+    const R = [], word = (re, one, many) => R.push([re, (m, art, sp, w, pl) => { const rep = workCase(w, pl ? many : one); const a = art ? (/^[aeiou]/i.test(rep) ? (art[0] === "A" ? "An" : "an") : (art[0] === "A" ? "A" : "a")) + sp : ""; return a + rep; }]);
+    const W = s => new RegExp("\\b(?:(an?|An?)(\\s+))?(" + s + ")(s|es)?\\b", "g");
+    R.push([/\b(live|Live|LIVE) (class)(es)?\b/g, (m, l, c, pl) => l + " " + workCase(c, pl ? "sessions" : "session")]);
+    R.push([/\b([Cc]lass)(es)?(?=( starts| begins| started| is live| is starting| time| times| link))/g, (m, c, pl) => workCase(c, pl ? "sessions" : "session")]);
+    R.push([/\b(exercise|Exercise) (book)(s)?\b/g, (m, e, b, pl) => workCase(e, pl ? "workbooks" : "workbook")]);
+    R.push([/\b(report|Report) (card)(s)?\b/g, (m, r, c, pl) => workCase(r, pl ? "progress reports" : "progress report")]);
+    word(W("[Tt]eacher|TEACHER"), leader, workPlural(leader));
+    word(W("[Ss]tudent|STUDENT"), member, workPlural(member));
+    word(W("[Cc]lassmate"), "colleague", "colleagues");
+    word(W("[Pp]upil"), member, workPlural(member));
+    R.push([/\b(?:(an?|An?)(\s+))?([Hh]omework)\b/g, (m, art, sp, w) => (art ? (art[0] === "A" ? "A" : "a") + sp : "") + workCase(w, "task")]);
+    word(W("[Cc]lass|CLASS"), "team", "teams");
+    R.push([/\b(?:(an?|An?)(\s+))?([Aa]cadem)(y|ies)\b/g, (m, art, sp, w, e) => { const rep = workCase(w, e === "ies" ? "organisations" : "organisation"); return (art ? (art[0] === "A" ? "An" : "an") + sp : "") + rep; }]);
+    word(W("[Ee]xam|EXAM"), "assessment", "assessments");
+    word(W("[Uu]nit"), "module", "modules");
+    return R;
+  }
+  const workSwap = s => { let v = s; for (const [re, fn] of WORK.rules) v = v.replace(re, fn); return v; };
+  const workSkip = el => i18nSkip(el) || !!(el && el.closest && el.closest(".nowork,.dnav,input,select,[contenteditable]"));
+  function workNode(n) {
+    if (!WORK.on) return;
+    if (n.nodeType === 3) {
+      const d = n.data; if (!d || !/[A-Za-z]/.test(d) || WORK.done.get(n) === d || workSkip(n.parentElement)) return;
+      const v = workSwap(d); if (v !== d) { WORK.orig.set(n, d); WORK.done.set(n, v); WORK.nodes.add(n); n.data = v; }
+      return;
+    }
+    if (n.nodeType !== 1 || workSkip(n)) return;
+    for (const a of I18N_ATTRS) { if (!n.hasAttribute(a)) continue; const d = n.getAttribute(a), m = WORK.attrs.get(n) || {}; if (m[a] && m[a][1] === d) continue; const v = workSwap(d); if (v !== d) { m[a] = [d, v]; WORK.attrs.set(n, m); n.setAttribute(a, v); } }
+    for (const c of n.childNodes) workNode(c);
+  }
+  function workOff() {
+    if (WORK.mo) { WORK.mo.disconnect(); WORK.mo = null; }
+    for (const n of WORK.nodes) { if (n.data === WORK.done.get(n)) n.data = WORK.orig.get(n); }
+    for (const [el, m] of WORK.attrs) for (const a in m) { if (el.getAttribute(a) === m[a][1]) el.setAttribute(a, m[a][0]); }
+    WORK.nodes = new Set(); WORK.attrs = new Map(); WORK.done = new WeakMap(); WORK.orig = new WeakMap(); WORK.on = false;
+  }
+  // the class you're in decides the words (called as the screen is drawn; does nothing unless the class changes)
+  function workSet(course) {
+    const C = course ? classOf(course) : null, lk = (C && C.look) || {}, on = !!lk.work && I18N.lang === "en";
+    const key = on ? (lk.leader || "Trainer") + "|" + (lk.member || "Team member") : "";
+    if (key === WORK.key) return;
+    workOff(); WORK.key = key; document.documentElement.classList.toggle("workmode", on); if (!on) return;
+    WORK.rules = workRules(lk.leader || "Trainer", lk.member || "Team member"); WORK.on = true;
+    const go = () => { if (!WORK.on) return; workNode(document.body); WORK.mo = new MutationObserver(ms => { for (const m of ms) { if (m.type === "childList") m.addedNodes.forEach(workNode); else workNode(m.target); } }); WORK.mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS }); };
+    setTimeout(go, 0);
+  }
+  // the words for a class, for code that builds text itself
+  const workWords = course => { const C = course ? classOf(course) : null, lk = (C && C.look) || {}; return lk.work ? { leader: lk.leader || "Trainer", member: lk.member || "Team member", members: workPlural(lk.member || "Team member") } : null; };
   // certificates, receipts and reports are printed in English, so their dates are too
   const docLoc = () => (I18N.lang === "en" ? undefined : "en-GB");
   function setUiLang(l) { try { localStorage.setItem("rc.uiLang", l); } catch (e) {} location.reload(); }
@@ -32184,6 +32899,7 @@ notify pgrst, 'reload schema';
         <button class="ovneed" onClick=${() => setTool("tl")}><${DashIcon} name="film" tint="blue"/><span class="dcm"><b>Video editor</b><small>Tracks, cuts, text, music, subtitles, effects</small></span><${Ic.chev} size=${18}/></button>
         <button class="ovneed" onClick=${() => setTool("rec")}><${DashIcon} name="video" tint="green"/><span class="dcm"><b>Made on this phone</b><small>Your videos and clips: clip, share or save them</small></span><${Ic.chev} size=${18}/></button>
         ${main ? html`<button class="ovneed" onClick=${() => setTool("shorts")}><${DashIcon} name="video" tint="purple"/><span class="dcm"><b>The studio</b><small>Long videos and Shorts: record, polish, cut Shorts, the plan</small></span><${Ic.chev} size=${18}/></button>
+          ${studioOn(s) ? html`<button class="ovneed" onClick=${() => setTool("clips")}><${DashIcon} name="film" tint="gold"/><span class="dcm"><b>Clips studio</b><small>A shaykh's words as a clip: captions, translation, the academy's design</small></span><${Ic.chev} size=${18}/></button>` : null}
           <button class="ovneed" onClick=${() => setTool("vm")}><${DashIcon} name="yt" tint="orange"/><span class="dcm"><b>Video maker and thumbnails</b><small>The studio: YouTube, TikTok, Reels and Shorts</small></span><${Ic.chev} size=${18}/></button>
           <button class="ovneed" onClick=${() => setTool("talk")}><${DashIcon} name="chalk" tint="purple"/><span class="dcm"><b>The free board</b><small>Talk about anything on the board, recorded</small></span><${Ic.chev} size=${18}/></button>` : null}
       </div>
@@ -32203,6 +32919,7 @@ notify pgrst, 'reload schema';
       ${tool === "tl" ? html`<${TlHome} onClose=${() => setTool(null)}/>` : null}
       ${tool === "rec" ? html`<div class="full sheetpage" role="dialog" aria-label="Made on this phone"><div class="fhead"><span class="bktitle"><${Ic.video} size=${22}/>Made on this phone</span><button class="iconbtn" onClick=${() => setTool(null)} aria-label="Close"><${Ic.x}/></button></div><div class="sbody"><${Recordings} course=${null} bare=${true}/></div></div>` : null}
       ${tool === "vm" ? html`<${VideoMaker} onClose=${() => setTool(null)}/>` : null}
+      ${tool === "clips" ? html`<${ClipsStudio} s=${s} onClose=${() => setTool(null)}/>` : null}
       ${tool === "shorts" ? html`<div class="full studio stfull" role="dialog" aria-label="The studio"><div class="fhead"><span>The studio</span><button class="iconbtn" onClick=${() => setTool(null)} aria-label="Close"><${Ic.x}/></button></div><div class="sbody stbody"><div class="page"><${StudioHome}/></div></div></div>` : null}
       ${tool === "talk" ? html`<${TalkBoard} onClose=${() => setTool(null)}/>` : null}
     </div>`;
@@ -33397,7 +34114,7 @@ notify pgrst, 'reload schema';
       </div>
       ${seeClasses(s) ? html`<div class="lsech"><h2>My classes</h2>${(s.schemaVer || 0) >= 13 && can(s, "site") ? html`<button class="btn slim sec" onClick=${() => onPick("academy")}><${Ic.plus} size=${15}/>New class</button>` : null}</div>
       ${cls.length ? html`<div class="subjrow">${cls.map((c, i) => { const n = count(c.id), u = unread(c.id);
-          return html`<button key=${c.id} class="subj" onClick=${() => onPick(c.id)}><span class=${"sart art-" + ["green", "purple", "blue", "navy"][i % 4] + (classCover(s, c.id) ? " hascov" : "")} style=${coverStyle(s, c.id)}><b dir="auto">${c.name}</b>${u ? html`<i class="subjnew">${u} new</i>` : null}</span><span class="scb"><small>${n} student${n === 1 ? "" : "s"}</small></span></button>`; })}</div>`
+          return html`<button key=${c.id} class="subj" onClick=${() => onPick(c.id)}><span class=${"sart art-" + ["green", "purple", "blue", "navy"][i % 4] + (classCover(s, c.id) ? " hascov" : "")} style=${coverStyle(s, c.id)}><b dir="auto">${c.name}</b>${u ? html`<i class="subjnew">${u} new</i>` : null}</span><span class="scb"><small>${(() => { const ww = workWords(c.id); return ww ? n + " " + (n === 1 ? ww.member : ww.members).toLowerCase() + " · workplace" : n + " student" + (n === 1 ? "" : "s"); })()}</small></span></button>`; })}</div>`
         : html`<div class="dempty"><p>No classes yet.</p>${can(s, "site") ? html`<button class="btn" onClick=${() => onPick("academy")}>Add your first class</button>` : null}</div>`}` : null}`;
 
     const classes = html`
@@ -33466,8 +34183,11 @@ notify pgrst, 'reload schema';
       (s.schemaVer || 0) >= 18 && mediaToo(s) ? { k: "mediawork", icon: "yt", t: "My media work", d: (() => { const n = (s.media_jobs || []).filter(j => j.status === "new" || j.status === "changes").length; return n ? n + " waiting for you" : "You're on the media team too: requests, clips, videos, posts"; })() } : null,
       (s.schemaVer || 0) >= 18 && can(s, "teacher") ? { k: "media", icon: "film", t: "Media team", d: (() => { const J = (s.media_jobs || []).filter(j => !s.orgOn || !j.org || j.org === s.org), n = J.filter(j => j.status === "review").length; return n ? n + " to approve" : "Clips, videos and posts"; })() } : null,
       gamesOn(s) ? { k: "games", icon: "game", t: "Games", d: "Play the Arena and the tournament yourself" } : null,
+      studioOn(s) && can(s, "teacher", "site") ? { k: "clips", icon: "film", t: "Clips studio", d: "A shaykh's words as a clip: captions, translation, your design" } : null,
       roomsOn(s) && can(s, "teacher", "site") ? { k: "rooms", icon: "grid", t: "Rooms", d: "Pages of your own: the sports field, the masjid, the rules" } : null,
       feedOn(s) && can(s, "teacher", "site") ? { k: "feed", icon: "mega", t: "Feed", d: "Post to your students: words, photos, videos, voice" } : null,
+      (s.schemaVer || 0) >= 13 && (s.isOwner || can(s, "site")) ? { k: "import", icon: "upload", t: "Import a course", d: "A whole course from a file: modules, lessons, quizzes" } : null,
+      (s.schemaVer || 0) >= 27 && (s.isOwner || can(s, "site")) ? { k: "backup", icon: "download", t: "Backup", d: "Everything in one file; put back what's missing" } : null,
       (s.schemaVer || 0) >= 27 && can(s, "teacher", "site") ? { k: "trash", icon: "trash", t: "Trash", d: "Deleted classes and lessons, for 3 days" } : null,
       { k: "settings", icon: "gear", t: "Settings", d: "Look, notifications, your account" },
     ].filter(Boolean);
@@ -33536,7 +34256,7 @@ notify pgrst, 'reload schema';
     const float = L.on && openStudent !== L.sid ? html`<${LiveFloat} s=${s} above=${!!openStudent} onReturn=${toClass}/>` : null;
     let body = null;
     const recOnly = !can(s, "teacher"), recSid = recOnly ? openStudent || (arOpen && arOpen.student) || null : null, recSt = recSid ? s.students.find(x => x.id === recSid) : null;
-    UI_COURSE = cls;
+    UI_COURSE = cls; workSet(classOf(cls) ? cls : null);
     const boardCls = cls === "ar" || !!classOf(cls);
     if (boardCls) { CUR_COURSE = cls; applyOrgLook(cls === "ar" ? null : cls); }
     if (arOpen && arOpen.lesson) { const v = arView(s), i = v.s.lessons.findIndex(l => l.id === arOpen.lesson), l = (s.ar_lessons || []).find(x => x.id === arOpen.lesson); if (l) body = l.kind === "youtube" ? html`<${YtLessonEditor} key=${l.id} s=${s} lesson=${l} number=${i + 1} onBack=${() => setArOpen(null)}/>` : l.kind === "live" ? html`<${VideoLessonEditor} key=${l.id} lesson=${l} number=${i + 1} onBack=${() => setArOpen(null)}/>` : html`<${ArLessonEditor} key=${l.id} s=${s} lesson=${l} number=${i + 1} onBack=${() => setArOpen(null)}/>`; }
@@ -33557,7 +34277,10 @@ notify pgrst, 'reload schema';
     // a recitation session: "Call" opens that student's room in that class, ready to start the live class
     useEffect(() => { const h = () => setCls("page"); window.addEventListener("rc-page", h); return () => window.removeEventListener("rc-page", h); }, []);
     useEffect(() => { const h = e => { const d = e.detail || {}, st = store.s.students.find(x => x.id === d.student); if (!st) return; const c = d.course || st.course || "read"; setCls(c); if (c === "read") { setFresh(false); setFocus(null); setOpenStudent(st.id); } else setArOpen({ student: st.id, course: c }); }; window.addEventListener("rc-open", h); return () => window.removeEventListener("rc-open", h); }, []);
+    if (!body && cls === "import") body = html`<${CourseImport} s=${s} onClose=${() => setCls(null)} onOpen=${id => setCls(id)}/>`;
+    if (!body && cls === "backup") body = html`<${BackupPage} s=${s} onClose=${() => setCls(null)}/>`;
     if (!body && cls === "trash") body = html`<${TrashPage} s=${s} onClose=${() => setCls(null)}/>`;
+    if (!body && cls === "clips") body = html`<${ClipsStudio} s=${s} onClose=${() => setCls(null)}/>`;
     if (!body && cls === "rooms") body = html`<${RoomsAdmin} s=${s} onClose=${() => setCls(null)}/>`;
     if (!body && cls === "feed") body = html`<${FeedPage} s=${s} teacher=${true} onClose=${() => setCls(null)}/>`;
     if (!body && cls === "page") body = html`<${PageEditor} s=${s} O=${s.orgInfo || { id: s.org || "main", name: "", settings: {} }} onClose=${() => setCls(null)}/>`;
@@ -34411,6 +35134,17 @@ notify pgrst, 'reload schema';
           <span class="row2"><button class="btn slim sec" disabled=${busy} onClick=${() => ref.current && ref.current.click()}><${Ic.img} size=${15}/>${busy ? "Saving…" : cur ? "Change" : "Choose a picture"}</button>${own ? html`<button class="btn slim quiet" onClick=${() => update("classes/" + C.id, { look: Object.assign({}, C.look || {}, { cover: null }) }).catch(er => toast(errText(er)))}>Remove</button>` : null}</span></span></div>
       <input ref=${ref} type="file" accept="image/*" style="display:none" onChange=${pick}/></section>`;
   }
+  // who a class is for: a school class (teacher and students) or a workplace (you lead, they're your team)
+  function WorkPick({ C, setLook }) {
+    const lk = C.look || {}, work = !!lk.work, leader = lk.leader || "Trainer", member = lk.member || "Team member";
+    return html`<section class="card nowork workpick"><b class="csh">Who this class is for</b>
+      <div class="seg" role="radiogroup" aria-label="Who this class is for">
+        <button role="radio" aria-checked=${!work ? "true" : "false"} class=${!work ? "on" : ""} onClick=${() => setLook({ work: false })}>School</button>
+        <button role="radio" aria-checked=${work ? "true" : "false"} class=${work ? "on" : ""} onClick=${() => setLook({ work: true, leader, member })}>Workplace</button></div>
+      ${work ? html`<div class="prow"><span class="dcm"><b>You are their</b></span><select class="chipsel" value=${leader} onChange=${e => setLook({ work: true, leader: e.target.value, member })}>${WORK_LEADERS.map(x => html`<option key=${x} value=${x}>${x}</option>`)}</select></div>
+        <div class="prow"><span class="dcm"><b>They are</b></span><select class="chipsel" value=${member} onChange=${e => setLook({ work: true, leader, member: e.target.value })}>${WORK_MEMBERS.map(x => html`<option key=${x} value=${x}>${workPlural(x)}</option>`)}</select></div>` : null}
+      <p class="help">${work ? "In this class the app speaks like a workplace: you're their " + leader.toLowerCase() + ", they're " + workPlural(member).toLowerCase() + ", homework is tasks and exams are assessments. Everything works the same. (Other languages keep their usual words.)" : "Teacher and students, as usual. Choose Workplace to train colleagues, staff or affiliates."}</p></section>`;
+  }
   function ClassSettings({ s, course, onClose, onApp }) {
     useBack(onClose, true);
     const C = classOf(course), board = course !== "read", pace = (C && C.look && C.look.pace) || "teacher", chat = !(C && C.look && C.look.chat === false);
@@ -34418,6 +35152,7 @@ notify pgrst, 'reload schema';
     return html`<div class="full sheetpage" role="dialog" aria-label="Class settings"><div class="fhead"><span class="bktitle"><${Ic.gear} size=${22}/>Settings · <span dir="auto">${courseName(course)}</span></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="ed csets">
         ${C ? html`<${CoverPick} s=${s} C=${C}/>` : null}
+        ${C ? html`<${WorkPick} C=${C} setLook=${setLook}/>` : null}
         ${board ? html`<section class="card"><b class="csh">How students move on</b>
           <div class="ovpace">${[["teacher", "You pass each student", "Best for small classes you follow closely"], ["next", "The next lesson opens when one is watched", "Self-paced: good for big academies"], ["open", "Every lesson is open", "Students choose their own order"]].map(([k, t, d]) => html`<button key=${k} class=${"kindrow" + (pace === k ? " on" : "")} disabled=${!C && k !== "teacher"} onClick=${() => setLook({ pace: k })} aria-pressed=${pace === k}><span class="dcm"><b>${t}</b><small>${d}</small></span>${pace === k ? html`<${Ic.tick} size=${18}/>` : null}</button>`)}</div>
           ${!C ? html`<p class="help">Your own Arabic class always lets you pass each student yourself.</p>` : null}</section>` : null}
@@ -34511,6 +35246,36 @@ notify pgrst, 'reload schema';
      pictures, videos, YouTube links), and under them the student's own notes. They flip the pages like a book. */
   function ytId(u) { const m = String(u || "").match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/); return m ? m[1] : null; }
   // everything to memorise so far, lesson by lesson; test yourself, tick what you know (kept on this phone)
+  // ---- a class kept on the phone ----
+  const ASSET_RE = /\b\d{4}-\d{2}\/[0-9a-f-]{16,}\.(?:webm|mp4|m4a|mov|png|jpe?g|webp|gif|pdf|mp3|wav|ogg)\b/gi;
+  function classAssets(s, course, st) {
+    const parts = [course === "read" || !course ? s.lessons : (s.ar_lessons || []).filter(l => (l.course || "ar") === course), (s.books || []).filter(b => (b.course || "ar") === course && b.shared), s.recs, s.explains, (s.msgs || []).filter(m => !st || m.student === st.id)];
+    const set = new Set(); try { (JSON.stringify(parts).match(ASSET_RE) || []).forEach(x => set.add(x)); } catch (e) {}
+    return [...set];
+  }
+  function OfflineRow({ s, st, course }) {
+    const key = "rc.offline." + course, [info, setInfo] = useState(() => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }), [prog, setProg] = useState(null);
+    if (!("caches" in window) || !("serviceWorker" in navigator)) return null;
+    async function go() {
+      const list = classAssets(s, course, st); if (!list.length) { toast("Nothing to keep yet: no recordings or books in this class."); return; }
+      setProg({ i: 0, n: list.length }); let bytes = 0, ok = 0;
+      try { await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+      const c = await caches.open("rc-media-v1");
+      for (let i = 0; i < list.length; i++) {
+        const u = publicUrl(list[i]);
+        try { let r = await c.match(u); if (!r) { r = await fetch(u); if (r.ok) await c.put(u, r.clone()); } if (r && r.ok) { ok++; bytes += +(r.headers.get("content-length") || 0) || (await r.clone().blob()).size; } } catch (e) {}
+        setProg({ i: i + 1, n: list.length });
+      }
+      const v = { n: ok, mb: Math.round(bytes / 1048576 * 10) / 10, at: Date.now() }; setInfo(v); setProg(null);
+      try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+      toast(ok === list.length ? "This class is on your phone. It plays without data." : ok + " of " + list.length + " kept. Try again with a better connection for the rest.");
+    }
+    async function drop() { const c = await caches.open("rc-media-v1"); for (const a of classAssets(s, course, st)) await c.delete(publicUrl(a)).catch(() => {}); setInfo(null); try { localStorage.removeItem(key); } catch (e) {} toast("Removed from this phone."); }
+    return html`<div class="ovneed offrow"><${DashIcon} name="download" tint="green"/><span class="dcm"><b>${info ? "Kept on this phone" : "Keep this class on my phone"}</b>
+        <small>${prog ? "Saving " + prog.i + " of " + prog.n + "…" : info ? info.n + " recordings and pages · " + info.mb + " MB · plays without data" : "Recordings and books, to watch when data runs out. Use Wi-Fi."}</small>
+        ${prog ? html`<span class="vmbar"><i style=${"width:" + Math.round(prog.i / prog.n * 100) + "%"}></i></span>` : null}</span>
+      ${prog ? null : info ? html`<span class="row2"><button class="btn slim sec" onClick=${go}>Update</button><button class="btn slim quiet" onClick=${drop}>Remove</button></span>` : html`<button class="btn slim" onClick=${go}>Save</button>`}</div>`;
+  }
   function MemList({ lessons, sid, onClose }) {
     useBack(onClose, true);
     const key = "rc.mem." + (sid || "me"), [known, setKnown] = useState(() => { try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { return {}; } }), [test, setTest] = useState(false), [shown, setShown] = useState({});
@@ -35416,7 +36181,7 @@ notify pgrst, 'reload schema';
     const nst = next ? state.get(next.id) || {} : {};
     const week = Date.now() - 7 * 864e5, thisWeek = L.filter(l => { const x = state.get(l.id); return x && x.done && x.at > week; }).length;
     const mine = s.msgs.filter(m => m.student === st.id);
-    const hwTodo = mine.filter(m => m.kind === "hw" && !answersFor(m.id, mine) && L.some(l => l.id === m.lesson));
+    const hwTodo = mine.filter(m => m.kind === "hw" && !answersFor(m.id, mine) && L.some(l => l.id === m.lesson)).sort((a, b) => (Date.parse(hwData(a).due) || 9e15) - (Date.parse(hwData(b).due) || 9e15));
     const slots = (s.timetable || []).filter(t => subjects.includes(t.course)), today = slots.filter(t => t.dow === new Date().getDay()).sort((a, b) => String(a.at).localeCompare(String(b.at)));
     const nx = nextClass(slots.filter(t => t.course === course)), notes = (s.notices || []).filter(n => subjects.includes(n.course)).slice(0, 2);
     const plan = planOf(s), ps = planStatus(s, plan, st, course, L, state), rest = plan && (plan.rest || []).includes(new Date().getDay());
@@ -35457,7 +36222,7 @@ notify pgrst, 'reload schema';
         ${today.map(t => html`<div class="sdrow" key=${t.id}><span class="sdt"><b>${t.at}</b><small>${t.mins} min</small></span><span class="dcm"><b>${t.kind === "recite" ? "Recitation" : "Live class"} · ${courseName(t.course)}</b><small>${[t.host, t.note, t.shifted ? "your time" : ""].filter(Boolean).join(" · ") || "Class time"}</small></span><${JoinLink} t=${t}/></div>`)}
         ${!rest && plan ? subjects.filter(c => ((plan.days || {})[c] || []).includes(new Date().getDay())).map(c => { const Lc = c === course ? L : courseSeq(s, c, true), stc = c === course ? state : lessonState(s, st.id, Lc), nl = Lc.find(l => !(stc.get(l.id) || {}).done);
             return html`<button class="sdrow" key=${"p" + c} onClick=${() => { if (c !== course) setSubj(c); else if (nl) openL(nl.id); }}><span class="sdt"><${Ic.book} size=${20}/></span><span class="dcm"><b>Study · ${courseName(c)}</b><small>${nl ? (plan.pace || 1) + " lesson" + ((plan.pace || 1) === 1 ? "" : "s") + ": " + (nl.title || "next lesson") : "All lessons done"}</small></span><${Ic.chev} size=${18}/></button>`; }) : null}
-        ${hwTodo.slice(0, 3).map(m => html`<button class="sdrow" key=${m.id} onClick=${() => openL(m.lesson, m.id)}><span class="sdt"><${Ic.book} size=${20}/></span><span class="dcm"><b>Homework · lesson ${lessonNo(m.lesson) || ""}</b><small>${exLabel(hwData(m))}</small></span><${Ic.chev} size=${18}/></button>`)}
+        ${hwTodo.slice(0, 3).map(m => html`<button class="sdrow" key=${m.id} onClick=${() => openL(m.lesson, m.id)}><span class="sdt"><${Ic.book} size=${20}/></span><span class="dcm"><b>Homework · lesson ${lessonNo(m.lesson) || ""}</b><small>${exLabel(hwData(m))}${(() => { const t = dueTag(hwData(m), null); return t ? html` · <span class=${"duetxt " + t[0]}>${t[1]}</span>` : ""; })()}</small></span><${Ic.chev} size=${18}/></button>`)}
         ${!today.length && !hwTodo.length && !rest && !(plan && subjects.some(c => ((plan.days || {})[c] || []).includes(new Date().getDay()))) ? html`<p class="help sdnone">${nx ? "No class today. Next class " + whenLabel(nx.d) + "." : "Nothing set for today. Keep going with your next lesson."}</p>` : null}
       </div>
       ${exams.filter(x => x.k !== "marked" || Date.now() - (x.a ? x.a.startedAt : 0) < 14 * 864e5).length ? html`<div class="lsech"><h2>Exams</h2></div><div class="sday">${exams.map(exRow)}</div>` : null}
@@ -35489,6 +36254,7 @@ notify pgrst, 'reload schema';
         <button class="ovneed" onClick=${() => setSheet("nb")}><${DashIcon} name="book" tint="gold"/><span class="dcm"><b>My notebook</b><small>A page for each lesson: notes, words and tables</small></span><${Ic.chev} size=${18}/></button>
         ${L.slice(0, upto + 1).some(l => (l.nb || []).some(b => b.k === "mem" && String(b.v || "").trim())) ? html`<button class="ovneed" onClick=${() => setSheet("mem")}><${DashIcon} name="star" tint="orange"/><span class="dcm"><b>To memorise</b><small>${L.slice(0, upto + 1).reduce((n, l) => n + (l.nb || []).filter(b => b.k === "mem" && String(b.v || "").trim()).length, 0)} to know by heart · test yourself</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${roomsOn(s) ? html`<${StudentRooms} s=${s}/>` : null}
+        <${OfflineRow} s=${s} st=${st} course=${course}/>
         <button class="ovneed" onClick=${() => setSheet("ex")}><${DashIcon} name="file" tint="blue"/><span class="dcm"><b>My exercise book</b><small>Your homework and exercises</small></span><${Ic.chev} size=${18}/></button>
         ${board && !(s.books || []).some(b => (b.course || "ar") === course && (b.kind || "book") === "book" && b.shared) ? html`<button class="ovneed" onClick=${() => setSheet("books")}><${DashIcon} name="library" tint="green"/><span class="dcm"><b>Books</b><small>The class's books, as printed</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${(board && isArCourse(course) && (!s.orgOn || s.org === "main")) || (s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf) ? html`<button class="ovneed" onClick=${() => setSheet("mushaf")}><${DashIcon} name="bookOpen" tint="green"/><span class="dcm"><b>The Mushaf</b><small>Page by page, with recitation and bookmarks</small></span><${Ic.chev} size=${18}/></button>
@@ -35543,9 +36309,10 @@ notify pgrst, 'reload schema';
     const subjects = [st.course || "read"].concat((s.enrolments || []).filter(e => e.student === st.id && e.course !== (st.course || "read")).map(e => e.course));
     const subj = subjects.includes(subjS) ? subjS : subjects[0], setSubj = c => { setSubjS(c); try { localStorage.setItem("rc.subj", c); } catch (e) {} };
     const sti = asInClass(s, st, subj);
+    workSet(subj && subj !== "read" ? subj : null);
     if (subj !== "read") { CUR_COURSE = subj; applyOrgLook(subj === "ar" ? null : subj); const v = arView(s, subj); return html`<${StudentShell} s=${s} ix=${ix} st=${sti} v=${v} subjects=${subjects} subj=${subj} setSubj=${setSubj}/>`; }
     { const v = viewOf(s, st.lang); return html`<${StudentShell} s=${s} ix=${v.ix} st=${sti} v=${v} subjects=${subjects} subj=${subj} setSubj=${setSubj}/>`; }
-    if (isAr(st)) { CUR_COURSE = st.course; applyOrgLook(st.course === "ar" ? null : st.course); const v = arView(s, st.course); if (!v.s.lessons.length) return html`<${Waiting}/>`; return html`<${Room} key=${st.id} s=${v.s} ix=${v.ix} student=${st} mode="student"/>`; }   // an Arabic student: their Arabic lessons
+    if (isAr(st)) { workSet(st.course); CUR_COURSE = st.course; applyOrgLook(st.course === "ar" ? null : st.course); const v = arView(s, st.course); if (!v.s.lessons.length) return html`<${Waiting}/>`; return html`<${Room} key=${st.id} s=${v.s} ix=${v.ix} student=${st} mode="student"/>`; }   // an Arabic student: their Arabic lessons
     if (!s.lessons.length) return html`<${Waiting}/>`;
     const v = viewOf(s, st.lang);
     return html`<${Room} key=${st.id} s=${v.s} ix=${v.ix} student=${st} mode="student"/>`;
@@ -35645,6 +36412,126 @@ notify pgrst, 'reload schema';
     const ins = await sb.from("trash").insert({ org: r.data.org || store.s.org || "main", kind, title: String(title || "").slice(0, 200), data: r.data });
     if (ins.error) throw ins.error;
   }
+  // ---- backups: everything you can see, in one file; putting back only adds what's missing ----
+  const BACKUP_TABLES = ["teachers", "orgs", "classes", "staff", "org_roles", "lessons", "recs", "students", "enrolments", "msgs", "explains", "views", "ar_lessons", "ar_notes", "ar_words", "books", "timetable", "notices", "attendance",
+    "units", "plans", "exams", "exam_papers", "exam_deferrals", "exam_attempts", "exam_marks", "certificates", "qa_questions", "qa_askers", "qa_answers", "join_codes", "recite_slots", "recite_bookings", "recite_progress", "recite_helpers",
+    "media_jobs", "terms", "events", "register", "assessments", "scores", "reports", "org_counters", "fee_items", "fee_adjust", "payments", "guardians", "applications", "studio_ideas", "testimonials", "trash", "posts", "post_reacts", "post_comments", "rooms"];
+  // ---- importing a whole course from a file (format: "al-halaqa-course") ----
+  function courseCheck(C) {
+    if (!C || C.format !== "al-halaqa-course" || !C.class || !Array.isArray(C.modules)) return "That isn't an Al-Halaqa course file.";
+    if (!String(C.class.name || "").trim()) return "The course file has no class name.";
+    for (const M of C.modules) { if (!Array.isArray(M.lessons)) return "A module in the file has no lessons."; for (const L of M.lessons) if (!String(L.title || "").trim()) return "A lesson in the file has no title."; }
+    return null;
+  }
+  async function importCourse(s, C, work, onP) {
+    const cid = "c" + newId().replace(/-/g, "").slice(0, 20), v15 = (s.schemaVer || 0) >= 15;
+    const look = Object.assign({}, C.class.look || {}); if (work) { look.work = true; look.leader = look.leader || "Trainer"; look.member = look.member || "Team member"; } else delete look.work;
+    const ord = Math.max(0, ...(s.classes || []).map(c => c.order || 0)) + 1;
+    await rt.db.collection("classes").doc(cid).set({ subject: String(C.class.subject || "General").slice(0, 60), name: String(C.class.name).slice(0, 80), order: ord, lang: C.class.lang || "en", look, about: String(C.class.about || "").slice(0, 2000) });
+    const total = C.modules.reduce((n, M) => n + M.lessons.length + (M.quiz && M.quiz.questions && M.quiz.questions.length ? 1 : 0), 0); let done = 0, n = 0;
+    for (let mi = 0; mi < C.modules.length; mi++) {
+      const M = C.modules[mi]; let unit = null;
+      if (v15) { unit = "u" + newId().replace(/-/g, ""); await rt.db.collection("units").doc(unit).set({ course: cid, title: String(M.title || "Module " + (mi + 1)).slice(0, 120), book: null, order: mi + 1 }); }
+      for (const L of M.lessons) {
+        n++;
+        const pages = (Array.isArray(L.pages) && L.pages.length ? L.pages : [{ title: L.title, board: L.title, say: L.summary || "" }]).map(p => ({ kind: "text", title: String(p.title || ""), board: String(p.board || ""), say: String(p.say || "") }));
+        const nb = (Array.isArray(L.nb) ? L.nb : []).map((b, i) => (b.k === "mem" ? { k: "mem", v: String(b.v || ""), id: "m" + uid().slice(-8) } : { k: "text", v: String(b.v || "") }));
+        await rt.db.collection("ar_lessons").doc("a" + newId()).set({ course: cid, unit, order: n, title: String(L.title).slice(0, 160), summary: String(L.summary || ""), pages, nb, words: [], src: [], cues: [], kind: "board", updatedAt: Date.now() });
+        done++; onP(done, total, L.title);
+      }
+      const Qz = M.quiz;
+      if (v15 && Qz && Array.isArray(Qz.questions) && Qz.questions.length) {
+        const eid = "e" + newId().replace(/-/g, ""), qs = [], keys = {};
+        Qz.questions.forEach((x, i) => { const id = "q" + (i + 1) + uid().slice(-4); qs.push({ id, t: "mcq", q: String(x.q), marks: +x.marks || 1, opts: (x.opts || []).map(String) }); keys[id] = { a: +x.a || 0 }; });
+        const meta = { course: cid, title: String(Qz.title || "Module " + (mi + 1) + " quiz"), intro: String(Qz.intro || ""), unit, qn: qs.length, mins: +Qz.mins || 10, total: qs.reduce((t, x) => t + x.marks, 0), attempts: +Qz.attempts || 3, retakeDays: 0, release: "now", opensAt: null, closesAt: null, afterLessons: n, draft: false };
+        if ((s.schemaVer || 0) >= 17) meta.watch = "none";
+        await rt.db.collection("exams").doc(eid).set(meta);
+        await q(sb.from("exam_papers").upsert({ exam: eid, paper: { qs }, paper_b: null, keys }));
+        done++; onP(done, total, meta.title);
+      }
+    }
+    return cid;
+  }
+  function CourseImport({ s, onClose, onOpen }) {
+    useBack(onClose, !!onClose);
+    const [C, setC] = useState(null), [work, setWork] = useState(true), [busy, setBusy] = useState(null), [made, setMade] = useState(null), ref = useRef(null);
+    async function pick(e) {
+      const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return;
+      let j = null; try { j = JSON.parse(await f.text()); } catch (er) { toast("That file couldn't be read. Choose the course's .json file."); return; }
+      const bad = courseCheck(j); if (bad) { toast(bad); return; }
+      setC(j); setWork(!!(j.class.look && j.class.look.work)); setMade(null);
+    }
+    async function go() {
+      const same = (s.classes || []).some(c => c.name.trim().toLowerCase() === String(C.class.name).trim().toLowerCase());
+      if (same && !(await askDelete({ plain: true, title: "You already have a class called “" + C.class.name + "”. Import a second copy?", note: "Your existing class isn't changed." }))) return;
+      setBusy({ done: 0, total: 1, now: "" });
+      try { const id = await importCourse(s, C, work, (done, total, now) => setBusy({ done, total, now })); setMade(id); toast("Imported. The class is ready."); }
+      catch (er) { toast("The import stopped: " + errText(er) + " What was made so far is kept; you can delete the class from its settings."); }
+      setBusy(null);
+    }
+    const nL = C ? C.modules.reduce((n, M) => n + M.lessons.length, 0) : 0, nQ = C ? C.modules.filter(M => M.quiz && M.quiz.questions && M.quiz.questions.length).length : 0;
+    return html`<div class="full sheetpage" role="dialog" aria-label="Import a course"><div class="fhead"><span class="bktitle"><${Ic.upload} size=${22}/>Import a course</span>${onClose ? html`<button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button>` : null}</div>
+      <div class="sbody"><div class="ed cimport nowork">
+        ${!C ? html`<section class="card"><b class="csh">A whole course from one file</b>
+            <p class="help">Each module becomes a unit, each lesson a lesson with its board pages (what to say under each, for recording) and its notebook page, and each module's quiz a test that marks itself and opens when the module's lessons are done.</p>
+            <button class="btn" onClick=${() => ref.current && ref.current.click()}><${Ic.upload} size=${18}/>Choose the course file (.json)</button>
+            <input ref=${ref} type="file" accept="application/json,.json" style="display:none" onChange=${pick}/></section>`
+          : html`<section class="card"><b class="csh" dir="auto">${C.class.name}</b>
+            <p class="help" dir="auto">${C.title || C.class.subject || ""}</p>
+            <div class="ovstats imstats"><div class="ovstat"><b>${C.modules.length}</b><small>modules</small></div><div class="ovstat"><b>${nL}</b><small>lessons</small></div><div class="ovstat"><b>${nQ}</b><small>quizzes</small></div></div>
+            <div class="prow"><span class="dcm"><b>A workplace class</b><small>${work ? "You're their " + String((C.class.look && C.class.look.leader) || "Trainer").toLowerCase() + "; they're " + workPlural(String((C.class.look && C.class.look.member) || "Team member")).toLowerCase() + ". You can change this any time in the class's settings." : "Teacher and students, as usual."}</small></span><button class=${"swt" + (work ? " on" : "")} role="switch" aria-checked=${work ? "true" : "false"} disabled=${!!busy || !!made} onClick=${() => setWork(!work)}><i></i></button></div>
+            <details class="imlist"><summary>What's inside</summary>${C.modules.map((M, i) => html`<div key=${i} class="immod"><b dir="auto">${i + 1}. ${M.title}</b><small>${M.lessons.length} lessons${M.quiz && M.quiz.questions && M.quiz.questions.length ? " · a " + M.quiz.questions.length + "-question quiz" : ""}</small></div>`)}</details>
+            ${busy ? html`<div class="bookbusy"><b>Importing ${busy.done} of ${busy.total}…</b><div class="vmbar"><i style=${"width:" + Math.round(busy.done / Math.max(1, busy.total) * 100) + "%"}></i></div><small dir="auto">${busy.now}</small><small>Keep this screen open.</small></div>`
+              : made ? html`<div class="row2"><button class="btn" onClick=${() => onOpen(made)}>Open the class</button><button class="btn quiet" onClick=${() => { setC(null); setMade(null); }}>Import another</button></div>`
+              : html`<div class="row2"><button class="btn quiet" onClick=${() => setC(null)}>Choose another file</button><button class="btn" onClick=${go}>Import</button></div>`}
+          </section>`}
+      </div></div></div>`;
+  }
+  function BackupPage({ s, onClose }) {
+    useBack(onClose, !!onClose);
+    const [busy, setBusy] = useState(null), [last, setLast] = useState(() => lsGet("rc.backupAt")), ref = useRef(null), O = s.orgInfo || {}, nm = (O.name && s.org !== "main" ? O.name : "Al-Halaqa");
+    async function download() {
+      const out = { app: "al-halaqa", version: s.schemaVer || 0, org: s.org || "main", name: nm, at: new Date().toISOString(), tables: {} }; let rows = 0;
+      for (let i = 0; i < BACKUP_TABLES.length; i++) {
+        const t = BACKUP_TABLES[i]; setBusy("Reading " + (i + 1) + " of " + BACKUP_TABLES.length + "…"); const all = [];
+        try { for (let from = 0; ; from += 1000) { const r = await sb.from(t).select("*").range(from, from + 999); if (r.error) throw r.error; all.push(...(r.data || [])); if (!r.data || r.data.length < 1000) break; } } catch (e) { continue; }
+        if (all.length) { out.tables[t] = all; rows += all.length; }
+      }
+      const b = new Blob([JSON.stringify(out)], { type: "application/json" }), day = new Date().toISOString().slice(0, 10);
+      saveFile(b, (nm + "-backup-" + day).replace(/[^\w؀-ۿ-]+/g, "-") + ".json");
+      const at = Date.now(); lsSet("rc.backupAt", String(at)); setLast(String(at)); setBusy(null);
+      toast(rows + " records saved in the file. Keep it somewhere safe: Google Drive, or your computer.");
+    }
+    async function restore(e) {
+      const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return;
+      let B; try { B = JSON.parse(await f.text()); } catch (er) { toast("That isn't a backup file."); return; }
+      if (!B || B.app !== "al-halaqa" || !B.tables) { toast("That isn't an Al-Halaqa backup file."); return; }
+      if (!(await askDelete({ plain: true, title: "Put back what's missing from this backup?", lines: ["From " + new Date(B.at).toLocaleString() + " · " + (B.name || "")], note: "Only things that are missing now come back. Nothing that's there is changed or deleted." }))) return;
+      let added = 0, skipped = 0;
+      const keys = { exam_marks: "attempt", post_reacts: "post,who", qa_askers: "question", ar_notes: "user_id,lesson_id", ar_words: "user_id,word", exam_papers: "exam", join_codes: "code", org_counters: "org", org_roles: "org,key", staff: "user_id", teachers: "user_id" };
+      for (const t of BACKUP_TABLES) {
+        const L = B.tables[t]; if (!L || !L.length) continue;
+        for (let i = 0; i < L.length; i += 300) {
+          setBusy("Putting back " + t.replace(/_/g, " ") + "…");
+          try { const r = await sb.from(t).upsert(L.slice(i, i + 300), { onConflict: keys[t] || "id", ignoreDuplicates: true }); if (r.error) throw r.error; added += Math.min(300, L.length - i); } catch (er) { skipped += Math.min(300, L.length - i); }
+        }
+      }
+      setBusy(null); toast("Done. Missing things are back." + (skipped ? " " + skipped + " records couldn't be put back (not yours to change, or already there in another form)." : "")); setTimeout(() => location.reload(), 1500);
+    }
+    const ago = last ? Math.floor((Date.now() - +last) / 864e5) : null;
+    return html`<div class="full sheetpage" role="dialog" aria-label="Backup"><div class="fhead"><span class="bktitle"><${Ic.download} size=${22}/>Backup</span>${onClose ? html`<button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button>` : null}</div>
+      <div class="sbody"><div class="ed bkup">
+        <section class="card"><b class="csh">Download a backup</b>
+          <p class="help">One file with everything ${s.org && s.org !== "main" ? nm + " has" : "you can see"}: classes, students, lessons, homework and marks, Q&A, fees, the feed. Recordings, pictures and books stay safe in your file store; the backup keeps their names.</p>
+          <p class=${"help" + (ago == null || ago > 7 ? " warn" : "")}>${ago == null ? "No backup on this device yet." : ago === 0 ? "Last backup: today." : "Last backup: " + ago + " day" + (ago === 1 ? "" : "s") + " ago."} Once a week is good.</p>
+          <button class="btn" disabled=${!!busy} onClick=${download}><${Ic.download} size=${18}/>${busy || "Download the backup"}</button></section>
+        <section class="card"><b class="csh">Put back from a backup</b>
+          <p class="help">Something deleted by mistake, after the Trash's 3 days? Choose a backup file: only what's missing comes back. Nothing that's there now is changed.</p>
+          <button class="btn sec" disabled=${!!busy} onClick=${() => ref.current && ref.current.click()}><${Ic.upload} size=${18}/>Choose a backup file</button>
+          <input ref=${ref} type="file" accept="application/json,.json" style="display:none" onChange=${restore}/></section>
+        <p class="help">On Supabase Pro, Supabase also keeps a daily backup of the whole database by itself.</p>
+      </div></div></div>`;
+  }
   function TrashPage({ s, onClose }) {
     useBack(onClose, true);
     const [list, setList] = useState(null), [busy, setBusy] = useState(null);
@@ -35703,7 +36590,7 @@ notify pgrst, 'reload schema';
   const duoLink = readDuoLink();
   if (duoLink) render(html`<${ReactGuest} link=${duoLink}/>`, root);
   else if (new URLSearchParams(location.search).get("demo") === "show") render(html`<${DemoScreen}/>`, root);   // your side and the student's, side by side, to record
-  else { render(html`<${App}/>`, root); boot(); }
+  else { render(html`<${App}/>`, root); boot(); try { if ("serviceWorker" in navigator && location.protocol === "https:" && !navigator.webdriver) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} }
 })();
 </script>
 </body>

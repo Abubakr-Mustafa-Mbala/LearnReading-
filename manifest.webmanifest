@@ -1,8 +1,8 @@
 {
   "name": "Al-Halaqa",
   "short_name": "Al-Halaqa",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0B1728",
   "theme_color": "#10233F",
@@ -20,11 +20,17 @@
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "description": "Academies, classes, lessons and exams in one place"
+  "description": "Academies, classes, lessons and exams in one place",
+  "id": "/",
+  "orientation": "any",
+  "categories": [
+    "education"
+  ],
+  "lang": "en"
 }
