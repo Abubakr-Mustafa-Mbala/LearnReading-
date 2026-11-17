@@ -11748,7 +11748,7 @@ notify pgrst, 'reload schema';
     const cm = st.cam ? crCamNow(st.cam, t) : null, camOn = !!(cm && cm.s > 1.001);
     if (camOn) { c.save(); c.translate(CR_W / 2, CR_H / 2); c.scale(cm.s, cm.s); c.translate(-cm.x, -cm.y); }   // the camera in close on part of the board
     c.drawImage(F.room, 0, 0);
-    if (lay.ar) crArUnder(c, F, lay, st, t);
+    if (lay.ar || lay.pg) crArUnder(c, F, lay, st, t);
     const sk = crStick(F.list, t, lay, F.lead || 0);
     const pb = sk && sk.cue && sk.cue.r != null ? lay.at[sk.cue.r + "-" + sk.cue.c] : null;
     if (pb) { const k = crEase((t - sk.cue.t) / 0.25); c.fillStyle = "rgba(244,211,107," + (0.1 * k).toFixed(2) + ")"; crRR(c, pb.x - 12, pb.y - 8, pb.w + 24, pb.h + 16, 20); c.fill(); c.fillStyle = "rgba(244,211,107," + (0.18 * k).toFixed(2) + ")"; crRR(c, pb.x - 4, pb.y, pb.w + 8, pb.h, 14); c.fill(); c.strokeStyle = "rgba(244,211,107," + (0.9 * k).toFixed(2) + ")"; c.lineWidth = 3; crRR(c, pb.x - 4, pb.y, pb.w + 8, pb.h, 14); c.stroke(); }
@@ -11955,7 +11955,7 @@ notify pgrst, 'reload schema';
       lines.forEach(L => { const a = mx(L[0]), b = mx(L[2]); L[0] = a; L[2] = b; });
       if (reveal && reveal.lines) reveal.lines.forEach(L => { const a = mx(L[0]), b = mx(L[2]); L[0] = a; L[2] = b; });
     }
-    const lay = { size, lineH: size * 1.8, items, font: CR_AR, rtl: !lesson.ltr, ar: !lesson.ltr, lines, reveal, bg, kind: p.kind };
+    const lay = { size, lineH: size * 1.8, items, font: CR_AR, rtl: !lesson.ltr, ar: !lesson.ltr, pg: true, lines, reveal, bg, kind: p.kind };
     lay.at = {}; items.forEach(it => { lay.at[it.r + "-" + it.c] = it; });
     return lay;
   }
@@ -36416,6 +36416,64 @@ notify pgrst, 'reload schema';
   const BACKUP_TABLES = ["teachers", "orgs", "classes", "staff", "org_roles", "lessons", "recs", "students", "enrolments", "msgs", "explains", "views", "ar_lessons", "ar_notes", "ar_words", "books", "timetable", "notices", "attendance",
     "units", "plans", "exams", "exam_papers", "exam_deferrals", "exam_attempts", "exam_marks", "certificates", "qa_questions", "qa_askers", "qa_answers", "join_codes", "recite_slots", "recite_bookings", "recite_progress", "recite_helpers",
     "media_jobs", "terms", "events", "register", "assessments", "scores", "reports", "org_counters", "fee_items", "fee_adjust", "payments", "guardians", "applications", "studio_ideas", "testimonials", "trash", "posts", "post_reacts", "post_comments", "rooms"];
+  // ---- reading a .zip in the browser (stored or deflated entries) ----
+  async function zipRead(file) {
+    const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer), out = new Map();
+    let e = -1; for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error("notzip");
+    let n = dv.getUint16(e + 10, true), p = dv.getUint32(e + 16, true);
+    const dec = new TextDecoder();
+    while (n-- > 0 && dv.getUint32(p, true) === 0x02014b50) {
+      const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      const name = dec.decode(buf.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+      if (name.endsWith("/") || /(^|\/)(__MACOSX|\.)/.test(name)) continue;
+      const ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = buf.subarray(ds, ds + csz);
+      out.set(name, { meth, raw });
+    }
+    return {
+      names: [...out.keys()],
+      async blob(name, type) {
+        const x = out.get(name); if (!x) return null;
+        if (x.meth === 0) return new Blob([x.raw], { type: type || "" });
+        if (x.meth !== 8 || typeof DecompressionStream === "undefined") throw new Error("zipmethod");
+        return await new Response(new Blob([x.raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob().then(b => new Blob([b], { type: type || "" }));
+      },
+    };
+  }
+  // a ZaMarket-format course (V46/V47) becomes an Al-Halaqa course; its pictures stay as names in the zip until the import uploads them
+  function courseFromZa(j) {
+    const clean = v => String(v == null ? "" : v).trim(), pics = {};
+    const mods = (j.modules || []).map((M, mi) => ({
+      title: "Module " + (M.number || mi + 1) + ": " + clean(M.title), summary: clean(M.summary),
+      lessons: (M.lessons || []).map(L => {
+        const notes = (L.teaching_notes || []).map(clean).filter(Boolean), kp = (L.key_points || []).map(clean).filter(Boolean), pages = [];
+        const mins = L.duration_minutes ? " About " + L.duration_minutes + " minutes." : "";
+        pages.push({ title: "Why it matters", board: clean(L.title), say: clean(L.learning_outcome) + mins + (L.facilitator_note ? "\n\nTrainer's note: " + clean(L.facilitator_note) : "") });
+        if (L.image) { pics[clean(L.image)] = 1; pages.push({ kind: "pic", title: "Picture", img: clean(L.image), say: "" }); }
+        const nPts = Math.max(kp.length, 1);
+        kp.forEach((k, i) => pages.push({ title: k.slice(0, 60), board: k, say: (notes[i] || "") + (i === kp.length - 1 && notes.length > kp.length ? "\n\n" + notes.slice(kp.length).join("\n\n") : "") }));
+        if (!kp.length && notes.length) pages.push({ title: "Key points", board: clean(L.title), say: notes.join("\n\n") });
+        if (L.demonstration) pages.push({ title: "Show it", board: "Show it", say: clean(L.demonstration) });
+        if (L.practice) pages.push({ title: "Your turn", board: "Your turn", say: clean(L.practice) });
+        const kc = L.knowledge_check || {};
+        if (kc.question) pages.push({ title: "Quick check", board: clean(kc.question), say: "Give them a moment, then: " + clean(kc.answer) });
+        const nb = [{ k: "text", v: "Why it matters: " + clean(L.learning_outcome) }];
+        kp.forEach((k, i) => nb.push({ k: "text", v: k + (notes[i] ? ": " + notes[i] : "") }));
+        notes.slice(kp.length).forEach(t => nb.push({ k: "text", v: t }));
+        if (L.demonstration) nb.push({ k: "text", v: "Show it: " + clean(L.demonstration) });
+        if (L.practice) nb.push({ k: "text", v: "Your turn: " + clean(L.practice) });
+        if (kc.question) nb.push({ k: "mem", v: clean(kc.question) + " " + clean(kc.answer) });
+        return { title: (L.id ? clean(L.id) + " " : "") + clean(L.title), summary: clean(L.learning_outcome), pages, nb };
+      }),
+      quiz: null,
+    }));
+    const cover = j.modules && j.modules[0] && j.modules[0].cover ? clean(j.modules[0].cover) : null; if (cover) pics[cover] = 1;
+    const about = [clean(j.subtitle), clean(j.no_guarantee)].filter(Boolean).join(" ");
+    return { format: "al-halaqa-course", title: clean(j.title), modules: mods, pics: Object.keys(pics),
+      class: { name: clean(j.title) || "Imported course", subject: "Affiliate Marketing", lang: "en", about, coverImg: cover,
+        look: { work: true, leader: "Trainer", member: "Affiliate", board: "black", books: false, globe: false } } };
+  }
+  const isZaCourse = j => !!(j && Array.isArray(j.modules) && j.modules.some(M => Array.isArray(M.lessons) && M.lessons.some(L => L && (L.learning_outcome || L.teaching_notes || L.key_points))));
   // ---- importing a whole course from a file (format: "al-halaqa-course") ----
   function courseCheck(C) {
     if (!C || C.format !== "al-halaqa-course" || !C.class || !Array.isArray(C.modules)) return "That isn't an Al-Halaqa course file.";
@@ -36425,7 +36483,16 @@ notify pgrst, 'reload schema';
   }
   async function importCourse(s, C, work, onP) {
     const cid = "c" + newId().replace(/-/g, "").slice(0, 20), v15 = (s.schemaVer || 0) >= 15;
-    const look = Object.assign({}, C.class.look || {}); if (work) { look.work = true; look.leader = look.leader || "Trainer"; look.member = look.member || "Team member"; } else delete look.work;
+    const zip = C.__zip, picIds = {}, pics = zip ? (C.pics || []) : [];
+    const typeOf = n => (/\.png$/i.test(n) ? "image/png" : /\.webp$/i.test(n) ? "image/webp" : /\.gif$/i.test(n) ? "image/gif" : "image/jpeg");
+    const findIn = n => { const nn = String(n).replace(/^\.?\//, ""); return zip.names.find(x => x === nn || x.endsWith("/" + nn)) || null; };
+    let pdone = 0;
+    for (const n of pics) {
+      const f = findIn(n); pdone++;
+      if (f) { try { const b = await zip.blob(f, typeOf(f)); picIds[n] = await uploadBlob(await shrinkImage(b).catch(() => b)); } catch (er) {} }
+      onP(pdone, pics.length, "Pictures: " + n.split("/").pop());
+    }
+    const look = Object.assign({}, C.class.look || {}); if (C.class.coverImg && picIds[C.class.coverImg]) look.cover = picIds[C.class.coverImg]; if (work) { look.work = true; look.leader = look.leader || "Trainer"; look.member = look.member || "Team member"; } else delete look.work;
     const ord = Math.max(0, ...(s.classes || []).map(c => c.order || 0)) + 1;
     await rt.db.collection("classes").doc(cid).set({ subject: String(C.class.subject || "General").slice(0, 60), name: String(C.class.name).slice(0, 80), order: ord, lang: C.class.lang || "en", look, about: String(C.class.about || "").slice(0, 2000) });
     const total = C.modules.reduce((n, M) => n + M.lessons.length + (M.quiz && M.quiz.questions && M.quiz.questions.length ? 1 : 0), 0); let done = 0, n = 0;
@@ -36434,7 +36501,7 @@ notify pgrst, 'reload schema';
       if (v15) { unit = "u" + newId().replace(/-/g, ""); await rt.db.collection("units").doc(unit).set({ course: cid, title: String(M.title || "Module " + (mi + 1)).slice(0, 120), book: null, order: mi + 1 }); }
       for (const L of M.lessons) {
         n++;
-        const pages = (Array.isArray(L.pages) && L.pages.length ? L.pages : [{ title: L.title, board: L.title, say: L.summary || "" }]).map(p => ({ kind: "text", title: String(p.title || ""), board: String(p.board || ""), say: String(p.say || "") }));
+        const pages = (Array.isArray(L.pages) && L.pages.length ? L.pages : [{ title: L.title, board: L.title, say: L.summary || "" }]).filter(p => p.kind !== "pic" || picIds[p.img]).map(p => (p.kind === "pic" ? { kind: "pic", title: String(p.title || ""), pic: picIds[p.img], say: String(p.say || "") } : { kind: "text", title: String(p.title || ""), board: String(p.board || ""), say: String(p.say || "") }));
         const nb = (Array.isArray(L.nb) ? L.nb : []).map((b, i) => (b.k === "mem" ? { k: "mem", v: String(b.v || ""), id: "m" + uid().slice(-8) } : { k: "text", v: String(b.v || "") }));
         await rt.db.collection("ar_lessons").doc("a" + newId()).set({ course: cid, unit, order: n, title: String(L.title).slice(0, 160), summary: String(L.summary || ""), pages, nb, words: [], src: [], cues: [], kind: "board", updatedAt: Date.now() });
         done++; onP(done, total, L.title);
@@ -36457,8 +36524,19 @@ notify pgrst, 'reload schema';
     const [C, setC] = useState(null), [work, setWork] = useState(true), [busy, setBusy] = useState(null), [made, setMade] = useState(null), ref = useRef(null);
     async function pick(e) {
       const f = (e.target.files || [])[0]; e.target.value = ""; if (!f) return;
-      let j = null; try { j = JSON.parse(await f.text()); } catch (er) { toast("That file couldn't be read. Choose the course's .json file."); return; }
+      let j = null, zip = null;
+      try {
+        const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+        if (head[0] === 0x50 && head[1] === 0x4b) {
+          zip = await zipRead(f);
+          const cj = zip.names.filter(n => /(^|\/)course\.json$/i.test(n)).sort((a, b) => a.split("/").length - b.split("/").length)[0] || zip.names.filter(n => /\.json$/i.test(n))[0];
+          if (!cj) { toast("There's no course.json inside that zip."); return; }
+          j = JSON.parse(await (await zip.blob(cj, "application/json")).text());
+        } else j = JSON.parse(await f.text());
+      } catch (er) { toast(er && er.message === "zipmethod" ? "That zip can't be opened on this phone. Unzip it and choose course.json instead." : "That file couldn't be read. Choose the course's .zip or its course.json."); return; }
+      if (j && j.format !== "al-halaqa-course" && isZaCourse(j)) j = courseFromZa(j);
       const bad = courseCheck(j); if (bad) { toast(bad); return; }
+      if (zip) Object.defineProperty(j, "__zip", { value: zip, enumerable: false });
       setC(j); setWork(!!(j.class.look && j.class.look.work)); setMade(null);
     }
     async function go() {
@@ -36473,12 +36551,12 @@ notify pgrst, 'reload schema';
     return html`<div class="full sheetpage" role="dialog" aria-label="Import a course"><div class="fhead"><span class="bktitle"><${Ic.upload} size=${22}/>Import a course</span>${onClose ? html`<button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button>` : null}</div>
       <div class="sbody"><div class="ed cimport nowork">
         ${!C ? html`<section class="card"><b class="csh">A whole course from one file</b>
-            <p class="help">Each module becomes a unit, each lesson a lesson with its board pages (what to say under each, for recording) and its notebook page, and each module's quiz a test that marks itself and opens when the module's lessons are done.</p>
-            <button class="btn" onClick=${() => ref.current && ref.current.click()}><${Ic.upload} size=${18}/>Choose the course file (.json)</button>
-            <input ref=${ref} type="file" accept="application/json,.json" style="display:none" onChange=${pick}/></section>`
+            <p class="help">The course's .zip (with its pictures) or its course.json. Each module becomes a unit, each lesson a lesson with its board pages (what to say under each, for recording) and its notebook page, and each module's quiz a test that marks itself and opens when the module's lessons are done.</p>
+            <button class="btn" onClick=${() => ref.current && ref.current.click()}><${Ic.upload} size=${18}/>Choose the course (.zip or .json)</button>
+            <input ref=${ref} type="file" style="display:none" onChange=${pick}/></section>`
           : html`<section class="card"><b class="csh" dir="auto">${C.class.name}</b>
             <p class="help" dir="auto">${C.title || C.class.subject || ""}</p>
-            <div class="ovstats imstats"><div class="ovstat"><b>${C.modules.length}</b><small>modules</small></div><div class="ovstat"><b>${nL}</b><small>lessons</small></div><div class="ovstat"><b>${nQ}</b><small>quizzes</small></div></div>
+            <div class="ovstats imstats"><div class="ovstat"><b>${C.modules.length}</b><small>modules</small></div><div class="ovstat"><b>${nL}</b><small>lessons</small></div>${C.pics && C.pics.length ? html`<div class="ovstat"><b>${C.pics.length}</b><small>pictures</small></div>` : html`<div class="ovstat"><b>${nQ}</b><small>quizzes</small></div>`}</div>
             <div class="prow"><span class="dcm"><b>A workplace class</b><small>${work ? "You're their " + String((C.class.look && C.class.look.leader) || "Trainer").toLowerCase() + "; they're " + workPlural(String((C.class.look && C.class.look.member) || "Team member")).toLowerCase() + ". You can change this any time in the class's settings." : "Teacher and students, as usual."}</small></span><button class=${"swt" + (work ? " on" : "")} role="switch" aria-checked=${work ? "true" : "false"} disabled=${!!busy || !!made} onClick=${() => setWork(!work)}><i></i></button></div>
             <details class="imlist"><summary>What's inside</summary>${C.modules.map((M, i) => html`<div key=${i} class="immod"><b dir="auto">${i + 1}. ${M.title}</b><small>${M.lessons.length} lessons${M.quiz && M.quiz.questions && M.quiz.questions.length ? " · a " + M.quiz.questions.length + "-question quiz" : ""}</small></div>`)}</details>
             ${busy ? html`<div class="bookbusy"><b>Importing ${busy.done} of ${busy.total}…</b><div class="vmbar"><i style=${"width:" + Math.round(busy.done / Math.max(1, busy.total) * 100) + "%"}></i></div><small dir="auto">${busy.now}</small><small>Keep this screen open.</small></div>`
