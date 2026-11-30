@@ -36,6 +36,7 @@ export default async (req) => {
   fd.append("model", "whisper-1");
   fd.append("response_format", "verbose_json");
   fd.append("timestamp_granularities[]", "word");
+  if (b.lang === "ar") { fd.append("language", "ar"); fd.append("prompt", "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"); }   // a recitation of the Quran: listen for Arabic
   const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { authorization: "Bearer " + key }, body: fd }).catch(() => null);
   const d = r ? await r.json().catch(() => ({})) : {};
   if (!r || !r.ok) return json({ error: "ai", status: r ? r.status : 0, msg: String((d.error && d.error.message) || "").slice(0, 200) }, 502);

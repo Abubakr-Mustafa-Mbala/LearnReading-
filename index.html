@@ -23119,6 +23119,8 @@ notify pgrst, 'reload schema';
     } else if (it.kind === "person") { vmPerson(c, F, it, box, F.t - F.s.showT);
     } else if (it.kind === "read") {
       vmReadCard(c, F, it, box, ka);
+    } else if (it.kind === "quran") {
+      vmQuranCard(c, F, it, box, ka);
     } else if (it.kind === "post") {
       vmPost(c, F, it, box, ka, "only");
     } else if (it.kind === "board") {
@@ -23628,6 +23630,157 @@ notify pgrst, 'reload schema';
     }));
     c.restore();
   }
+  // ---- your voice as moving bars (like a voice note), so a faceless video always has something alive on screen ----
+  // F.lvAt(sec) gives how loud you were then (0..1); F.lvLive: still recording, so nothing after "now" yet
+  function vmVoiceBars(c, F, cx, cy, w, h, pill) {
+    const { L, t } = F; if (!F.lvAt) return;
+    const N = Math.max(18, Math.round(w / 26)), span = 2.6, dt = span / N, gap = w / N, bw = Math.max(4, gap * 0.56);
+    const base = Math.floor(t / dt), frac = t / dt - base;
+    c.save();
+    if (pill) { c.fillStyle = "rgba(0,0,0,.42)"; crRR(c, cx - w / 2 - 26, cy - h / 2 - 14, w + 52, h + 28, (h + 28) / 2); c.fill(); }
+    c.lineCap = "round"; c.lineWidth = bw;
+    for (let i = -1; i <= N; i++) {
+      const k = base + i - Math.floor(N / 2), bt = k * dt, x = cx - w / 2 + (i - frac + 0.5) * gap;
+      if (x < cx - w / 2 - 1 || x > cx + w / 2 + 1) continue;
+      const past = bt + dt <= t + 1e-3;
+      let v = 0; if (bt >= 0 && (past || !F.lvLive)) { for (let q = 0; q < 3; q++) { const u = F.lvAt(bt + (q * dt) / 3); if (u > v) v = u; } }
+      const hh = Math.max(bw, Math.min(h, h * Math.pow(Math.min(1, v), 0.75)));
+      c.strokeStyle = past ? L.acc : "rgba(255,255,255,.34)";
+      c.beginPath(); c.moveTo(x, cy - (hh - bw) / 2); c.lineTo(x, cy + (hh - bw) / 2); c.stroke();
+    }
+    c.restore();
+  }
+  const vmLvAt = lv => (lv ? s => (s < 0 ? 0 : Math.min(1, (lv[Math.floor(s * 20)] || 0) * 1.35)) : null);
+
+  // ---- the Quran on screen: the ayahs you recite, in the Mushaf's script, moving along with your recitation ----
+  const vmQNorm = w => String(w || "").replace(/ٰ/g, "ا").replace(/[ٱأإآ]/g, "ا").replace(/[ؐ-ًؚ-ٟۖ-ۭـ]/g, "").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[^ء-ي]/g, "");
+  const vmQSk = w => w.replace(/[اويء]/g, "");
+  function vmQEq(a, b) {
+    if (!a || !b) return false; if (a === b) return true;
+    const x = vmQSk(a), y = vmQSk(b); if (x.length >= 2 && x === y) return true;
+    if (a.length > 3 && b.length > 3 && Math.abs(a.length - b.length) <= 1) {   // one letter off (how the listener spelled it)
+      let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+      return d + (a.length - i) + (b.length - j) <= 1;
+    }
+    return false;
+  }
+  const VM_BISM = "بسم الله الرحمن الرحيم";
+  // an ayah's words for the screen: the stop signs (ۖ ۗ ۚ …) stay with the word before them
+  function vmQToks(text) {
+    const out = []; for (const w of String(text || "").split(/\s+/).filter(Boolean)) { if (!vmQNorm(w) && out.length) out[out.length - 1].w += " " + w; else out.push({ w, n: vmQNorm(w) }); }
+    return out;
+  }
+  // what goes in the card: the surah's opening Bismillah (when it starts at ayah 1), then each ayah
+  function vmQuranItem(su, a, b) {
+    const ayahs = [];
+    for (const x of su.ayahs) if (x.n >= a && x.n <= b) {
+      let tx = x.t;
+      if (x.n === 1 && su.n !== 1 && su.n !== 9) { const ws = tx.split(/\s+/); if (ws.slice(0, 4).map(w => vmQSk(vmQNorm(w))).join(" ") === VM_BISM.split(" ").map(vmQSk).join(" ")) { tx = ws.slice(4).join(" "); ayahs.push([0, ws.slice(0, 4).join(" ")]); } }
+      ayahs.push([x.n, tx]);
+    }
+    return { kind: "quran", s: su.n, a, b, sname: su.name, en: su.en, ayahs, name: su.en + " " + a + (b > a ? "–" + b : ""), text: su.en + " " + a + (b > a ? "–" + b : "") };
+  }
+  // which ayahs you recited, found from what was heard: pairs of words vote for a place in the Quran
+  let vmQIdx = null;
+  function vmQIndex(Q) {
+    if (vmQIdx && vmQIdx.Q === Q) return vmQIdx;
+    const W = [], pos = [], pairs = new Map();
+    for (const su of Q.surahs) for (const x of su.ayahs) for (const tk of vmQToks(x.t)) { W.push(tk.n); pos.push([su.n, x.n]); }
+    for (let i = 0; i + 1 < W.length; i++) { const k = vmQSk(W[i]) + "|" + vmQSk(W[i + 1]); const l = pairs.get(k); if (l) { if (l.length < 400) l.push(i); } else pairs.set(k, [i]); }
+    return (vmQIdx = { Q, W, pos, pairs });
+  }
+  function vmQuranFind(Q, words) {
+    const I = vmQIndex(Q), heard = (words || []).map(w => vmQNorm(w[2])).filter(Boolean); if (heard.length < 2) return null;
+    // each matching pair says "you were at word p when I heard word j": the recitation is where most of them agree on p - j
+    const hits = [];
+    for (let j = 0; j + 1 < heard.length; j++) { const l = I.pairs.get(vmQSk(heard[j]) + "|" + vmQSk(heard[j + 1])); if (l && l.length < 400) for (const p of l) hits.push([p, p - j]); }
+    if (!hits.length) return null;
+    hits.sort((x, y) => x[1] - y[1]);
+    const band = 6 + Math.round(heard.length * 0.15); let best = 0, bi = 0, bk = 0;
+    for (let i = 0, k = 0; i < hits.length; i++) { while (hits[i][1] - hits[k][1] > band) k++; if (i - k + 1 > best) { best = i - k + 1; bi = k; bk = i; } }
+    if (best < 2) return null;
+    const win = hits.slice(bi, bk + 1).map(h => h[0]).sort((x, y) => x - y), cnt = new Map();
+    for (const p of win) cnt.set(I.pos[p][0], (cnt.get(I.pos[p][0]) || 0) + 1);
+    const s = [...cnt.entries()].sort((x, y) => y[1] - x[1])[0][0], inS = win.filter(p => I.pos[p][0] === s);
+    return { s, a: I.pos[inS[0]][1], b: I.pos[inS[inS.length - 1] + 1] && I.pos[inS[inS.length - 1] + 1][0] === s ? I.pos[inS[inS.length - 1] + 1][1] : I.pos[inS[inS.length - 1]][1], sure: best };
+  }
+  // when each word was recited: lined up with what was heard (or, without that, the pauses between ayahs)
+  const vmQCache = new WeakMap();
+  function vmQuranTimes(it, F, t0) {
+    const key = it.id + "|" + t0 + "|" + (F.readWords ? "w" : F.lvAt && !F.lvLive ? "p" : "-"), holder = F.readWords || F.lvRef || it;
+    const cc = vmQCache.get(holder) || {}; if (cc[key]) return cc[key];
+    const ay = (it.ayahs || []).map(([n, tx]) => ({ n, toks: vmQToks(tx) }));
+    const flat = []; ay.forEach((A, ai) => A.toks.forEach((tk, wi) => flat.push({ ai, wi, n: tk.n })));
+    const times = new Array(flat.length).fill(null);
+    if (F.readWords) {
+      const ws = F.readWords.filter(w => w[1] >= t0 - 0.3).slice(0, 4000), B = ws.map(w => vmQNorm(w[2])), n = flat.length, m = B.length;
+      if (n && m && n * m < 6e6) {
+        const W1 = m + 1, D = new Uint16Array((n + 1) * W1);
+        for (let i = 1; i <= n; i++) for (let k = 1; k <= m; k++) { const up = D[(i - 1) * W1 + k], lf = D[i * W1 + k - 1]; let v = up > lf ? up : lf; if (vmQEq(flat[i - 1].n, B[k - 1])) { const dg = D[(i - 1) * W1 + k - 1] + 1; if (dg > v) v = dg; } D[i * W1 + k] = v; }
+        for (let i = n, k = m; i > 0 && k > 0;) {
+          if (vmQEq(flat[i - 1].n, B[k - 1]) && D[i * W1 + k] === D[(i - 1) * W1 + k - 1] + 1) { times[i - 1] = ws[k - 1][0]; i--; k--; }
+          else if (D[(i - 1) * W1 + k] >= D[i * W1 + k - 1]) i--; else k--;
+        }
+      }
+    }
+    let got = times.filter(x => x != null).length;
+    if (got < Math.min(3, flat.length) && F.lvAt && !F.lvLive) {   // nothing heard to match: split at your longest pauses, one ayah after another
+      times.fill(null); got = 0;
+      const lv = F.lvAt, end = F.lvEnd || t0 + 600, quiet = [];
+      let qs = null; for (let s = t0 + 0.6; s < end; s += 0.05) { const lo = lv(s) < 0.12; if (lo && qs == null) qs = s; if (!lo && qs != null) { if (s - qs >= 0.3) quiet.push([qs, s]); qs = null; } }
+      const cuts = quiet.slice().sort((x, y) => (y[1] - y[0]) - (x[1] - x[0])).slice(0, Math.max(0, ay.length - 1)).map(q => q[1]).sort((x, y) => x - y);
+      const starts = [t0].concat(cuts); let firstVoice = t0; for (let s = t0; s < t0 + 5; s += 0.05) if (lv(s) >= 0.12) { firstVoice = s; break; } starts[0] = firstVoice;
+      ay.forEach((A, ai) => { const s0 = starts[ai], s1 = starts[ai + 1] != null ? starts[ai + 1] - 0.3 : null; if (s0 == null) return; const fi = flat.findIndex(f => f.ai === ai); A.toks.forEach((tk, wi) => { times[fi + wi] = s1 != null ? s0 + (s1 - s0) * wi / A.toks.length : wi === 0 ? s0 : null; }); });
+      got = -1;
+    }
+    if (got > 0) {   // fill the words in between that weren't caught
+      for (let i = 0; i < times.length; i++) if (times[i] == null) { let p = i - 1, q = i; while (q < times.length && times[q] == null) q++; if (p >= 0 && q < times.length && times[q] - times[p] < 20) for (let r = i; r < q; r++) times[r] = times[p] + (times[q] - times[p]) * (r - p) / (q - p); i = q; }
+    }
+    const starts = ay.map((A, ai) => { const fi = flat.findIndex(f => f.ai === ai); let s = null; for (let k = fi; k < fi + A.toks.length; k++) if (times[k] != null) { s = times[k] - (k - fi) * 0.4; break; } return s; });
+    for (let i = 1; i < starts.length; i++) if (starts[i] != null && starts[i - 1] != null && starts[i] < starts[i - 1]) starts[i] = starts[i - 1];
+    const r = { ay, flat, times, starts, timed: got !== 0 && times.some(x => x != null), byWord: got > 0 };
+    cc[key] = r; vmQCache.set(holder, cc); return r;
+  }
+  const vmArNum = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  function vmQuranCard(c, F, it, box, ka) {
+    const { G, L, st, t, s } = F, A = vmQuranTimes(it, F, s.showT || 0);
+    if (!A.ay.length) return;
+    // which ayah is up now
+    let cur = 0, from = s.showT || 0;
+    if (A.timed) for (let i = 0; i < A.starts.length; i++) if (A.starts[i] != null && A.starts[i] <= t + 0.15) { cur = i; from = A.starts[i]; }
+    const ay = A.ay[cur], fi = A.flat.findIndex(f => f.ai === cur);
+    c.save(); c.globalAlpha *= ka;
+    const capY = G.H * vmCapAt(st, G, false), top = box.y + (G.tall ? G.H * 0.1 : G.H * 0.08), bot = Math.min(box.y + box.h, (G.tall ? capY - 40 : G.H * 0.78));
+    // the surah's name, and where this ayah is
+    c.textAlign = "center"; c.textBaseline = "middle"; c.direction = "rtl";
+    const hfs = G.tall ? 64 : 54; c.font = "700 " + hfs + "px Amiri, 'Amiri Quran', serif"; c.fillStyle = L.acc;
+    c.fillText("سُورَةُ " + (it.sname || ""), G.W / 2, top + hfs * 0.6);
+    c.direction = "ltr"; c.font = vmFont(st, G.tall ? 30 : 26, 600); c.fillStyle = "rgba(255,255,255,.72)";
+    c.fillText((it.en || "") + (ay.n ? " · " + ay.n : " · Bismillah"), G.W / 2, top + hfs * 1.5);
+    const y0 = top + hfs * 2.7, maxH = bot - y0, maxW = Math.min(box.w * 0.9, G.tall ? 960 : 1500);
+    // the ayah, as big as fits, right to left; its number in its ornament at the end
+    const toks = ay.toks.map((tk, wi) => ({ w: tk.w, i: fi + wi })); if (ay.n) toks.push({ w: "﴿" + vmArNum(ay.n) + "﴾", i: -1 });
+    let fs = G.tall ? 92 : 80, lines;
+    for (; fs > 24; fs -= 3) {
+      c.font = "400 " + fs + "px Amiri, 'Amiri Quran', serif"; const sp = c.measureText(" ").width * 1.2; lines = [[]]; let x = 0;
+      for (const o of toks) { const ww = c.measureText(o.w).width; if (x > 0 && x + ww > maxW) { lines.push([]); x = 0; } lines[lines.length - 1].push(Object.assign({ x, ww }, o)); x += ww + sp; }
+      if (lines.length * fs * 1.85 <= maxH) break;
+    }
+    const lh = fs * 1.85, k = crEase((t - from) / 0.45), yS = y0 + (maxH - lines.length * lh) / 2 + lh / 2 + (1 - k) * 24;
+    c.globalAlpha *= Math.max(0.05, k);
+    c.font = "400 " + fs + "px Amiri, 'Amiri Quran', serif"; c.textAlign = "right"; c.direction = "rtl";
+    lines.forEach((ln, li) => {
+      const wTot = ln.length ? ln[ln.length - 1].x + ln[ln.length - 1].ww : 0, xR = G.W / 2 + wTot / 2, y = yS + li * lh;
+      for (const o of ln) {
+        const tm = o.i >= 0 ? A.times[o.i] : null, nx = o.i >= 0 ? A.times[o.i + 1] : null;
+        const said = A.byWord && tm != null && tm <= t, now = said && (nx == null || nx > t);
+        c.fillStyle = o.i < 0 ? L.acc : !A.byWord ? "#FFFFFF" : now ? L.acc : said ? "#FFFFFF" : "rgba(255,255,255,.58)";
+        c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = fs * 0.18;
+        c.fillText(o.w, xR - o.x, y);
+      }
+    });
+    c.restore();
+  }
   // the big title along the top: white letters with a thick black edge, as large as fits
   function vmTopTitle(c, F, text, y, k) {
     const { G, st } = F; if (k <= 0) return;
@@ -23648,7 +23801,13 @@ notify pgrst, 'reload schema';
     if (fx.z !== 1 || fx.dx || fx.dy) { c.translate(ctr[0] + fx.dx, ctr[1] + fx.dy); c.scale(fx.z, fx.z); c.translate(-ctr[0], -ctr[1]); }
     vmBg(c, G, L);
     const it = s.show ? F.items[s.show] : null;
-    if (!it && !camB) { c.save(); c.font = vmFont(st, 10); vmWords(c, st, L, F.proj.title || "", { x: 50, y: G.H * 0.2, w: G.W - 100, h: G.H * 0.5 }, G.tall ? 92 : 84, 1); c.restore(); }
+    const waveOn = !F.camOn && !F.guest && !!F.lvAt && st.wave !== "off";   // faceless: your voice as moving bars
+    if (!it && !camB) {
+      c.save(); c.font = vmFont(st, 10);
+      if (waveOn) { vmWords(c, st, L, F.proj.title || "", { x: 50, y: G.H * (G.tall ? 0.1 : 0.06), w: G.W - 100, h: G.H * (G.tall ? 0.3 : 0.32) }, G.tall ? 92 : 84, 1); vmVoiceBars(c, F, G.W / 2, G.H * (G.tall ? 0.47 : 0.54), G.W * (G.tall ? 0.8 : 0.6), G.H * (G.tall ? 0.13 : 0.18), false); }
+      else vmWords(c, st, L, F.proj.title || "", { x: 50, y: G.H * 0.2, w: G.W - 100, h: G.H * 0.5 }, G.tall ? 92 : 84, 1);
+      c.restore();
+    }
     let thingR = null;
     // a post behind you: you in front of it, or small in its corner
     const post = !!(it && it.kind === "post" && F.camOn && F.camCut && !F.guest && (s.lay === "cam" || s.lay === "pip"));
@@ -23690,7 +23849,9 @@ notify pgrst, 'reload schema';
       c.lineWidth = 5; c.strokeStyle = "rgba(0,0,0,.45)"; c.lineJoin = "round"; c.strokeText(st.handle, x, y); c.fillStyle = "rgba(255,255,255,.92)"; c.fillText(st.handle, x, y);
     }
     const postRead = !!(it && it.kind === "post" && it.ocr && it.ocr.words && it.ocr.words.length && F.readWords && (post ? s.lay !== "cam" : thingB));
-    if (F.words && !(it && (it.kind === "read" || it.kind === "askq") && thingB) && !postRead) vmCaption(c, F, capY);   // a read-along card already lights up the words
+    const capsOn = !!(F.words && !(it && (it.kind === "read" || it.kind === "askq" || it.kind === "quran") && thingB) && !postRead);
+    if (capsOn) vmCaption(c, F, capY);   // a read-along card already lights up the words (and the Quran shows its own words)
+    if (waveOn && it && thingB && st.wave !== "plain") vmVoiceBars(c, F, G.W / 2, Math.min(G.H - (G.tall ? 300 : 150), capY + (capsOn && st.caps !== "off" ? (G.tall ? 125 : 85) : it.kind === "quran" ? (G.tall ? 40 : 20) : 0)), G.W * (G.tall ? 0.56 : 0.32), G.tall ? 64 : 52, true);
     if (F.prog != null && st.bar) { c.fillStyle = "rgba(255,255,255,.22)"; c.fillRect(0, 0, G.W, 8); c.fillStyle = L.acc; c.fillRect(0, 0, G.W * Math.max(0, Math.min(1, F.prog)), 8); }
   }
   // the short opening, and the "follow me" ending
@@ -23882,14 +24043,15 @@ notify pgrst, 'reload schema';
     }
     return blob;
   }
-  async function vmTranscribe(blob) {
+  const vmHasQuran = (tk, items) => !!(tk && (tk.cues || []).some(q => q.k === "show" && items[q.ref] && items[q.ref].kind === "quran"));
+  async function vmTranscribe(blob, lang) {
     let b = blob; try { b = await vmSpeech(blob); } catch (e) { b = blob; }
     if (b.size < 4200000) {
       const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(b); });
-      return transcribe({ audio: b64, type: b.type });
+      return transcribe({ audio: b64, type: b.type, lang: lang || undefined });
     }
     const id = await uploadBlob(b.type.indexOf("mp4") >= 0 ? new Blob([b], { type: "audio/mp4" }) : b);   // too big to send straight: through the class's file store
-    try { return await transcribe({ path: id }); } finally { try { if (rt.assets) await rt.assets.delete(id); } catch (e) {} }
+    try { return await transcribe({ path: id, lang: lang || undefined }); } finally { try { if (rt.assets) await rt.assets.delete(id); } catch (e) {} }
   }
 
   /* ---- making the MP4 ---- */
@@ -23910,6 +24072,7 @@ notify pgrst, 'reload schema';
     const wrapped = !!wordsIn && !Array.isArray(wordsIn) && ("all" in wordsIn || "caps" in wordsIn), allWords = wrapped ? wordsIn.all || null : null, words = wrapped ? wordsIn.caps || null : wordsIn || null;
     const st = styleIn || vmStyle(), G = vmGeo(proj.fmt), F0 = VM_FMT[proj.fmt] || VM_FMT.tall, L = vmLook(st);
     await vmFonts(st);
+    if ((proj.items || []).some(x => x.kind === "quran")) { try { await Promise.race([Promise.all([document.fonts.load("400 60px Amiri"), document.fonts.load("700 60px Amiri")]), new Promise(r => setTimeout(r, 5000))]); } catch (e) {} }
     if (st.logo) { const im = vmLogo(st) || await new Promise(r => { const x = new Image(); x.onload = () => r(x); x.onerror = () => r(null); x.src = st.logo; vmLogos.set(st.logo, x); }); }
     const hd = (proj.quality || "1080") === "1080", OUT_W = hd ? F0.OW : F0.W, OUT_H = hd ? F0.OH : F0.H, FPS = 30;
     const take = proj.take, cues = (take.cues || []).slice().sort((a, b) => a.t - b.t), camOn = !!(proj.cam && take.cam);
@@ -24054,7 +24217,7 @@ notify pgrst, 'reload schema';
         pos += len;
       } }
     // background music, quieter while you talk
-    if (proj.music && proj.music.blob && proj.music.vol > 0) {
+    if (proj.music && proj.music.blob && proj.music.vol > 0 && !(proj.items || []).some(x => x.kind === "quran")) {   // never music under the Quran
       try {
         const ac2 = new OfflineAudioContext(1, 1, rate), ob = await new Promise(async (res, rej) => ac2.decodeAudioData(await proj.music.blob.arrayBuffer(), res, rej));
         const off = new OfflineAudioContext(1, Math.ceil(ob.duration * rate) + 1, rate), sn = off.createBufferSource(); sn.buffer = ob; sn.connect(off.destination); sn.start();
@@ -24217,7 +24380,7 @@ notify pgrst, 'reload schema';
             const cutOnly = vbNow.k !== "blur";   // you are cut out on your own and laid over the background, which fills the whole picture
             try { const kd = await vmTimeout(segX.run(camK, r => vmKeyDraw(r, keyCv, cutOnly ? { k: "cut" } : vbNow, !!proj.mirror && (!segNow || segNow.facing !== "environment"), t, true), t), 15000); if (kd) { camK = kd; if (cutOnly) camBgNow = vbNow; } } catch (e) {}
           }
-          vmFrame(c, { crop: p.crop, cropCam: !!p.crop, G, L, st, proj, items, s, t, tb, readWords: allWords || words, cam: avaP ? (avaP.pose(t, vmAvaLevel(lv, t), { acc: st.acc }), { vmAva: avaP, h: hd ? 1080 : 720 }) : camK, camFreeze: frozen, camOn: camOn2, camBg: camBgNow, guest: gsg ? gF || gLast : null, camFit: proj.camFit || "whole", camMirror: !!proj.mirror && (!segNow || segNow.facing !== "environment"), pic: id => pics[id] || null, clip: frame, words, cache, prog: (T - IN) / body, camCut, tierClip: tierF, blurDone: true, clipT: ct });
+          vmFrame(c, { crop: p.crop, cropCam: !!p.crop, G, L, st, proj, items, s, t, tb, readWords: allWords || words, lvAt: vmLvAt(lv), lvRef: lv, lvEnd: lv ? lv.length / 20 : 0, cam: avaP ? (avaP.pose(t, vmAvaLevel(lv, t), { acc: st.acc }), { vmAva: avaP, h: hd ? 1080 : 720 }) : camK, camFreeze: frozen, camOn: camOn2, camBg: camBgNow, guest: gsg ? gF || gLast : null, camFit: proj.camFit || "whole", camMirror: !!proj.mirror && (!segNow || segNow.facing !== "environment"), pic: id => pics[id] || null, clip: frame, words, cache, prog: (T - IN) / body, camCut, tierClip: tierF, blurDone: true, clipT: ct });
         };
       }
         }
@@ -26340,6 +26503,33 @@ notify pgrst, 'reload schema';
       </div>
     </div>`;
   }
+  // the Quran verses you recite: pick them, or let it find them from your recording
+  function VMQuranSheet({ onClose, onAdd, heard }) {
+    const [Q, setQ] = useState(null), [err, setErr] = useState(""), [v, setV] = useState({ s: 1, a: 1, b: 7 }), [busy, setBusy] = useState(false);
+    useEffect(() => { quranData().then(setQ).catch(() => setErr("Couldn't load the Quran text. Check your internet and try again.")); }, []);
+    const su = Q ? Q.surahs[v.s - 1] : null, max = su ? su.ayahs.length : 7, a = Math.max(1, Math.min(max, v.a || 1)), b = Math.max(a, Math.min(max, v.b || a)), tooMany = b - a > 49;
+    async function find() {
+      setBusy(true);
+      try { const r = vmQuranFind(Q, await heard()); if (!r) toast("Couldn't tell which ayahs these are. Pick them below."); else { setV({ s: r.s, a: r.a, b: r.b }); toast("Found " + Q.surahs[r.s - 1].en + " " + r.a + (r.b > r.a ? "–" + r.b : "") + ". Check it, then add it."); } }
+      catch (e) { toast(e && e.code === "nokey" ? "Finding the ayahs needs OPENAI_API_KEY in Netlify. Pick them below." : "Couldn't listen to the recording. Pick the ayahs below."); }
+      setBusy(false);
+    }
+    return html`<div class="scrim" onClick=${e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div class="sheet" role="dialog" aria-label="Quran verses">
+        <h3 style="margin:0">📖 Quran verses</h3>
+        <p class="help">The ayahs you recite show on the screen in the Mushaf's script, one at a time, moving along with your recitation. No music is added under the Quran.</p>
+        ${err ? html`<p class="help">${err}</p>` : !Q ? html`<p class="help">Loading the Quran…</p>` : html`
+          ${heard ? html`<button class="btn" disabled=${busy} onClick=${find}>${busy ? "Listening to your recitation…" : "🔎 Find what I recited"}</button>` : null}
+          <div class="field"><label for="vmqs">Surah</label><select id="vmqs" class="chipsel" value=${v.s} onChange=${e => { const n = +e.target.value; setV({ s: n, a: 1, b: Math.min(7, Q.surahs[n - 1].ayahs.length) }); }}>${Q.surahs.map(x => html`<option key=${x.n} value=${x.n}>${x.n}. ${x.en} · ${x.name}</option>`)}</select></div>
+          <div class="vmchips"><label class="vmcolor">From ayah <input type="number" min="1" max=${max} value=${a} style="width:5em" onInput=${e => setV(o => Object.assign({}, o, { a: +e.target.value || 1, b: Math.max(+e.target.value || 1, o.b) }))}/></label>
+            <label class="vmcolor">to <input type="number" min="1" max=${max} value=${b} style="width:5em" onInput=${e => setV(o => Object.assign({}, o, { b: +e.target.value || o.a }))}/></label><small class="help">of ${max}</small></div>
+          ${su ? html`<p class="aypreview" dir="rtl" style="font:400 26px/2 Amiri,'Amiri Quran',serif;text-align:center;margin:.3em 0">${(su.ayahs[a - 1] || {}).t}</p>` : null}
+          ${tooMany ? html`<p class="help">Up to 50 ayahs in one card. Add another card for the rest.</p>` : null}
+          <button class="btn" disabled=${tooMany} onClick=${() => onAdd(vmQuranItem(su, a, b))}>Add ${su ? su.en + " " + a + (b > a ? "–" + b : "") : ""}</button>`}
+        <button class="btn quiet" onClick=${onClose}>Close</button>
+      </div>
+    </div>`;
+  }
   // My style: how every video looks, with a moving preview
   function VMStyle({ onClose, focus }) {
     const [st, setSt] = useState(vmStyle);
@@ -26477,6 +26667,7 @@ notify pgrst, 'reload schema';
             ${chips([["", "Automatic"], ["upper", "ALL CAPS"], ["as", "As I said it"]], "capCase")}
             <div class="vml">Around the words${chips([[undefined, "Black outline"], ["shadow", "Soft shadow"], ["none", "Nothing"]], "capFx")}</div>
             <p class="help">TikTok, Reels and Shorts put their buttons along the bottom and right, so subtitles a bit above the middle are seen best.</p>` : null}</div>
+        <div class="vml">Voice bars <small>faceless videos: your voice moves on screen, like a voice note</small>${chips([[undefined, "On"], ["plain", "Only when no picture is up"], ["off", "Off"]], "wave")}</div>
         <div class="vml">When you show something${chips([["split", "Split screen"], ["pip", "You in the corner"], ["thing", "Only the thing"]], "showLay")}</div>
         <div class="vml">Camera picture${chips([[undefined, "Clear and rich"], ["warm", "Warm"], ["off", "As it is"]], "camLook")}</div>
         <div class="vml">A frame in your colours, on every video${chips(VM_FRAMES, "frame")}</div>
@@ -27265,9 +27456,9 @@ notify pgrst, 'reload schema';
     for (const c of L) { const l = out[out.length - 1]; if (l && c[0] <= l[1] + 0.05) l[1] = Math.max(l[1], c[1]); else out.push([r2e(c[0]), r2e(c[1])]); }
     return out;
   }
-  const vmItemIcon = it => (!it ? "❔" : it.kind === "post" ? "📰" : it.kind === "vid" ? (it.screen ? "🖥" : "▶") : it.kind === "img" ? "🖼" : it.kind === "map" || it.kind === "group" ? "🗺" : it.kind === "flag" ? "🏳" : it.kind === "trip" ? "✈" : it.kind === "read" ? "📜" : it.kind === "ban" ? "▬" : it.kind === "top" ? "🔝" : it.kind === "tier" ? "🏆" : it.kind === "person" ? "👤" : it.kind === "board" ? "🧑‍🏫" : it.kind === "name" ? "🏷" : it.kind === "fact" ? "✅" : it.kind === "vs" ? "🆚" : it.kind === "quiz" ? "❓" : it.kind === "askq" ? "💬" : "Aa");
+  const vmItemIcon = it => (!it ? "❔" : it.kind === "post" ? "📰" : it.kind === "vid" ? (it.screen ? "🖥" : "▶") : it.kind === "img" ? "🖼" : it.kind === "map" || it.kind === "group" ? "🗺" : it.kind === "flag" ? "🏳" : it.kind === "trip" ? "✈" : it.kind === "read" ? "📜" : it.kind === "quran" ? "📖" : it.kind === "ban" ? "▬" : it.kind === "top" ? "🔝" : it.kind === "tier" ? "🏆" : it.kind === "person" ? "👤" : it.kind === "board" ? "🧑‍🏫" : it.kind === "name" ? "🏷" : it.kind === "fact" ? "✅" : it.kind === "vs" ? "🆚" : it.kind === "quiz" ? "❓" : it.kind === "askq" ? "💬" : "Aa");
   const vmItemName = it => (!it ? "(taken out)" : it.kind === "askq" ? it.text || "Question" : it.kind === "board" ? it.title || "Board" : it.kind === "vid" ? it.name || "Clip" : it.kind === "img" ? it.name || "Picture" : it.kind === "trip" ? (it.stops || []).map(x => x.name).join(" → ") : it.name || it.text || "Words");
-  const vmItemDur = it => (it.kind === "post" ? 12 : it.kind === "vid" ? Math.max(2, Math.min(it.secs || 8, 20)) : it.kind === "trip" ? 0.9 + Math.max(1, (it.stops || []).length - 1) * VM_LEG + 2.5 : it.kind === "map" ? (it.prov || it.city ? 8.5 : 6) : it.kind === "group" ? 4.8 + Math.min(1.6, (it.a2s || []).length * 0.22) + 1.5 : it.kind === "read" ? 8 : it.kind === "tier" ? 30 : it.kind === "person" ? 7 : it.kind === "board" ? 2 + (it.points || []).length * 3.5 : it.kind === "fact" || it.kind === "quiz" || it.kind === "vs" ? 8 : it.kind === "askq" ? 6 : it.kind === "name" ? it.secs || 5 : 4);
+  const vmItemDur = it => (it.kind === "post" ? 12 : it.kind === "vid" ? Math.max(2, Math.min(it.secs || 8, 20)) : it.kind === "trip" ? 0.9 + Math.max(1, (it.stops || []).length - 1) * VM_LEG + 2.5 : it.kind === "map" ? (it.prov || it.city ? 8.5 : 6) : it.kind === "group" ? 4.8 + Math.min(1.6, (it.a2s || []).length * 0.22) + 1.5 : it.kind === "read" ? 8 : it.kind === "quran" ? 3600 : it.kind === "tier" ? 30 : it.kind === "person" ? 7 : it.kind === "board" ? 2 + (it.points || []).length * 3.5 : it.kind === "fact" || it.kind === "quiz" || it.kind === "vs" ? 8 : it.kind === "askq" ? 6 : it.kind === "name" ? it.secs || 5 : 4);
   const VM_PTS = { sfx: q => (q.v === "boom" ? "💥" : q.v === "freeze" ? "🥶" : q.v === "zoom" ? "🔎" : "🎵"), o: q => (q.s === "circle" ? "⭕" : q.s === "arrow" ? "➡️" : q.s === "hl" ? "🖍" : "✏️"), pt: () => "👉", vbg: () => "🪄" };
   const vmPtName = q => (q.k === "vbg" ? "Behind me: " + vmVbgName(q.v) : q.k === "sfx" ? (q.v === "boom" ? "Boom" : q.v === "freeze" ? "Freeze" : q.v === "zoom" ? "Zoom in" : "Your sound") : q.k === "pt" ? "Pointer" : q.s === "circle" ? "Circle" : q.s === "arrow" ? "Arrow" : q.s === "hl" ? "Highlight" : "Drawing");
   const VM_LAYC = { cam: "#3B7DD8", split: "#7A4FD0", pip: "#1F9E8A", thing: "#C2671B" };
@@ -27285,7 +27476,7 @@ notify pgrst, 'reload schema';
           ${onAddFile ? html`<button class="btn slim quiet" onClick=${onAddFile}>＋ Picture / clip</button>` : null}
           ${onAddText ? html`<button class="btn slim quiet" onClick=${onAddText}>＋ Words</button>` : null}
           ${onAddPlace ? html`<button class="btn slim quiet" onClick=${onAddPlace}>＋ Map / flag</button>` : null}
-          ${onAddMore ? [["post", "📰 A post"], ["board", "🧑‍🏫 Concept board"], ["name", "🏷 Name pop-up"], ["meme", "😂 Meme clip"], ["tier", "🏆 Ranking"], ["person", "👤 Who this is"], ["fact", "✅ Fact check"], ["vs", "🆚 This or that"], ["quiz", "❓ Quiz"]].map(([k, l]) => html`<button key=${k} class="btn slim quiet" onClick=${() => onAddMore(k)}>＋ ${l}</button>`) : null}
+          ${onAddMore ? [["post", "📰 A post"], ["board", "🧑‍🏫 Concept board"], ["name", "🏷 Name pop-up"], ["meme", "😂 Meme clip"], ["tier", "🏆 Ranking"], ["person", "👤 Who this is"], ["fact", "✅ Fact check"], ["vs", "🆚 This or that"], ["quiz", "❓ Quiz"], ["quran", "📖 Quran verses"]].map(([k, l]) => html`<button key=${k} class="btn slim quiet" onClick=${() => onAddMore(k)}>＋ ${l}</button>`) : null}
         </div>
         <button class="btn quiet" onClick=${onClose}>Close</button>
       </div>
@@ -27928,10 +28119,17 @@ notify pgrst, 'reload schema';
     }, [ava]);
     useEffect(() => () => { if (avaRef.current) avaRef.current.P.dispose(); }, []);
     useEffect(() => {
-      if (!ava || !proj.take || !proj.take.voice) return; let alive = true;
+      if (!proj.take || !proj.take.voice) return; let alive = true;   // how loud you were: the presenter's mouth, and the voice bars
       (async () => { try { const ac = new (window.AudioContext || window.webkitAudioContext)(), raw = await proj.take.voice.arrayBuffer(), ab = await new Promise((res, rej) => ac.decodeAudioData(raw, res, rej)); try { ac.close(); } catch (e) {} if (alive) S.current.avaLv = levelsOf(ab); } catch (e) {} })();
       return () => { alive = false; };
     }, [ava, proj.take && proj.take.voice]);
+    // while recording without the camera: remember how loud you were, 20 times a second, for the voice bars
+    const liveBars = t => {
+      const H = S.current.lvH || (S.current.lvH = { a: new Float32Array(20 * 60 * 30), last: 0 });
+      if (t < H.last - 1) H.a.fill(0); H.last = t;
+      const ix = Math.floor(t * 20); if (ix >= 0 && ix < H.a.length) { const v = Math.min(1, liveLevel() * 1.2); if (v > H.a[ix]) H.a[ix] = v; }
+      return x => (x < 0 ? 0 : H.a[Math.floor(x * 20)] || 0);
+    };
     const liveLevel = () => {
       const m = mic.current; if (!m) return 0; let A = S.current.an;
       if (!A || A.stream !== m) { try { if (!vmAC) vmAC = new (window.AudioContext || window.webkitAudioContext)(); const an = vmAC.createAnalyser(); an.fftSize = 512; vmAC.createMediaStreamSource(m).connect(an); A = S.current.an = { stream: m, an, buf: new Float32Array(512) }; } catch (e) { return 0; } }
@@ -28053,7 +28251,7 @@ notify pgrst, 'reload schema';
             camSrc = kc; camBgL = vb.k === "blur" ? { k: "studio" } : vb; if (R.vbPrepKey !== JSON.stringify(vb)) { R.vbPrepKey = JSON.stringify(vb); vmVbgPrep(vb).catch(() => {}); } } }
           else if (false && camSrc && !camCut && !R.ava && vmVbgOn(vb)) { const K = R.keyer || (R.keyer = vmKeyer()), cutOnly = vb.k !== "blur"; if (cutOnly) { camBgL = vb; if (R.vbPrepKey !== JSON.stringify(vb)) { R.vbPrepKey = JSON.stringify(vb); vmVbgPrep(vb).catch(() => {}); } } K.feed(camSrc, cutOnly ? { k: "cut" } : vb, !!R.proj.mirror && facingNow !== "environment", R.mode === "review" ? t : now / 1000, !!(R.counting || R.starting)); if (K.ready) camSrc = K.cv; if (K.fail && !R.keyWarned) { R.keyWarned = true; toast("The background changer couldn't start. Check your internet and open the video again."); } } }
         if (R.ava && avaRef.current) { const P2 = avaRef.current.P, rv = R.mode === "review"; P2.pose(rv ? t : now / 1000, rv ? vmAvaLevel(R.avaLv, t) : liveLevel(), { acc: R.st.acc }); camSrc = { vmAva: P2, h: VM_WEAK ? 520 : 720 }; }
-        vmFrame(c, { crop: R.mode === "review" ? R.crop : null, cropCam: R.mode === "review" && !!R.crop && !R.vidPiece, cropThing: R.mode === "review" && !!R.crop && R.vidPiece, G: G2, L: R.L, st: R.st, proj: R.proj, items: R.items, s, t, camFreeze: R.mode === "rec" ? freezeSnap.current : null, camBg: R.ava ? null : camBgL, camFit: R.proj.camFit || "whole", camMirror: !!R.proj.mirror && facingNow !== "environment", tb: R.mode === "review" && tk ? R.u || 0 : R.mode === "rec" ? t : 99, cam: camSrc, camOn: R.mode === "review" ? !!(cam && tk && (tk.cam || R.ava)) && !R.vidPiece : cam, pic: id => vmPic(R.items[id] || vmEntries.get(id)), clip: clipSrc, lite: VM_WEAK && R.mode === "rec", words, readWords: R.mode === "review" && tk ? tk.words : null, prog, out, guest: guestSrc, camCut, tierClip });
+        vmFrame(c, { crop: R.mode === "review" ? R.crop : null, cropCam: R.mode === "review" && !!R.crop && !R.vidPiece, cropThing: R.mode === "review" && !!R.crop && R.vidPiece, G: G2, L: R.L, st: R.st, proj: R.proj, items: R.items, s, t, camFreeze: R.mode === "rec" ? freezeSnap.current : null, camBg: R.ava ? null : camBgL, camFit: R.proj.camFit || "whole", camMirror: !!R.proj.mirror && facingNow !== "environment", tb: R.mode === "review" && tk ? R.u || 0 : R.mode === "rec" ? t : 99, cam: camSrc, camOn: R.mode === "review" ? !!(cam && tk && (tk.cam || R.ava)) && !R.vidPiece : cam, pic: id => vmPic(R.items[id] || vmEntries.get(id)), clip: clipSrc, lite: VM_WEAK && R.mode === "rec", words, readWords: R.mode === "review" && tk ? tk.words : null, lvAt: R.mode === "review" ? vmLvAt(R.avaLv) : R.mode === "rec" && !cam ? liveBars(t) : null, lvLive: R.mode === "rec", lvRef: R.mode === "review" ? R.avaLv : null, lvEnd: R.avaLv ? R.avaLv.length / 20 : 0, prog, out, guest: guestSrc, camCut, tierClip });
         rects.current = out;
         if (R.mode === "review" && R.proj.titles && R.proj.titles.length) { c.setTransform(cv.width / G2.W, 0, 0, cv.height / G2.H, 0, 0); vmDrawTitles(c, G2, R.proj.titles, R.u || 0, R.st.acc || R.L.acc, cv.width / G2.W); }
         const d = drag.current;
@@ -28122,6 +28320,7 @@ notify pgrst, 'reload schema';
     function tapItem(it) {
       if (!rec) { if (it.live) return; setPeek(peek === it.id ? null : it.id); if (it.kind === "vid") loadClip(it, 0); return; }
       const s = cur();
+      if (it.kind === "quran" && s.show !== it.id && !S.current.quranTold) { S.current.quranTold = true; toast("Recite. When you stop, it listens and the ayahs follow your recitation, one by one."); }
       if ((it.kind === "read" || it.kind === "post" || it.kind === "askq") && s.show !== it.id && !S.current.readTold) { S.current.readTold = true; toast("Read it out loud. When you stop, it listens to your voice and the words light up as you said them."); }
       if (it.kind === "ban" || it.kind === "name") { add(s.ban === it.id && it.kind === "ban" ? { k: "banx" } : { k: "ban", ref: it.id }); if (it.kind === "name") { const id0 = it.id; setTimeout(() => { if (S.current.mode === "rec" && cur().ban === id0) add({ k: "banx" }); }, ((it.secs || 5) + 0.6) * 1000); } return; }
       if (it.kind === "top") { add(s.top === it.id ? { k: "topx" } : { k: "top", ref: it.id }); return; }
@@ -28415,10 +28614,11 @@ notify pgrst, 'reload schema';
     useEffect(() => {
       if (mode !== "review" || !proj.take || proj.take.words) return;
       const tk = proj.take; if (S.current.readTried === tk.voice) return;
-      if (!(tk.cues || []).some(q => q.k === "show" && items[q.ref] && (items[q.ref].kind === "read" || items[q.ref].kind === "post" || items[q.ref].kind === "askq"))) return;
-      S.current.readTried = tk.voice; toast("Listening to your reading, so the words light up…");
-      vmTranscribe(voice()).then(words => { setProj(p => (p.take && p.take.voice === tk.voice ? { take: Object.assign({}, p.take, { words, wordsFor: p.clean && p.take.cleanBlob ? "clean" : "raw" }) } : {})); S.current.dirty = true; toast("Done: the words now light up as you read them. Press play."); })
-        .catch(e => toast(e && e.code === "nokey" ? "The words light up once OPENAI_API_KEY is set in Netlify (the same key subtitles use)." : "Couldn't listen to the reading. Check the connection, then tap Subtitles to try again."));
+      if (!(tk.cues || []).some(q => q.k === "show" && items[q.ref] && (items[q.ref].kind === "read" || items[q.ref].kind === "post" || items[q.ref].kind === "askq" || items[q.ref].kind === "quran"))) return;
+      const quran = vmHasQuran(tk, items);
+      S.current.readTried = tk.voice; toast(quran ? "Listening to your recitation, so the ayahs follow along…" : "Listening to your reading, so the words light up…");
+      vmTranscribe(voice(), quran ? "ar" : null).then(words => { setProj(p => (p.take && p.take.voice === tk.voice ? { take: Object.assign({}, p.take, { words, wordsFor: p.clean && p.take.cleanBlob ? "clean" : "raw" }) } : {})); S.current.dirty = true; toast(quran ? "Done: the ayahs now follow your recitation. Press play." : "Done: the words now light up as you read them. Press play."); })
+        .catch(e => toast(vmHasQuran(tk, items) ? "Couldn't listen to the recitation, so the ayahs change at your pauses instead." : e && e.code === "nokey" ? "The words light up once OPENAI_API_KEY is set in Netlify (the same key subtitles use)." : "Couldn't listen to the reading. Check the connection, then tap Subtitles to try again."));
     }, [mode, proj.take && proj.take.voice]);
     // after recording: take the background noise out (in the background)
     useEffect(() => {
@@ -28434,7 +28634,7 @@ notify pgrst, 'reload schema';
     const subsErr = e => toast(e && e.code === "nokey" ? "Subtitles need OPENAI_API_KEY in Netlify." : "Couldn't make the subtitles. Check the connection and try again.");
     async function getSubs() {
       setBusy(true);
-      try { const words = await vmTranscribe(voice()); setProj(p => ({ take: Object.assign({}, p.take, { words, wordsFor: p.clean && p.take.cleanBlob ? "clean" : "raw" }) })); }
+      try { const words = await vmTranscribe(voice(), vmHasQuran(projRef.current.take, items) ? "ar" : null); setProj(p => ({ take: Object.assign({}, p.take, { words, wordsFor: p.clean && p.take.cleanBlob ? "clean" : "raw" }) })); }
       catch (e) { subsErr(e); }
       setBusy(false);
     }
@@ -28455,11 +28655,11 @@ notify pgrst, 'reload schema';
       plPauseR();
       const style = vmStyleFor(vmStyle(), projRef.current);
       let words = null;
-      const needRead = (tk.cues || []).some(q => q.k === "show" && items[q.ref] && (items[q.ref].kind === "read" || items[q.ref].kind === "post" || items[q.ref].kind === "askq"));
+      const needRead = (tk.cues || []).some(q => q.k === "show" && items[q.ref] && (items[q.ref].kind === "read" || items[q.ref].kind === "post" || items[q.ref].kind === "askq" || items[q.ref].kind === "quran"));
       if ((projRef.current.subs && style.caps !== "off") || needRead) {
         const want = projRef.current.clean && tk.cleanBlob ? "clean" : "raw";
         if (tk.words && (tk.wordsFor === want || tk.wordsFor === "edited")) words = tk.words;
-        else { setBusy(true); try { words = await vmTranscribe(voice()); setProj(p => ({ take: Object.assign({}, p.take, { words, wordsFor: want }) })); } catch (e) { toast(e && e.code === "nokey" ? "Subtitles need OPENAI_API_KEY in Netlify. Making it without them." : "Couldn't make subtitles. Making the video without them."); } setBusy(false); }
+        else { setBusy(true); try { words = await vmTranscribe(voice(), vmHasQuran(tk, items) ? "ar" : null); setProj(p => ({ take: Object.assign({}, p.take, { words, wordsFor: want }) })); } catch (e) { toast(e && e.code === "nokey" ? "Subtitles need OPENAI_API_KEY in Netlify. Making it without them." : "Couldn't make subtitles. Making the video without them."); } setBusy(false); }
       }
       const P = projRef.current, tr = P.take.trim || [0, P.take.secs];
       const slug = String(P.title || "video").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "video";
@@ -28476,7 +28676,7 @@ notify pgrst, 'reload schema';
     const tray = html`<div class="mtray vmtray" aria-label="What you can show">
       ${proj.items.map(it => {
         const on = rec ? (it.kind === "ban" ? s.ban === it.id : it.kind === "top" ? s.top === it.id : s.show === it.id) : peek === it.id;
-        return html`<button key=${it.id} class=${"mthumb" + (on ? " on" : "") + (it.kind === "text" || it.kind === "ban" || it.kind === "top" || it.kind === "read" || it.kind === "board" || it.kind === "askq" || it.kind === "fact" || it.kind === "vs" || it.kind === "quiz" || it.live || (it.kind === "vid" && !it.blob) ? " vmtxt" : "")} onClick=${() => tapItem(it)} onContextMenu=${e => { e.preventDefault(); removeItem(it); }} aria-label=${it.kind === "vid" && it.meme ? "Pop in this meme" : it.kind === "vid" ? "Show this clip" : it.kind === "img" ? "Show this picture" : "Show these words"}>
+        return html`<button key=${it.id} class=${"mthumb" + (on ? " on" : "") + (it.kind === "text" || it.kind === "ban" || it.kind === "top" || it.kind === "read" || it.kind === "quran" || it.kind === "board" || it.kind === "askq" || it.kind === "fact" || it.kind === "vs" || it.kind === "quiz" || it.live || (it.kind === "vid" && !it.blob) ? " vmtxt" : "")} onClick=${() => tapItem(it)} onContextMenu=${e => { e.preventDefault(); removeItem(it); }} aria-label=${it.kind === "vid" && it.meme ? "Pop in this meme" : it.kind === "vid" ? "Show this clip" : it.kind === "img" ? "Show this picture" : "Show these words"}>
           ${it.live || (it.kind === "vid" && !it.blob) ? html`<span class="vmtxtin">${it.name === "From my friend" ? "🎞 From your friend" : "🖥 Your screen"}${it.live ? html`<br/><b class="vmlive">● live</b>` : ""}</span>`
             : it.kind === "vid" ? html`${it.thumb ? html`<img src=${it.thumb} alt=""/>` : html`<span class="vmtxtin">▶</span>`}<span class="mbadge">${it.screen ? "🖥" : "▶"} ${fmtDur(it.secs || 0)}</span>${prep[it.id] != null ? html`<span class="mup">${Math.round(prep[it.id] * 100)}%</span>` : it.bad ? html`<span class="mup">!</span>` : null}`
             : it.kind === "map" || it.kind === "flag" || it.kind === "trip" || it.kind === "group" ? html`${it.thumb ? html`<img src=${it.thumb} alt=""/>` : null}<span class="mbadge">${it.kind === "map" ? "🗺" : it.kind === "trip" ? "✈" : "🏳"} ${it.kind === "trip" ? (it.stops || []).length + " stops" : it.name}</span>`
@@ -28486,7 +28686,7 @@ notify pgrst, 'reload schema';
             : it.kind === "tier" ? html`<span class="vmtxtin">🏆 ${it.name}<br/><small>${(it.entries || []).length} to rank</small></span>`
             : it.kind === "name" ? html`${it.blob ? html`<img src=${vmUrl(it)} alt=""/>` : null}<span class="mbadge">🏷 ${it.name}</span>`
             : it.kind === "board" ? html`<span class="vmtxtin">🧑‍🏫 ${it.title}<br/><small>${(it.points || []).length} points</small></span>`
-            : it.kind === "fact" || it.kind === "vs" || it.kind === "quiz" || it.kind === "askq" ? html`<span class="vmtxtin">${vmItemIcon(it)} ${vmItemName(it)}</span>`
+            : it.kind === "fact" || it.kind === "vs" || it.kind === "quiz" || it.kind === "askq" || it.kind === "quran" ? html`<span class="vmtxtin">${vmItemIcon(it)} ${vmItemName(it)}</span>`
             : html`<span class="vmtxtin">${it.kind === "ban" ? "▬ " : it.kind === "top" ? "🔝 " : it.kind === "read" ? "📜 " : ""}${it.text}</span>`}
         </button>`;
       })}
@@ -28504,6 +28704,7 @@ notify pgrst, 'reload schema';
         <button class="mthumb madd" onClick=${() => setSheet("quiz")}><span>❓</span><small>Quiz</small></button>
         <button class="mthumb madd" onClick=${() => setSheet("name")}><span>🏷</span><small>Name pop-up</small></button>
         <button class="mthumb madd" onClick=${() => setSheet("board")}><span>🧑‍🏫</span><small>Concept board</small></button>
+        <button class="mthumb madd" onClick=${() => setSheet("quran")}><span>📖</span><small>Quran verses</small></button>
         <button class="mthumb madd" onClick=${() => { afterAddMeme.current = true; memeRef.current && memeRef.current.click(); }}><span>😂</span><small>Meme clip</small></button>
         ${store.s.lessons && store.s.lessons.length ? html`<button class="mthumb madd" onClick=${() => setLessonPick(true)}><span>📚</span><small>A lesson's board</small></button>` : null}`}
       <input ref=${fileRef} type="file" accept="image/*,video/*" multiple style="display:none" onChange=${addFiles}/>
@@ -28689,6 +28890,8 @@ notify pgrst, 'reload schema';
         <p class=${"duost " + (duo.guest ? "ok" : "")}>${duo.guest ? "✓ Your friend is in. Close this and press record." : duo.phase === "connecting" ? "Connecting to your friend…" : "Waiting for your friend to open the link…"}</p>
         <div class="vmchips"><button class="btn quiet slim" onClick=${() => setSheet(null)}>Close</button><button class="btn quiet slim danger" onClick=${() => { endDuo(); setSheet(null); }}>End the invite</button></div>
       </div></div>` : null}
+      ${sheet === "quran" ? html`<${VMQuranSheet} onClose=${sheetClose} heard=${mode === "review" && proj.take ? async () => { const tk = projRef.current.take; if (tk.words && tk.words.length) return tk.words; const w = await vmTranscribe(voice(), "ar"); setProj(p => (p.take && p.take.voice === tk.voice ? { take: Object.assign({}, p.take, { words: w, wordsFor: p.clean && p.take.cleanBlob ? "clean" : "raw" }) } : {})); return w; } : null}
+        onAdd=${it => addItems([it], mode === "review" ? "Added from here to the end. The ayahs follow your recitation. Press play." : "Added. Press record, tap 📖 to show it, then recite.")}/>` : null}
       ${sheet === "tier" ? html`<${VMTierSheet} onClose=${sheetClose} onAdd=${it => addItems([it], "Added. Press record, tap the tier list to show it, then rank.")}/>` : null}
       ${sheet === "post" ? html`<${VMPostSheet} onClose=${sheetClose} onAdd=${its => { if (afterAdd.current) { addItems(its); return; } setSheet(null); const ns = its.map(it => Object.assign({ id: uid() }, it)); setProj(p => ({ items: p.items.concat(ns) })); toast("Added. While recording: tap it, then Me (you in front), Corner, or Only it. Read it out loud; the words light up afterwards."); }}/>` : null}
       ${sheet === "name" ? html`<${VMNameSheet} onClose=${sheetClose} onAdd=${it => addItems([it], "Added. While recording, tap it when you mention them.")}/>` : null}
