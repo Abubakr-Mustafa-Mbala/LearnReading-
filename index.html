@@ -3293,6 +3293,12 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbsaid{display:flex;flex-direction:column;gap:6px}
 @media (max-width:640px){.lbpaper{padding:24px 18px 32px}.lbhead h1{font-size:32px}.lbexrow{grid-template-columns:1fr}.lbexar{font-size:23px}.lbexpics.n2,.lbexpics.n3{grid-template-columns:1fr}.lbbacts .btn{padding:0 10px}}
 
+.lbfloat{position:fixed;z-index:80;background:#10233F;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden;color:#fff}
+.lbfloath{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;cursor:grab;touch-action:none;user-select:none;min-height:40px}.lbfloath:active{cursor:grabbing}
+.lbfloath .iconbtn{color:#fff;width:36px;height:36px;font-size:18px}.lbgrip{opacity:.6;letter-spacing:-2px}
+.lbfloat .lbvid{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:0}
+.lbneed{padding:14px;display:flex;flex-direction:column;gap:8px;color:#fff}.lbneed p{margin:0;font-size:14px}
+
 </style>
 </head>
 <body>
@@ -37560,17 +37566,39 @@ notify pgrst, 'reload schema';
     return html`<div class="scrim lbpagev" onClick=${onClose}><div class="lbpagebox" onClick=${e => e.stopPropagation()}><div class="lbbh"><b dir="auto">${p.label || (p.printed ? "Page " + p.printed : p.name)}</b><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div><img src=${publicUrl(p.path)} alt=${p.about || ""}/>${p.about ? html`<p class="help" dir="auto">${p.about}</p>` : null}</div></div>`;
   }
   // the teacher, at that moment: from YouTube, or the video on this computer
-  function LbPlayer({ L, t, onClose }) {
-    useBack(onClose, true);
-    const [url, setUrl] = useState(null), [need, setNeed] = useState(false), vref = useRef(null), yt = L.video && L.video.yt;
+  // the teacher, at that moment, in a small window you can drag aside while you read and write. From YouTube, or the video on this computer.
+  function LbPlayer({ L, at, onClose }) {
+    const t = at.t, yt = L.video && L.video.yt;
+    const [url, setUrl] = useState(null), [need, setNeed] = useState(false), vref = useRef(null), api = useRef(null);
+    const phone = typeof innerWidth === "number" && innerWidth < 700;
+    const [big, setBig] = useState(() => lsGet("rc.lbPlayBig") === "1");
+    const W = phone ? Math.min(innerWidth - 16, big ? 560 : 340) : big ? 560 : 360, H = Math.round(W * 9 / 16) + 44;
+    const [pos, setPos] = useState(() => { try { const p = JSON.parse(lsGet("rc.lbPlayPos") || "null"); if (p) return p; } catch (e) {} return null; });
+    const P = (() => { const x0 = pos ? pos.x : innerWidth - W - 16, y0 = pos ? pos.y : innerHeight - H - 16; return { x: Math.max(4, Math.min(innerWidth - W - 4, x0)), y: Math.max(4, Math.min(innerHeight - H - 4, y0)) }; })();
     useEffect(() => { if (yt) return; let u = null; lbFileOf(L.id, true).then(f => { if (f) { u = URL.createObjectURL(f); setUrl(u); } else setNeed(true); }); return () => { if (u) URL.revokeObjectURL(u); }; }, []);
+    // a new time tapped while it's open: jump there
+    useEffect(() => {
+      const to = Math.max(0, t - 2);
+      if (yt && api.current) { try { api.current.seekTo(to, true); api.current.playVideo(); } catch (e) {} }
+      const v = vref.current; if (v && v.readyState > 0) { v.currentTime = to; v.play().catch(() => {}); }
+    }, [at.n]);
     async function choose() { const v = await lbPickVideo(); if (!v) return; LB_FILES.set(L.id, v.file); if (v.handle) lbIdbSet(L.id, v.handle); setNeed(false); setUrl(URL.createObjectURL(v.file)); }
-    return html`<div class="scrim lbplayer" onClick=${onClose}><div class="lbplaybox" onClick=${e => e.stopPropagation()}>
-      <div class="lbbh"><b>${lbMMSS(t)}</b><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
-      ${yt ? html`<div class="lbvid"><${YtPlayer} id=${yt} start=${Math.max(0, t - 2)}/></div>`
+    const drag = useRef(null);
+    const down = e => { if (e.target.closest("button")) return; drag.current = { dx: e.clientX - P.x, dy: e.clientY - P.y, id: e.pointerId }; e.currentTarget.setPointerCapture(e.pointerId); };
+    const move = e => { const d = drag.current; if (!d || d.id !== e.pointerId) return; setPos({ x: e.clientX - d.dx, y: e.clientY - d.dy }); };
+    const up = () => { if (!drag.current) return; drag.current = null; lsSet("rc.lbPlayPos", JSON.stringify(P)); };
+    const pip = async () => { const v = vref.current; try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else if (v) await v.requestPictureInPicture(); } catch (e) { toast("This browser can't float the video outside the page."); } };
+    const canPip = !yt && url && document.pictureInPictureEnabled;
+    return html`<div class="lbfloat" style=${"left:" + P.x + "px;top:" + P.y + "px;width:" + W + "px"} role="dialog" aria-label="The lesson video">
+      <div class="lbfloath" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+        <span class="lbgrip" aria-hidden="true">⋮⋮</span><b>${lbMMSS(t)}</b><span class="dsp"></span>
+        ${canPip ? html`<button class="iconbtn" onClick=${pip} aria-label="Float it over other windows" title="Float it over other windows">⧉</button>` : null}
+        <button class="iconbtn" onClick=${() => { setBig(!big); lsSet("rc.lbPlayBig", big ? null : "1"); }} aria-label=${big ? "Smaller" : "Bigger"} title=${big ? "Smaller" : "Bigger"}>${big ? "−" : "+"}</button>
+        <button class="iconbtn" onClick=${onClose} aria-label="Close the video"><${Ic.x} size=${18}/></button></div>
+      ${yt ? html`<div class="lbvid"><${YtPlayer} id=${yt} start=${Math.max(0, t - 2)} onApi=${a => { api.current = a; }}/></div>`
         : url ? html`<video class="lbvid" ref=${vref} src=${url} controls autoplay playsinline onLoadedMetadata=${e => { e.target.currentTime = Math.max(0, t - 2); }}></video>`
-        : need ? html`<div class="dempty"><p>Choose the lesson's video on this computer to play this moment.</p><small class="help">${(L.video && L.video.name) || ""}</small><button class="btn" onClick=${choose}>Choose the video</button></div>` : html`<p class="help">Opening…</p>`}
-    </div></div>`;
+        : need ? html`<div class="lbneed"><p>Choose the lesson's video on this computer to play this moment.</p><button class="btn slim" onClick=${choose}>Choose the video</button></div>` : html`<p class="help lbneed">Opening…</p>`}
+    </div>`;
   }
   const LbTime = ({ t, onPlay }) => t != null && t >= 0 ? html`<button class="lbtime" onClick=${() => onPlay(t)} title="Hear him at this moment">▸ ${lbMMSS(t)}</button>` : null;
   const lbIsAr = v => /[؀-ۿ]/.test(String(v || ""));
@@ -37608,7 +37636,7 @@ notify pgrst, 'reload schema';
     }
     if (!L) return html`<div class="full lb lbbook2"><div class="lbbar2"><b>Opening…</b><span class="dsp"></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div></div>`;
     const ch = L.chapter || {}, B = (s.lbBooks || []).find(b => b.id === L.book) || {}, fr = t => (L.frames || []).find(f => "F" + f.t === t && f.p);
-    const onPlay = t => setPlay(t), uns = ch.unsure || [];
+    const onPlay = t => setPlay(p => ({ t, n: (p ? p.n : 0) + 1 })), uns = ch.unsure || [];
     const tabs = [["ch", "The lesson"], ["wb", "Workbook"], ["words", "Words"], ["said", "What he said"]];
     return html`<div class="full lb lbbook2" role="dialog" aria-label="Lesson">
       <div class="lbbar2">
@@ -37635,7 +37663,7 @@ notify pgrst, 'reload schema';
             : html`<${LbSaid} L=${L} onPlay=${onPlay}/>`}
         </article>
       </div>
-      ${play != null ? html`<${LbPlayer} L=${L} t=${play} onClose=${() => setPlay(null)}/>` : null}
+      ${play ? html`<${LbPlayer} L=${L} at=${play} onClose=${() => setPlay(null)}/>` : null}
       ${big ? html`<${LbPageView} p=${big} onClose=${() => setBig(null)}/>` : null}
     </div>`;
   }
