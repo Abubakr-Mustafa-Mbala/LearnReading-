@@ -37011,7 +37011,7 @@ notify pgrst, 'reload schema';
   // Yours alone (the owner). A lesson video stays on your computer: this page listens to it and looks at it a piece at
   // a time, then the AI writes down only what the teacher said, wrote and pointed to. Checking your answers is a plain
   // comparison with the teacher's own answers: no AI marks anything.
-  const LB_VER = 30, LB_MODEL = "claude-sonnet-5-5", LB_PART = 600, LB_WIN = 720, LB_STEP = 4;
+  const LB_VER = 30, LB_MODEL = "claude-sonnet-5-5", LB_OAI_MODEL = "gpt-4.1", LB_PART = 600, LB_WIN = 720, LB_STEP = 4;
   const lbMMSS = t => { t = Math.max(0, Math.round(+t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s2 = t % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s2).padStart(2, "0"); };
   const lbDay = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
   const lbId = p => p + uid();
@@ -37032,18 +37032,35 @@ notify pgrst, 'reload schema';
     const a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
     return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
   }
+  // which AI reads the board and the books and writes the chapter: OpenAI or Anthropic (Lesson books' footer). OpenAI unless you pick Anthropic.
+  const lbAIPick = () => { try { return localStorage.getItem("rc.lbAI") || "openai"; } catch (e) { return "openai"; } };
   async function lbClaude(content, system, max) {
-    const K = await lbKeys();
-    if (!K.anthropic) throw new Error("ANTHROPIC_API_KEY is missing in Netlify.");
+    const K = await lbKeys(), useOpenAI = lbAIPick() === "openai" ? !!K.openai || !K.anthropic : !K.anthropic;
+    if (useOpenAI && !K.openai) throw new Error("OPENAI_API_KEY is missing in Netlify.");
+    if (!useOpenAI && !K.anthropic) throw new Error("ANTHROPIC_API_KEY is missing in Netlify.");
     let last = null;
     for (let i = 0; i < 4; i++) {
-      const body = { model: LB_MODEL, max_tokens: max || 8000, system, messages: [{ role: "user", content: i < 2 ? content : content.concat([{ type: "text", text: "Reply with the JSON only, complete and valid." }]) }] };
-      const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": K.anthropic, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify(body) }).catch(e => ({ ok: false, status: 0, json: async () => ({ error: { message: "No connection" } }) }));
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) { last = new Error("AI: " + ((j.error && j.error.message) || r.status)); if ([0, 408, 429, 500, 502, 503, 504, 529].includes(r.status)) { await sleep(4000 * (i + 1)); continue; } throw last; }
-      if (j.usage) LB_USE.tok += (j.usage.input_tokens || 0) + (j.usage.output_tokens || 0);
-      const text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join("");
-      try { return lbJson(text); } catch (e) { last = new Error(j.stop_reason === "max_tokens" ? "The AI's answer was too long." : "The AI's answer couldn't be read."); }
+      const parts = i < 2 ? content : content.concat([{ type: "text", text: "Reply with the JSON only, complete and valid." }]);
+      let r, j, text = "", cut = false;
+      if (useOpenAI) {
+        const msgs = [{ role: "system", content: system }, { role: "user", content: parts.map(c => c.type === "image" ? { type: "image_url", image_url: { url: c.source.url, detail: "high" } } : { type: "text", text: c.text }) }];
+        r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + K.openai }, body: JSON.stringify({ model: LB_OAI_MODEL, max_tokens: Math.min(32000, max || 8000), temperature: 0.1, response_format: { type: "json_object" }, messages: msgs }) }).catch(() => ({ ok: false, status: 0, json: async () => ({ error: { message: "No connection" } }) }));
+        j = await r.json().catch(() => ({}));
+        if (r.ok) { const ch = (j.choices || [])[0] || {}; text = (ch.message && ch.message.content) || ""; cut = ch.finish_reason === "length"; if (j.usage) LB_USE.tok += (j.usage.prompt_tokens || 0) + (j.usage.completion_tokens || 0); }
+      } else {
+        const body = { model: LB_MODEL, max_tokens: max || 8000, system, messages: [{ role: "user", content: parts }] };
+        r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": K.anthropic, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify(body) }).catch(() => ({ ok: false, status: 0, json: async () => ({ error: { message: "No connection" } }) }));
+        j = await r.json().catch(() => ({}));
+        if (r.ok) { text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""); cut = j.stop_reason === "max_tokens"; if (j.usage) LB_USE.tok += (j.usage.input_tokens || 0) + (j.usage.output_tokens || 0); }
+      }
+      if (!r.ok) {
+        const m = (j.error && j.error.message) || r.status;
+        last = new Error((useOpenAI ? "OpenAI: " : "Anthropic: ") + m);
+        if (/quota|billing|credit/i.test(String(m))) throw last;
+        if ([0, 408, 429, 500, 502, 503, 504, 529].includes(r.status)) { await sleep(4000 * (i + 1)); continue; }
+        throw last;
+      }
+      try { return lbJson(text); } catch (e) { last = new Error(cut ? "The AI's answer was too long." : "The AI's answer couldn't be read."); }
     }
     throw last || new Error("AI");
   }
@@ -37363,7 +37380,8 @@ notify pgrst, 'reload schema';
                 ${!live && (L.status === "stopped" || L.status === "working" || L.status === "new") && !job ? html`<button class="btn slim sec" onClick=${() => carry(L)}>Carry on</button>` : null}</div>`; })}
           </section>`; })}
         ${(books || []).length ? html`<button class="btn sec lbaddbook" onClick=${() => setSheet({ k: "book" })}><${Ic.plus} size=${16}/>Add another book</button>` : null}
-        <p class="help lbfoot">Videos stay on your computer: only their sound (to write it down) and pictures of the board are used. Speech is written by OpenAI, the board and books are read by Anthropic, on your own keys.</p>
+        <p class="help lbfoot">Videos stay on your computer: only their sound (to write it down) and pictures of the board are used. Speech is written by OpenAI; the board and books are read by
+          <select class="chipsel" aria-label="Which AI reads the board and books" value=${lbAIPick()} onChange=${e => { try { localStorage.setItem("rc.lbAI", e.target.value); } catch (er) {} toast("From now on: " + (e.target.value === "openai" ? "OpenAI" : "Anthropic")); }}><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option></select>, on your own keys.</p>
       </div></div>
       ${sheet && sheet.k === "book" ? html`<${LbBookSheet} B=${sheet.B} onClose=${() => setSheet(null)}/>` : null}
       ${sheet && sheet.k === "add" ? html`<${LbAddSheet} s=${s} onClose=${() => setSheet(null)}/>` : null}
