@@ -3211,7 +3211,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbboard img{width:100%;border-radius:8px;cursor:zoom-in}
 .lbfh{display:flex;align-items:center;justify-content:space-between;gap:8px}.lbfh>small{font-weight:700;color:var(--ink-3);font-size:12px}.lbfh>span{display:flex;gap:8px;align-items:center}
 .lbbig{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:24px;line-height:1.9;text-align:right;direction:rtl;white-space:pre-line}
-.lbar{font-family:Amiri,'Noto Naskh Arabic',serif}
+.lbarab{font-family:Amiri,'Noto Naskh Arabic',serif}
 .lbpref{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:10px;text-align:left;color:var(--ink)}
 .lbpref img{width:72px;height:96px;object-fit:cover;border-radius:6px;flex:none;background:var(--paper-2)}.lbpref span{display:flex;flex-direction:column;gap:2px}.lbpref small{color:var(--ink-3)}
 .lbedit{width:100%}textarea.lbedit{min-height:90px}
@@ -3233,6 +3233,66 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbsaid{display:flex;flex-direction:column;gap:6px}.lbline{display:flex;gap:10px;align-items:flex-start;font-size:15px}
 .lbrc{align-items:stretch;gap:14px}.lbhuge{font-size:40px;text-align:center}.lbmean{font-size:20px;text-align:center;margin:0}.lbrevw .lbacts .btn{flex:1}
 @media (max-width:520px){.lbbig{font-size:21px}.lbsheet .lbgrid{grid-template-columns:1fr 1fr}}
+/* Lesson books: the lesson as a book page (like the academy notebooks) */
+.lbwrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:8px 16px 60px}
+.full.lbbook2{background:#E9E3D3;color:#1F2A33;padding:0;display:flex;flex-direction:column}
+.lbbar2{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;flex-wrap:wrap}
+.lbbar2 .iconbtn{color:#1F2A33}
+.lbbt{display:flex;flex-direction:column;min-width:0;flex:1 1 160px}.lbbt small{font-size:12px;color:#5B6270;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbbt b{font-size:16px}
+.lbseg{display:flex;gap:4px;background:#DDD5C2;padding:4px;border-radius:99px;overflow-x:auto;max-width:100%}
+.lbseg button{border:0;background:none;border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;color:#1F2A33;white-space:nowrap}.lbseg button.on{background:#FFFDF7;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.lbbacts{display:flex;gap:8px;align-items:center}
+.lbbacts .btn.sec{background:#FFFDF7;color:#1F2A33;border-color:#C9BFA6}
+.lbscroll{flex:1;min-height:0;overflow-y:auto;padding:0 12px 60px}
+.lbunder{max-width:780px;margin:0 auto;display:flex;justify-content:flex-end;gap:16px}
+.lbchkline{border:0;background:none;color:#8A5A00;font-weight:600;font-size:13px;padding:6px 0}
+.lbpaper{max-width:780px;margin:6px auto 18px;box-sizing:border-box;background:#FFFDF7;color:#1F2A33;border:1px solid #E8E0CC;border-radius:6px;box-shadow:0 2px 10px rgba(60,45,10,.10);padding:44px 60px 52px}
+.lbchkbox{padding:18px 24px;display:flex;flex-direction:column;gap:10px}.lbchkbox .btn{align-self:flex-start}
+.lbpaper .help{color:#5B6270}
+.lbarab{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:1.25em;line-height:1.6}
+.lbhead{text-align:center;border-bottom:1px solid #E8E0CC;padding-bottom:22px}
+.lbhead>small{font-size:12px;font-weight:700;letter-spacing:.2em;color:#A8741A}
+.lbhead h1{margin:8px 0 0;font-size:40px;font-weight:700;color:#10233F;line-height:1.5}
+.lbsubt{font-size:18px;color:#3C4655}.lbsubt.big{font-size:26px;font-weight:700;color:#10233F;margin-top:8px}
+.lbhead p{margin:14px auto 0;max-width:580px;font-size:15px;line-height:1.6;color:#5B6270}
+.lbch{display:flex;flex-direction:column;gap:30px}
+.lbsec{display:flex;flex-direction:column;gap:12px}
+.lbsech{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.lbsech h2{margin:0;font-size:20px;color:#10233F;line-height:1.5}
+.lbtime{border:0;background:none;color:#8B8473;font-size:12px;font-weight:600;padding:2px 0;white-space:nowrap;flex:none}.lbtime:hover{color:#8A5A00}
+.lbexp{margin:0;font-size:16px;line-height:1.75}
+.lbrule{border:1px solid #E2CFA6;background:#FBF4E4;border-radius:10px;padding:12px 18px}.lbrule small{font-size:12px;font-weight:700;letter-spacing:.08em;color:#8A5A00}.lbrule p{margin:6px 0 0;font-size:16px;line-height:1.6}
+.lbexrows{border-top:1px solid #EEE7D6}
+.lbexrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:center;border-bottom:1px solid #EEE7D6;padding:6px 0}
+.lben{font-size:15px;color:#3C4655}.lbexar{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:26px;line-height:1.7;text-align:right}
+.lbpref{display:flex;gap:14px;align-items:center;border:1px solid #E8E0CC;background:#FFFDF7;border-radius:10px;padding:10px;text-align:left;color:#1F2A33}
+.lbpref img{width:64px;height:84px;object-fit:cover;border-radius:4px;flex:none;background:#EEE7D6}.lbpref span{display:flex;flex-direction:column;gap:2px}.lbpref small{color:#5B6270}
+.lbmore{align-self:flex-start;border:0;background:none;padding:2px 0;color:#8A5A00;font-weight:600;font-size:13px}
+.lbshots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.lbshots figure{margin:0;border:1px solid #E8E0CC;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px}
+.lbshots img{width:100%;border-radius:4px;cursor:zoom-in}.lbshots figcaption{text-align:right;white-space:pre-line;font-size:18px}
+.lbwgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lbwcard{border:1px solid #E8E0CC;border-radius:10px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lbwcard b.lbarab{font-size:28px;font-weight:400}.lbwcard>span{font-size:13px;color:#5B6270}.lbwcard small{color:#5B6270}.lbnoar{color:#B42318;font-size:13px}
+.lbfoot2{border-top:1px solid #E8E0CC;padding-top:14px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8B8473}
+.lbtbl table{border-collapse:collapse;width:100%;font-size:20px}.lbtbl th{font:600 12px Inter,sans-serif;color:#5B6270;text-align:right;padding:8px;border-bottom:2px solid #E8E0CC}.lbtbl td{padding:8px;border-bottom:1px solid #EEE7D6;vertical-align:middle;min-width:90px}
+.lbwbhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid #E8E0CC;padding-bottom:16px}
+.lbwbhead small{font-size:12px;font-weight:700;letter-spacing:.2em;color:#A8741A}.lbwbhead h1{margin:6px 0 0;font-size:26px;color:#10233F}
+.lbwbr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.lbwbr .lbbar{width:180px;height:6px;background:#EEE7D6;border-radius:3px;overflow:hidden}.lbwbr small{letter-spacing:0;font-weight:500;color:#5B6270}
+.lbwbr .seg{background:#EEE7D6}
+.lbwb{display:flex;flex-direction:column;gap:30px}
+.lbexs{display:flex;flex-direction:column;gap:10px}
+.lbwhere{display:flex;gap:10px;align-items:baseline}.lbwhere small{color:#8B8473;font-size:12px}
+.lbexpics{display:grid;gap:10px;grid-template-columns:1fr}.lbexpics.n2{grid-template-columns:1fr 1fr}.lbexpics.n3{grid-template-columns:1fr 1fr 1fr}
+.lbexpic{border:1px solid #E8E0CC;background:#FFFDF7;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;align-items:center}.lbexpic img{width:100%;max-height:420px;object-fit:contain;border-radius:4px}.lbexpic small{color:#5B6270}
+.lbitems{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:16px}
+.lbq{font-size:17px;line-height:1.7;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lbqpic{width:120px;height:90px;object-fit:cover;border-radius:6px;border:1px solid #E8E0CC;cursor:zoom-in}
+.lbans{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.lbin{flex:1 1 220px;font-size:22px;min-width:0;background:#fff}select.lbin{height:46px}
+.lbin.ok{border-color:#1F6F43;background:#F1F8F4}.lbin.bad{border-color:#B42318}
+.lbfb{flex-basis:100%;font-size:14px;color:#5B6270}.lbkey{font-size:24px;color:#1F6F43}
+.lbwords{display:flex;flex-direction:column;gap:14px}
+.lbsaid{display:flex;flex-direction:column;gap:6px}
+@media (max-width:640px){.lbpaper{padding:24px 18px 32px}.lbhead h1{font-size:32px}.lbexrow{grid-template-columns:1fr}.lbexar{font-size:23px}.lbexpics.n2,.lbexpics.n3{grid-template-columns:1fr}.lbbacts .btn{padding:0 10px}}
+
 </style>
 </head>
 <body>
@@ -37145,19 +37205,21 @@ notify pgrst, 'reload schema';
   const LB_WIN_SHAPE = '{"points":[{"t":0,"title":"short title","explain":"what the teacher explains here, in his words (English, Arabic terms kept in Arabic)","ar":["Arabic he gives with it"]}],' +
     '"board":[{"frame":"F123","ar":"the Arabic on the board or screen, exactly","en":"any English on it","note":"what it shows"}],' +
     '"examples":[{"t":0,"ar":"","en":"meaning, only if he gives it","from":"said | board | book"}],' +
-    '"vocab":[{"t":0,"ar":"word with harakat","en":"meaning he gives","plural":"plural if he gives it"}],' +
+    '"vocab":[{"t":0,"ar":"the word in Arabic script with harakat (never English or Latin letters, even when he only says it aloud)","en":"its meaning","plural":"plural in Arabic script, if he gives it"}],' +
     '"tables":[{"t":0,"frame":"F123","title":"","cols":["column headings"],"rows":[["cells"]],"given":[0]}],' +
-    '"exercises":[{"t":0,"title":"","where":"where it is, e.g. book page 25 exercise 2, or the board","instr":"the instruction","items":[{"q":"the question or sentence","a":"answer only if the teacher gives or confirms it"}]}],' +
+    '"exercises":[{"t":0,"title":"","kind":"match | answer | fill | translate | other","where":"where it is, e.g. book page 25 exercise 2, or the board","instr":"the instruction","pics":["F123: board pictures that show this exercise"],"items":[{"q":"the question, sentence, or for matching the picture\'s number and what it shows","a":"answer only if the teacher gives or confirms it","pic":"F123 if one picture goes with this item"}]}],' +
     '"pages":[{"t":0,"said":"what he says, e.g. open page 25","book":"which book or handout he names","what":"what he does with it"}],' +
     '"unsure":[{"t":0,"what":"what couldn\'t be read or heard for sure"}]}';
   const LB_SYS_MERGE = "You put together the notes of a whole recorded Arabic lesson into one clean chapter for the student's own book, in the order the teacher taught it, grouped under clear headings. " +
     "Use only what is in the notes and in the book pages given. Never add rules, examples, vocabulary, exercises or answers of your own. Keep every Arabic word exactly as written in the notes. " +
     "Join repeats into one, keep the teacher's way of explaining, and keep every time (seconds). Link each book page or card he uses with its id from the catalogue. " +
-    "When he works through an exercise from a book page, copy that exercise's items from the page's text; give an answer only when the notes show the teacher gave or confirmed it. Reply with JSON only.";
+    "When he works through an exercise from a book page, copy that exercise's items from the page's text; give an answer only when the notes show the teacher gave or confirmed it. " +
+    "An exercise must carry its pictures (pics: board picture ids F123 or the page id), so the student can do it without the video. Every vocab word is written in Arabic script with harakat, its meaning in English. " +
+    "Write it like a clean textbook: short clear headings, explanations in plain sentences, rules as short points, examples as Arabic with their English meaning. Leave out chit-chat, greetings and repetition. Reply with JSON only.";
   const LB_CH_SHAPE = '{"title":"short English title","title_ar":"Arabic title if there is one","summary":"two or three sentences: what this lesson teaches",' +
     '"sections":[{"title":"","t":0,"explain":"the teacher\'s explanation, clear and complete","points":["the rule or point, one per line"],"board":["F123"],"examples":[{"ar":"","en":"","t":0}],"pages":[{"id":"page id from the catalogue","t":0,"why":"what he does with it"}]}],' +
     '"vocab":[{"ar":"","en":"","plural":"","t":0}],"tables":[{"title":"","t":0,"frame":"F123","cols":[],"rows":[[]],"given":["indexes of the columns that are given; the others are what the student fills in"]}],' +
-    '"exercises":[{"title":"","t":0,"where":"","page":"page id or empty","instr":"","items":[{"q":"","a":"","src":"teacher | book | empty"}]}],"unsure":[{"t":0,"what":""}]}';
+    '"exercises":[{"title":"","kind":"match | answer | fill | translate | other","t":0,"where":"","page":"page id or empty","pics":["F123 or page ids: the pictures needed to do this exercise"],"instr":"","items":[{"q":"","a":"","src":"teacher | book | empty","pic":"F123 or page id if one picture goes with this item"}]}],"unsure":[{"t":0,"what":""}]}';
   const LB_SYS_PAGE = "You index the pages of an Arabic course book or set of cards for a student. For each picture: the page number printed on it (empty if none), which lesson it belongs to (empty if you can't tell), " +
     "one line saying what's on it, and its text copied exactly (Arabic with its harakat as printed, any English too, exercises in full). Never add anything that isn't printed. Reply with JSON only.";
 
@@ -37216,21 +37278,7 @@ notify pgrst, 'reload schema';
       }
       // 4. the chapter: the whole lesson in order, with the book pages and cards he used
       say("Putting the chapter together", 0.2);
-      const pages = await q(sb.from("lb_pages").select("id,resource,idx,printed,name,about,body").eq("book", L.book).order("resource").order("idx")).catch(() => []) || [];
-      const res = await q(sb.from("lb_resources").select("id,name,kind").eq("book", L.book)).catch(() => []) || [];
-      const rName = id => ((res.find(r => r.id === id) || {}).name || "");
-      const said = JSON.stringify(notes).match(/page[^0-9]{0,12}(\d{1,4})|صفحة[^0-9]{0,6}(\d{1,4})/gi) || [];
-      const nums = new Set(said.map(s2 => (s2.match(/\d+/) || [""])[0]));
-      const cat = pages.map(p => p.id + " · " + rName(p.resource) + " · picture " + (p.idx + 1) + (p.printed ? " · printed page " + p.printed : "") + (p.name ? " · " + p.name : "") + " · " + String(p.about || "").slice(0, 140)).join("\n");
-      const bodies = pages.filter(p => nums.has(String(p.printed)) && p.body).slice(0, 24).map(p => "=== " + p.id + " (" + rName(p.resource) + ", printed page " + p.printed + ")\n" + String(p.body).slice(0, 2500)).join("\n\n");
-      const ch = await lbClaude([{ type: "text", text: "Book: " + (book.title || "") + (book.teacher ? " · Teacher: " + book.teacher : "") + "\nLesson " + L.no + (L.title ? ": " + L.title : "") + " · " + lbMMSS(L.secs) + " long" +
-        "\n\nThe notes, part by part:\n" + JSON.stringify(notes) +
-        "\n\nCatalogue of this book's pages and cards (id · file · page):\n" + (cat || "(none added yet)") +
-        (bodies ? "\n\nText of the pages the teacher mentions:\n" + bodies : "") +
-        "\n\nWrite the chapter as JSON in exactly this shape:\n" + LB_CH_SHAPE }], LB_SYS_MERGE, 16000);
-      // the board's words travel with their pictures
-      const boards = {}; notes.forEach(n => (n.board || []).forEach(x => { if (x && x.frame) boards[x.frame] = { ar: x.ar || "", en: x.en || "", note: x.note || "" }; }));
-      ch.boards = boards;
+      const ch = await lbMerge(L, notes);
       const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []);
       const keepF = L.frames.filter(f => f.p && used.has("F" + f.t)), drop = L.frames.filter(f => f.p && !used.has("F" + f.t)).map(f => f.p);
       for (let i = 0; i < drop.length; i += 100) { try { await sb.storage.from("class").remove(drop.slice(i, i + 100)); } catch (e) {} }
@@ -37244,6 +37292,28 @@ notify pgrst, 'reload schema';
       await lbSave(L.id, { status: "stopped", err: msg }).catch(() => {});
       lbSet(null); toast(msg); lbLoad();
     }
+  }
+  // the whole lesson put together from its notes (also "Write it again" in a lesson)
+  async function lbMerge(L, notes) {
+    const book = (store.s.lbBooks || []).find(b => b.id === L.book) || {};
+    const pages = await q(sb.from("lb_pages").select("id,resource,idx,printed,name,about,body").eq("book", L.book).order("resource").order("idx")).catch(() => []) || [];
+    const res = await q(sb.from("lb_resources").select("id,name,kind").eq("book", L.book)).catch(() => []) || [];
+    const rName = id => ((res.find(r => r.id === id) || {}).name || "");
+    const said = JSON.stringify(notes).match(/page[^0-9]{0,12}(\d{1,4})|صفحة[^0-9]{0,6}(\d{1,4})/gi) || [];
+    const nums = new Set(said.map(s2 => (s2.match(/\d+/) || [""])[0]));
+    const cat = pages.map(p => p.id + " · " + rName(p.resource) + " · picture " + (p.idx + 1) + (p.printed ? " · printed page " + p.printed : "") + (p.name ? " · " + p.name : "") + " · " + String(p.about || "").slice(0, 140)).join("\n");
+    const bodies = pages.filter(p => nums.has(String(p.printed)) && p.body).slice(0, 24).map(p => "=== " + p.id + " (" + rName(p.resource) + ", printed page " + p.printed + ")\n" + String(p.body).slice(0, 2500)).join("\n\n");
+    const frames = (L.frames || []).filter(f => f.p).map(f => "F" + f.t).join(", ");
+    const ch = await lbClaude([{ type: "text", text: "Book: " + (book.title || "") + (book.teacher ? " · Teacher: " + book.teacher : "") + "\nLesson " + L.no + (L.title ? ": " + L.title : "") + " · " + lbMMSS(L.secs) + " long" +
+      "\n\nThe notes, part by part:\n" + JSON.stringify(notes) +
+      (frames ? "\n\nBoard pictures that still exist: " + frames : "") +
+      "\n\nCatalogue of this book's pages and cards (id · file · page):\n" + (cat || "(none added yet)") +
+      (bodies ? "\n\nText of the pages the teacher mentions:\n" + bodies : "") +
+      "\n\nWrite the chapter as JSON in exactly this shape:\n" + LB_CH_SHAPE }], LB_SYS_MERGE, 16000);
+    // the board's words travel with their pictures
+    const boards = {}; notes.forEach(n => (n.board || []).forEach(x => { if (x && x.frame) boards[x.frame] = { ar: x.ar || "", en: x.en || "", note: x.note || "" }; }));
+    ch.boards = Object.assign(boards, (L.chapter && L.chapter.boards) || {});
+    return ch;
   }
   // the book's own pages and cards, put into pictures and read once, so the chapter can show the page he opens
   async function lbAddResource(bookId, file, onP) {
@@ -37344,7 +37414,7 @@ notify pgrst, 'reload schema';
     useEffect(() => { lbLoad(); }, []);
     useEffect(() => { const h = e => { if (store.s.lbJob) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, []);
     if ((s.schemaVer || 0) < LB_VER) return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
-      <div class="sbody"><div class="ed"><div class="dempty"><p>Lesson books need this website's database update first (version ${LB_VER}).</p><p class="help">On your dashboard, open the yellow update banner, copy the code, run it in Supabase's SQL Editor, then reopen this page.</p></div></div></div></div>`;
+      <div class="sbody"><div class="lbwrap"><div class="dempty"><p>Lesson books need this website's database update first (version ${LB_VER}).</p><p class="help">On your dashboard, open the yellow update banner, copy the code, run it in Supabase's SQL Editor, then reopen this page.</p></div></div></div></div>`;
     if (view && view.k === "lesson") return html`<${LbLesson} s=${s} id=${view.id} onClose=${() => { setView(null); lbLoad(); }}/>`;
     if (view && view.k === "review") return html`<${LbReview} s=${s} onClose=${() => { setView(null); lbLoad(); }} onOpen=${id => setView({ k: "lesson", id })}/>`;
     if (view && view.k === "res") return html`<${LbResources} s=${s} bookId=${view.book} onClose=${() => { setView(null); lbLoad(); }}/>`;
@@ -37360,7 +37430,7 @@ notify pgrst, 'reload schema';
       } catch (e) { toast(String((e && e.message) || errText(e))); }
     };
     return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
-      <div class="sbody"><div class="ed lbwrap">
+      <div class="sbody"><div class="lbwrap">
         ${s.lbErr ? html`<p class="help lberr">${s.lbErr}</p>` : null}
         <div class="lbtop"><p class="help">Your teachers' recorded lessons, written into a book you can study, fill in and revise. Only you can see them.</p>
           <button class="btn" disabled=${!!job || !(books || []).length} onClick=${() => setSheet({ k: "add" })}><${Ic.plus} size=${18}/>Add a lesson</button></div>
@@ -37369,7 +37439,7 @@ notify pgrst, 'reload schema';
         ${books == null ? html`<p class="help">Loading…</p>` : !books.length ? html`<div class="dempty"><p>Start with a book: the book your teacher taught, and who taught it.</p><button class="btn" onClick=${() => setSheet({ k: "book" })}>Add a book</button></div>` : null}
         ${(books || []).map(B => { const LL = (s.lbLessons || []).filter(l => l.book === B.id).sort((a, b) => a.no - b.no), RR = (s.lbRes || []).filter(r => r.book === B.id);
           return html`<section class="lbcard lbbook" key=${B.id}>
-            <div class="lbbh"><span><b dir="auto">${B.title}</b><small dir="auto">${B.teacher ? B.teacher + " · " : ""}${LL.length} lesson${LL.length === 1 ? "" : "s"}</small></span><button class="iconbtn" aria-label="Edit the book" onClick=${() => setSheet({ k: "book", B })}><${Ic.edit} size=${18}/></button></div>
+            <div class="lbbh"><span><b dir="auto">${B.title}</b><small dir="auto">${B.teacher ? B.teacher + " · " : ""}${LL.length} lesson${LL.length === 1 ? "" : "s"}</small></span>${LL.some(l => l.status === "check" || l.status === "ready") ? html`<button class="btn slim sec" onClick=${() => lbPrintBook(s, B.id)}><${Ic.download} size=${16}/>The whole book as PDF</button>` : null}<button class="iconbtn" aria-label="Edit the book" onClick=${() => setSheet({ k: "book", B })}><${Ic.edit} size=${18}/></button></div>
             <button class="lbres" onClick=${() => setView({ k: "res", book: B.id })}>${RR.length ? RR.map(r => html`<span class="lbtag" key=${r.id}>${r.name}${r.status !== "ready" ? " · reading" : ""}</span>`) : html`<span class="lbtag add">+ Add the book's PDF, handouts or cards</span>`}</button>
             ${LL.map(L => { const W = workOf(L.id), A = W ? Object.values(W.answers || {}).filter(x => x && x.ok).length : 0, live = job && job.id === L.id;
               return html`<div class="lbrow" key=${L.id}>
@@ -37472,7 +37542,7 @@ notify pgrst, 'reload schema';
       await q(sb.from("lb_resources").delete().eq("id", r.id)).catch(e => toast(errText(e))); lbLoad();
     }
     return html`<div class="full sheetpage lb" role="dialog" aria-label="The book's pages"><div class="fhead"><span class="bktitle"><${Ic.library} size=${22}/><span dir="auto">${B.title}: pages and cards</span></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
-      <div class="sbody"><div class="ed lbwrap">
+      <div class="sbody"><div class="lbwrap">
         <p class="help">Add the book itself (PDF), handouts, and zip files of cards. Each page is read once, so when the teacher says “open page 25”, the chapter shows you page 25.</p>
         <label class=${"btn" + (busy ? " dis" : "")}><${Ic.upload} size=${18}/>Add PDFs, zips or pictures<input type="file" multiple hidden disabled=${!!busy} accept=".pdf,.zip,image/*" onChange=${add}/></label>
         ${busy ? html`<div class="lbcard lbjob"><b>${busy}</b><small class="help">Keep this page open.</small></div>` : null}
@@ -37502,142 +37572,222 @@ notify pgrst, 'reload schema';
         : need ? html`<div class="dempty"><p>Choose the lesson's video on this computer to play this moment.</p><small class="help">${(L.video && L.video.name) || ""}</small><button class="btn" onClick=${choose}>Choose the video</button></div>` : html`<p class="help">Opening…</p>`}
     </div></div>`;
   }
-  const LbTime = ({ t, onPlay }) => t != null && t >= 0 ? html`<button class="lbtime" onClick=${() => onPlay(t)}><${Ic.play} size=${12}/>${lbMMSS(t)}</button>` : null;
+  const LbTime = ({ t, onPlay }) => t != null && t >= 0 ? html`<button class="lbtime" onClick=${() => onPlay(t)} title="Hear him at this moment">▸ ${lbMMSS(t)}</button>` : null;
+  const lbIsAr = v => /[؀-ۿ]/.test(String(v || ""));
+  // a picture the chapter refers to: a board picture (F123) or a book page / card (its id)
+  const lbPicOf = (id, fr, pages) => { if (!id) return null; const f = /^F\d+$/.test(id) ? fr(id) : null; if (f) return { path: f.p, label: "The board at " + lbMMSS(f.t), t: f.t }; const p = pages[id]; return p ? { path: p.path, label: p.label, about: p.about } : null; };
 
   function LbLesson({ s, id, onClose }) {
     useBack(onClose, true);
-    const [L, setL] = useState(null), [tab, setTab] = useState("ch"), [play, setPlay] = useState(null), [big, setBig] = useState(null), [pages, setPages] = useState({}), [edit, setEdit] = useState(false), [W, setW] = useState(null);
+    const [L, setL] = useState(null), [tab, setTab] = useState("ch"), [play, setPlay] = useState(null), [big, setBig] = useState(null), [pages, setPages] = useState({}), [edit, setEdit] = useState(false), [W, setW] = useState(null), [chk, setChk] = useState(false), [busy, setBusy] = useState(false);
+    const loadPages = r => {
+      const ids = (JSON.stringify((r && r.chapter) || {}).match(/"(p[a-z0-9]{8,})"/g) || []).map(x => x.replace(/"/g, ""));
+      if (ids.length) q(sb.from("lb_pages").select("id,printed,name,path,about,resource").in("id", [...new Set(ids)])).then(P => { const m = {}; (P || []).forEach(p => { const rr = (s.lbRes || []).find(x => x.id === p.resource); m[p.id] = Object.assign({ label: (rr ? rr.name + " · " : "") + (p.printed ? "page " + p.printed : p.name) }, p); }); setPages(m); }, () => {});
+    };
     useEffect(() => {
-      q(sb.from("lb_lessons").select("*").eq("id", id).maybeSingle()).then(r => {
-        setL(r);
-        const ids = (JSON.stringify((r && r.chapter) || {}).match(/"(p[a-z0-9]{8,})"/g) || []).map(x => x.replace(/"/g, ""));
-        if (ids.length) q(sb.from("lb_pages").select("id,printed,name,path,about,resource").in("id", [...new Set(ids)])).then(P => { const m = {}; (P || []).forEach(p => { const rr = (s.lbRes || []).find(x => x.id === p.resource); m[p.id] = Object.assign({ label: (rr ? rr.name + " · " : "") + (p.printed ? "page " + p.printed : p.name) }, p); }); setPages(m); }, () => {});
-      }, e => toast(errText(e)));
+      q(sb.from("lb_lessons").select("*").eq("id", id).maybeSingle()).then(r => { setL(r); loadPages(r); }, e => toast(errText(e)));
       q(sb.from("lb_work").select("*").eq("lesson", id).maybeSingle()).then(w => setW(w || { lesson: id, answers: {}, review: {} }), () => setW({ lesson: id, answers: {}, review: {} }));
     }, [id]);
     // the words join your review the first time you open the lesson
     useEffect(() => {
       if (!L || !W || !L.chapter) return;
       const R = Object.assign({}, W.review || {}); let add = false;
-      (L.chapter.vocab || []).forEach((v, i) => { if (!R["v" + i]) { R["v" + i] = { b: 0, d: lbDay() + 1 }; add = true; } });
+      (L.chapter.vocab || []).forEach((v, i) => { if (lbIsAr(v.ar) && !R["v" + i]) { R["v" + i] = { b: 0, d: lbDay() + 1 }; add = true; } });
       if (add) saveW(Object.assign({}, W, { review: R }));
     }, [L && L.id, W && W.lesson]);
     const tmr = useRef(null);
     function saveW(nw) { setW(nw); clearTimeout(tmr.current); tmr.current = setTimeout(() => q(sb.from("lb_work").upsert({ lesson: id, answers: nw.answers || {}, review: nw.review || {}, updated_at: new Date().toISOString() })).catch(e => toast(errText(e))), 600); }
     async function saveCh(ch) { setL(Object.assign({}, L, { chapter: ch })); try { await lbSave(id, { chapter: ch }); } catch (e) { toast(errText(e)); } }
-    async function checked() { await lbSave(id, { status: "ready" }); setL(Object.assign({}, L, { status: "ready" })); toast("Checked. It's in your book."); }
-    if (!L) return html`<div class="full sheetpage lb"><div class="fhead"><span class="bktitle">Loading…</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div></div>`;
+    async function checked() { await lbSave(id, { status: "ready" }); setL(Object.assign({}, L, { status: "ready" })); setChk(false); toast("Checked. It's in your book."); }
+    async function again() {
+      if (!(L.notes || []).length) return toast("This lesson has no saved notes to write from.");
+      setBusy(true);
+      try { await lbKeys(); const ch = await lbMerge(L, L.notes); await lbSave(id, { chapter: ch, title: L.title || ch.title || "" }); const r = Object.assign({}, L, { chapter: ch }); setL(r); loadPages(r); toast("Written again."); lbLoad(); }
+      catch (e) { toast(String((e && e.message) || e)); }
+      setBusy(false);
+    }
+    if (!L) return html`<div class="full lb lbbook2"><div class="lbbar2"><b>Opening…</b><span class="dsp"></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div></div>`;
     const ch = L.chapter || {}, B = (s.lbBooks || []).find(b => b.id === L.book) || {}, fr = t => (L.frames || []).find(f => "F" + f.t === t && f.p);
-    const onPlay = t => setPlay(t);
-    const tabs = [["ch", "Chapter"], ["wb", "Workbook"], ["words", "Words"], ["said", "What he said"]];
-    return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson"><div class="fhead"><span class="bktitle lbtt"><small dir="auto">${B.title} · Lesson ${L.no}</small><b dir="auto">${L.title || ch.title || "Lesson " + L.no}${ch.title_ar ? html` <span class="arabic">${ch.title_ar}</span>` : null}</b></span>
-        <button class=${"iconbtn" + (edit ? " on" : "")} onClick=${() => setEdit(!edit)} aria-label=${edit ? "Done correcting" : "Correct something"} title=${edit ? "Done correcting" : "Correct something"}><${edit ? Ic.tick : Ic.edit} size=${20}/></button><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
-      <nav class="lbtabs">${tabs.map(([k, t]) => html`<button key=${k} class=${tab === k ? "on" : ""} onClick=${() => setTab(k)}>${t}</button>`)}</nav>
-      <div class="sbody"><div class="ed lbwrap">
-        ${L.status === "check" ? html`<div class="lbcard lbcheck"><b>Check it once</b><p class="help">Read it through. Tap ✎ at the top to correct anything that's wrong, then mark it checked.${(ch.unsure || []).length ? " These parts weren't clear to the machine:" : ""}</p>
-          ${(ch.unsure || []).map((u, i) => html`<div class="lbunsure" key=${i}><${LbTime} t=${u.t} onPlay=${onPlay}/><span dir="auto">${u.what}</span></div>`)}
-          <button class="btn slim" onClick=${checked}><${Ic.tick} size=${16}/>It's checked</button></div>` : null}
-        ${tab === "ch" ? html`<${LbChapter} ch=${ch} fr=${fr} pages=${pages} edit=${edit} onSave=${saveCh} onPlay=${onPlay} onPage=${setBig}/>`
-          : tab === "wb" ? html`<${LbWorkbook} ch=${ch} W=${W} edit=${edit} onSaveW=${saveW} onSave=${saveCh} onPlay=${onPlay} pages=${pages} onPage=${setBig}/>`
-          : tab === "words" ? html`<${LbWords} ch=${ch} edit=${edit} onSave=${saveCh} onPlay=${onPlay}/>`
-          : html`<${LbSaid} L=${L} onPlay=${onPlay}/>`}
-      </div></div>
+    const onPlay = t => setPlay(t), uns = ch.unsure || [];
+    const tabs = [["ch", "The lesson"], ["wb", "Workbook"], ["words", "Words"], ["said", "What he said"]];
+    return html`<div class="full lb lbbook2" role="dialog" aria-label="Lesson">
+      <div class="lbbar2">
+        <button class="iconbtn" onClick=${onClose} aria-label="Back to your books"><${Ic.back} size=${22}/></button>
+        <span class="lbbt"><small dir="auto">${B.title}${B.teacher ? " · " + B.teacher : ""}</small><b>Lesson ${L.no}</b></span>
+        <nav class="lbseg">${tabs.map(([k, t]) => html`<button key=${k} class=${tab === k ? "on" : ""} onClick=${() => setTab(k)}>${t}</button>`)}</nav>
+        <span class="lbbacts">
+          <button class=${"iconbtn" + (edit ? " on" : "")} onClick=${() => setEdit(!edit)} aria-label=${edit ? "Done correcting" : "Correct something"} title=${edit ? "Done correcting" : "Correct something"}><${edit ? Ic.tick : Ic.edit} size=${20}/></button>
+          <button class="btn slim sec" onClick=${() => lbPrintBook(s, L.book, [L.id])}><${Ic.download} size=${16}/>Save as PDF</button>
+        </span>
+      </div>
+      <div class="lbscroll">
+        <div class="lbunder">
+          ${uns.length || L.status === "check" ? html`<button class="lbchkline" onClick=${() => setChk(!chk)}>${uns.length ? uns.length + " thing" + (uns.length === 1 ? "" : "s") + " to check in this lesson" : "Check this lesson once"} ${chk ? "▾" : "›"}</button>` : null}
+          <button class="lbchkline" disabled=${busy} onClick=${again} title="Write the chapter again from the saved notes">${busy ? "Writing…" : "Write it again"}</button>
+        </div>
+        ${chk ? html`<div class="lbpaper lbchkbox"><p class="help">These weren't clear to the machine. Tap ▸ to hear that moment, and ✎ at the top to correct anything.</p>
+          ${uns.map((u, i) => html`<div class="lbunsure" key=${i}><${LbTime} t=${u.t} onPlay=${onPlay}/><span dir="auto">${u.what}</span></div>`)}
+          ${L.status === "check" ? html`<button class="btn slim" onClick=${checked}><${Ic.tick} size=${16}/>It's checked</button>` : null}</div>` : null}
+        <article class="lbpaper">
+          ${tab === "ch" ? html`<${LbChapter} L=${L} ch=${ch} fr=${fr} pages=${pages} edit=${edit} onSave=${saveCh} onPlay=${onPlay} onPage=${setBig} onWork=${() => setTab("wb")}/>`
+            : tab === "wb" ? html`<${LbWorkbook} L=${L} ch=${ch} W=${W} edit=${edit} onSaveW=${saveW} onSave=${saveCh} onPlay=${onPlay} fr=${fr} pages=${pages} onPage=${setBig}/>`
+            : tab === "words" ? html`<${LbWords} ch=${ch} edit=${edit} onSave=${saveCh} onPlay=${onPlay}/>`
+            : html`<${LbSaid} L=${L} onPlay=${onPlay}/>`}
+        </article>
+      </div>
       ${play != null ? html`<${LbPlayer} L=${L} t=${play} onClose=${() => setPlay(null)}/>` : null}
       ${big ? html`<${LbPageView} p=${big} onClose=${() => setBig(null)}/>` : null}
     </div>`;
   }
   // a text you can correct in place when ✎ is on
   function LbTx({ v, edit, ar, onSet, area }) {
-    if (!edit) return v ? html`<span class=${ar ? "arabic lbar" : ""} dir=${ar ? "rtl" : "auto"}>${v}</span>` : null;
+    if (!edit) return v ? html`<span class=${ar ? "lbarab" : ""} dir=${ar ? "rtl" : "auto"}>${v}</span>` : null;
     return area ? html`<textarea class="arin lbedit" dir=${ar ? "rtl" : "auto"} value=${v || ""} onChange=${e => onSet(e.target.value)}></textarea>`
-      : html`<input class=${"arin lbedit" + (ar ? " arabic" : "")} dir=${ar ? "rtl" : "auto"} value=${v || ""} onChange=${e => onSet(e.target.value)}/>`;
+      : html`<input class=${"arin lbedit" + (ar ? " lbarab" : "")} dir=${ar ? "rtl" : "auto"} value=${v || ""} onChange=${e => onSet(e.target.value)}/>`;
   }
-  const lbPut = (ch, path, v) => { const c = JSON.parse(JSON.stringify(ch)); let o = c; for (let i = 0; i < path.length - 1; i++) o = o[path[i]]; o[path[path.length - 1]] = v; return c; };
-  function LbChapter({ ch, fr, pages, edit, onSave, onPlay, onPage }) {
+  // English with Arabic words inside: the Arabic is shown in the Arabic font
+  const LbMix = ({ v }) => { const parts = String(v || "").split(/([؀-ۿ](?:[؀-ۿً-ْٰ\s،؟]*[؀-ۿً-ْٰ؟])?)/); return parts.map((x, i) => i % 2 ? html`<span key=${i} class="lbarab" dir="rtl">${x}</span>` : x); };
+  const lbPut = (ch, path, v) => { const c = JSON.parse(JSON.stringify(ch)); let o = c; for (let i = 0; i < path.length - 1; i++) { if (o[path[i]] == null) o[path[i]] = {}; o = o[path[i]]; } o[path[path.length - 1]] = v; return c; };
+  function LbChapter({ L, ch, fr, pages, edit, onSave, onPlay, onPage, onWork, print }) {
     const set = (path, v) => onSave(lbPut(ch, path, v));
+    const [open, setOpen] = useState({});
     if (!(ch.sections || []).length) return html`<div class="dempty"><p>No chapter yet.</p></div>`;
+    const V = (ch.vocab || []).filter(w => lbIsAr(w.ar));
     return html`<div class="lbch">
-      ${ch.summary ? html`<p class="lbsum" dir="auto">${ch.summary}</p>` : null}
-      ${(ch.sections || []).map((S, si) => html`<section class="lbsec" key=${si}>
-        <div class="lbsech"><h2 dir="auto">${si + 1}. <${LbTx} v=${S.title} edit=${edit} onSet=${v => set(["sections", si, "title"], v)}/></h2><${LbTime} t=${S.t} onPlay=${onPlay}/></div>
-        ${S.explain || edit ? html`<p class="lbexp"><${LbTx} v=${S.explain} edit=${edit} area=${true} onSet=${v => set(["sections", si, "explain"], v)}/></p>` : null}
-        ${(S.points || []).length ? html`<ul class="lbpts">${S.points.map((p, i) => html`<li key=${i}><${LbTx} v=${p} edit=${edit} onSet=${v => set(["sections", si, "points", i], v)}/></li>`)}</ul>` : null}
-        ${(S.board || []).map(fid => { const f = fr(fid), b = (ch.boards || {})[fid] || {}; return f || b.ar ? html`<figure class="lbboard" key=${fid}>
-          <div class="lbfh"><small>From the board</small><${LbTime} t=${f ? f.t : null} onPlay=${onPlay}/></div>
-          ${f ? html`<img loading="lazy" src=${publicUrl(f.p)} alt="The board" onClick=${() => onPage({ path: f.p, label: "The board at " + lbMMSS(f.t) })}/>` : null}
-          ${b.ar || edit ? html`<div class="lbbig"><${LbTx} v=${b.ar} ar=${true} edit=${edit} area=${true} onSet=${v => onSave(lbPut(Object.assign({}, ch, { boards: Object.assign({}, ch.boards, { [fid]: Object.assign({}, b) }) }), ["boards", fid, "ar"], v))}/></div>` : null}
-          ${b.en ? html`<small class="help" dir="auto">${b.en}</small>` : null}</figure>` : null; })}
-        ${(S.examples || []).map((x, i) => html`<div class="lbex" key=${i}><div class="lbfh"><small>Example</small><${LbTime} t=${x.t} onPlay=${onPlay}/></div>
-          <div class="lbbig"><${LbTx} v=${x.ar} ar=${true} edit=${edit} onSet=${v => set(["sections", si, "examples", i, "ar"], v)}/></div>
-          ${x.en || edit ? html`<small class="help"><${LbTx} v=${x.en} edit=${edit} onSet=${v => set(["sections", si, "examples", i, "en"], v)}/></small>` : null}</div>`)}
-        ${(S.pages || []).map((pg, i) => { const p = pages[pg.id]; return p ? html`<button class="lbpref" key=${i} onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><span><b dir="auto">${p.label}</b><small dir="auto">${pg.why || p.about || ""}</small>${pg.t != null ? html`<small>He opens it at ${lbMMSS(pg.t)}</small>` : null}</span></button>` : null; })}
-      </section>`)}
-      ${(ch.tables || []).length ? html`<section class="lbsec"><div class="lbsech"><h2>Tables</h2></div>${ch.tables.map((T, ti) => html`<${LbTable} key=${ti} T=${T} onPlay=${onPlay}/>`)}</section>` : null}
+      <header class="lbhead"><small>LESSON ${L.no}</small>
+        ${ch.title_ar ? html`<h1 class="lbarab" dir="rtl">${ch.title_ar}</h1>` : null}
+        <div class=${ch.title_ar ? "lbsubt" : "lbsubt big"} dir="auto">${L.title || ch.title || ""}</div>
+        ${ch.summary ? html`<p dir="auto"><${LbMix} v=${ch.summary}/></p>` : null}</header>
+      ${(ch.sections || []).map((S, si) => { const shots = (S.board || []).map(id => ({ id, f: fr(id), b: (ch.boards || {})[id] || {} })).filter(x => x.f || x.b.ar);
+        return html`<section class="lbsec" key=${si}>
+        <div class="lbsech"><h2 dir="auto">${si + 1}. ${edit ? html`<${LbTx} v=${S.title} edit=${edit} onSet=${v => set(["sections", si, "title"], v)}/>` : html`<${LbMix} v=${S.title}/>`}</h2>${print ? null : html`<${LbTime} t=${S.t} onPlay=${onPlay}/>`}</div>
+        ${edit ? html`<${LbTx} v=${S.explain} edit=${edit} area=${true} onSet=${v => set(["sections", si, "explain"], v)}/>` : S.explain ? String(S.explain).split(/\n+/).map((p, i) => html`<p class="lbexp" key=${i} dir="auto"><${LbMix} v=${p}/></p>`) : null}
+        ${(S.points || []).length ? html`<div class="lbrule"><small>${S.points.length === 1 ? "THE RULE" : "THE RULES"}</small>${S.points.map((p, i) => html`<p key=${i} dir="auto">${edit ? html`<${LbTx} v=${p} edit=${edit} onSet=${v => set(["sections", si, "points", i], v)}/>` : html`<${LbMix} v=${p}/>`}</p>`)}</div>` : null}
+        ${(S.examples || []).length ? html`<div class="lbexrows">${S.examples.map((x, i) => html`<div class="lbexrow" key=${i}>
+          <span class="lben" dir="auto">${edit ? html`<${LbTx} v=${x.en} edit=${edit} onSet=${v => set(["sections", si, "examples", i, "en"], v)}/>` : x.en || ""}</span>
+          <span class="lbexar" dir="rtl">${edit ? html`<${LbTx} v=${x.ar} ar=${true} edit=${edit} onSet=${v => set(["sections", si, "examples", i, "ar"], v)}/>` : x.ar}</span></div>`)}</div>` : null}
+        ${(S.pages || []).map((pg, i) => { const p = pages[pg.id]; return p ? html`<button class="lbpref" key=${i} onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><span><b dir="auto">${p.label}</b><small dir="auto">${pg.why || p.about || ""}</small>${pg.t != null && !print ? html`<small>He opens it at ${lbMMSS(pg.t)}</small>` : null}</span></button>` : null; })}
+        ${shots.length ? (print || open[si] ? html`<div class="lbshots">${shots.map(x => html`<figure key=${x.id}>${x.f ? html`<img loading="lazy" src=${publicUrl(x.f.p)} alt="The board" onClick=${() => onPage({ path: x.f.p, label: "The board at " + lbMMSS(x.f.t) })}/>` : null}
+              ${x.b.ar || edit ? html`<figcaption class="lbarab" dir="rtl">${edit ? html`<${LbTx} v=${x.b.ar} ar=${true} edit=${edit} area=${true} onSet=${v => set(["boards", x.id, "ar"], v)}/>` : x.b.ar}</figcaption>` : null}</figure>`)}</div>`
+            : html`<button class="lbmore" onClick=${() => setOpen(Object.assign({}, open, { [si]: true }))}>See the board for this part (${shots.length} picture${shots.length === 1 ? "" : "s"}) ›</button>`) : null}
+      </section>`; })}
+      ${(ch.tables || []).filter(T => (T.rows || []).length).length ? html`<section class="lbsec"><div class="lbsech"><h2>Tables</h2></div>${ch.tables.filter(T => (T.rows || []).length).map((T, ti) => html`<${LbTable} key=${ti} T=${T} onPlay=${print ? null : onPlay}/>`)}</section>` : null}
+      ${V.length ? html`<section class="lbsec"><div class="lbsech"><h2>Words of this lesson</h2></div><div class="lbwgrid">${V.map((w, i) => html`<div class="lbwcard" key=${i}><b class="lbarab" dir="rtl">${w.ar}</b>${w.plural ? html`<small class="lbarab" dir="rtl">ج ${w.plural}</small>` : null}<span dir="auto">${w.en || ""}</span></div>`)}</div></section>` : null}
+      ${print ? null : html`<footer class="lbfoot2"><span dir="auto">${L.title || ch.title || ""}</span><button class="linkbtn" onClick=${onWork}>Now the workbook ›</button></footer>`}
     </div>`;
   }
   function LbTable({ T, blanks, onPlay }) {
-    return html`<div class="lbtbl"><div class="lbfh"><b dir="auto">${T.title}</b><${LbTime} t=${T.t} onPlay=${onPlay}/></div><div class="lbtscroll"><table dir="rtl">
+    return html`<div class="lbtbl"><div class="lbfh"><b dir="auto">${T.title}</b>${onPlay ? html`<${LbTime} t=${T.t} onPlay=${onPlay}/>` : null}</div><div class="lbtscroll"><table dir="rtl">
       ${(T.cols || []).length ? html`<thead><tr>${T.cols.map((c, i) => html`<th key=${i} dir="auto">${c}</th>`)}</tr></thead>` : null}
-      <tbody>${(T.rows || []).map((r, ri) => html`<tr key=${ri}>${r.map((c, ci) => html`<td key=${ci} class="arabic">${blanks ? blanks(ri, ci, c) : c}</td>`)}</tr>`)}</tbody></table></div></div>`;
+      <tbody>${(T.rows || []).map((r, ri) => html`<tr key=${ri}>${r.map((c, ci) => html`<td key=${ci} class="lbarab">${blanks ? blanks(ri, ci, c) : c}</td>`)}</tr>`)}</tbody></table></div></div>`;
   }
   // practise: your answer against the teacher's. Wrong once: try again. Twice: a hint from his explanation. Three times: his answer.
-  function LbAnswer({ k, it, W, onSaveW, show, hint, small }) {
-    const A = (W.answers || {})[k] || {}, [v, setV] = useState(A.v || ""), key = String(it.a || "").trim(), long = lbLong(it);
+  function LbAnswer({ k, it, W, onSaveW, show, hint, small, opts }) {
+    const A = (W.answers || {})[k] || {}, [v, setV] = useState(A.v || ""), key = String(it.a || "").trim(), long = !opts && lbLong(it);
     const put = o => { const ans = Object.assign({}, W.answers || {}, { [k]: Object.assign({}, A, o) }), R = Object.assign({}, W.review || {});
       if (o.ok === true && !A.ok) R[k] = { b: A.tries ? 1 : 2, d: lbDay() + (A.tries ? 1 : 3) };
       if (o.ok === false) R[k] = { b: 0, d: lbDay() + 1 };
       onSaveW(Object.assign({}, W, { answers: ans, review: R })); };
-    function check() {
-      if (!v.trim()) return;
-      if (!key || long) return put({ v, seen: true });
-      const ok = lbNorm(v) === lbNorm(key);
-      if (ok) return put({ v, ok: true });
-      put({ v, ok: false, tries: (A.tries || 0) + 1, noH: lbHasHarakat(key) && !lbHasHarakat(v) });
+    function check(val) {
+      const x = val != null ? val : v; if (!String(x).trim()) return;
+      if (!key || long) return put({ v: x, seen: true });
+      const ok = lbNorm(x) === lbNorm(key);
+      if (ok) return put({ v: x, ok: true });
+      put({ v: x, ok: false, tries: (A.tries || 0) + 1, noH: lbHasHarakat(key) && !lbHasHarakat(x) });
     }
-    if (show) return html`<span class="lbkey arabic" dir="rtl">${key || "—"}</span>`;
+    if (show) return html`<span class="lbkey lbarab" dir="rtl">${key || "—"}</span>`;
     const st = A.ok ? "ok" : A.tries ? "bad" : "";
     return html`<span class=${"lbans" + (small ? " sm" : "")}>
-      <input class=${"arin arabic lbin " + st} dir="rtl" value=${v} disabled=${A.ok} aria-label="Your answer" onInput=${e => setV(e.target.value)} onKeyDown=${e => { if (e.key === "Enter") check(); }}/>
-      ${A.ok ? html`<i class="lbok"><${Ic.tick} size=${16}/></i>` : html`<button class="btn slim sec" onClick=${check}>${!key || long ? "Done" : "Check"}</button>`}
-      ${!small && A.tries && !A.ok ? html`<span class="lbfb">${A.tries === 1 ? (A.noH ? "Not quite. Add the harakat too." : "Not quite. Try again.") : A.tries === 2 ? html`Hint: ${hint || "listen to how he explains it."}` : html`His answer: <b class="arabic" dir="rtl">${key}</b>`}</span>` : null}
-      ${!small && A.seen && (!key || long) ? html`<span class="lbfb">${key ? html`His answer: <b class="arabic" dir="rtl">${key}</b> <button class="linkbtn" onClick=${() => put({ ok: true })}>Mine matches</button> <button class="linkbtn" onClick=${() => put({ ok: false, tries: 3 })}>Mine was wrong</button>` : "No answer from the teacher for this one. Check it with him."}</span>` : null}
+      ${opts ? html`<select class=${"arin lbarab lbin " + st} dir="rtl" value=${v} disabled=${A.ok} aria-label="Choose the word" onChange=${e => { setV(e.target.value); check(e.target.value); }}><option value="">اِخْتَرْ…</option>${opts.map(o => html`<option key=${o} value=${o}>${o}</option>`)}</select>`
+        : html`<input class=${"arin lbarab lbin " + st} dir="rtl" value=${v} disabled=${A.ok} placeholder="اُكْتُبْ هُنَا" aria-label="Your answer" onInput=${e => setV(e.target.value)} onKeyDown=${e => { if (e.key === "Enter") check(); }}/>`}
+      ${A.ok ? html`<i class="lbok"><${Ic.tick} size=${16}/></i>` : opts ? null : html`<button class="btn slim sec" onClick=${() => check()}>${!key || long ? "Done" : "Check"}</button>`}
+      ${!small && A.tries && !A.ok ? html`<span class="lbfb">${A.tries === 1 ? (A.noH ? "Not quite. Add the harakat too." : "Not quite. Try again.") : A.tries === 2 ? html`Hint: ${hint || "listen to how he explains it."}` : html`His answer: <b class="lbarab" dir="rtl">${key}</b>`}</span>` : null}
+      ${!small && A.seen && (!key || long) ? html`<span class="lbfb">${key ? html`His answer: <b class="lbarab" dir="rtl">${key}</b> <button class="linkbtn" onClick=${() => put({ ok: true })}>Mine matches</button> <button class="linkbtn" onClick=${() => put({ ok: false, tries: 3 })}>Mine was wrong</button>` : "No answer from the teacher for this one. Check it with him."}</span>` : null}
     </span>`;
   }
-  function LbWorkbook({ ch, W, edit, onSaveW, onSave, onPlay, pages, onPage }) {
+  function LbWorkbook({ L, ch, W, edit, onSaveW, onSave, onPlay, fr, pages, onPage, print }) {
     const [show, setShow] = useState(false);
-    if (!W) return html`<p class="help">Loading…</p>`;
+    if (!W && !print) return html`<p class="help">Loading…</p>`;
+    const W2 = W || { answers: {}, review: {} };
     const set = (path, v) => onSave(lbPut(ch, path, v));
     const secAt = t => { let best = null; (ch.sections || []).forEach(S => { if (S.t != null && S.t <= t && (!best || S.t > best.t)) best = S; }); return best; };
     const EX = ch.exercises || [], TB = (ch.tables || []).filter(T => (T.rows || []).length);
     const given = T => (Array.isArray(T.given) && T.given.length ? T.given.map(Number) : [0]);
-    const total = EX.reduce((n, e) => n + (e.items || []).length, 0) + TB.reduce((n, T) => n + T.rows.reduce((m, r) => m + r.filter((c, ci) => !given(T).includes(ci) && String(c || "").trim()).length, 0), 0), right = Object.values(W.answers || {}).filter(x => x && x.ok).length;
+    const total = EX.reduce((n, e) => n + (e.items || []).length, 0) + TB.reduce((n, T) => n + T.rows.reduce((m, r) => m + r.filter((c, ci) => !given(T).includes(ci) && String(c || "").trim()).length, 0), 0), right = Object.values(W2.answers || {}).filter(x => x && x.ok).length;
     if (!EX.length && !TB.length) return html`<div class="dempty"><p>No exercises or tables were found in this lesson.</p></div>`;
     return html`<div class="lbwb">
-      <div class="lbwbh"><div class="lbbar"><i style=${"width:" + Math.round(100 * right / Math.max(1, total)) + "%"}></i></div><small>${right} of ${total} right</small>
-        <div class="seg"><button class=${!show ? "on" : ""} onClick=${() => setShow(false)}>Practise</button><button class=${show ? "on" : ""} onClick=${() => setShow(true)}>Answers</button></div></div>
-      ${EX.map((E, ei) => { const S = secAt(E.t || 0), hint = S ? html`<button class="linkbtn" onClick=${() => onPlay(S.t)}>${S.title} (${lbMMSS(S.t)})</button>` : null, P = E.page && pages[E.page];
-        return html`<section class="lbcard lbexs" key=${ei}>
-          <div class="lbfh"><b dir="auto">${ei + 1}. ${E.title || "Exercise"}</b><span>${E.where ? html`<small class="help" dir="auto">${E.where}</small>` : null}<${LbTime} t=${E.t} onPlay=${onPlay}/></span></div>
-          ${E.instr ? html`<p class="lbinstr" dir="auto">${E.instr}</p>` : null}
-          ${P ? html`<button class="linkbtn" onClick=${() => onPage(P)}>See ${P.label}</button>` : null}
-          <ol class="lbitems">${(E.items || []).map((it, ii) => html`<li key=${ii}>
-            <div class="lbq"><${LbTx} v=${it.q} ar=${/[؀-ۿ]/.test(it.q || "")} edit=${edit} onSet=${v => set(["exercises", ei, "items", ii, "q"], v)}/></div>
-            ${edit ? html`<label class="fl"><span>The teacher's answer (leave empty if he didn't give one)</span><input class="arin arabic" dir="rtl" value=${it.a || ""} onChange=${e => set(["exercises", ei, "items", ii, "a"], e.target.value)}/></label>`
-              : html`<${LbAnswer} k=${"e" + ei + "." + ii} it=${it} W=${W} onSaveW=${onSaveW} show=${show} hint=${hint}/>`}
-            ${!it.a && !edit && !show ? html`<small class="help">No answer from the teacher: you check this one.</small>` : null}</li>`)}</ol>
+      <header class="lbwbhead"><div><small>WORKBOOK · LESSON ${L.no}</small><h1>Exercises</h1></div>
+        ${print ? null : html`<div class="lbwbr"><small>${right} of ${total} right</small><div class="lbbar"><i style=${"width:" + Math.round(100 * right / Math.max(1, total)) + "%"}></i></div>
+          <div class="seg"><button class=${!show ? "on" : ""} onClick=${() => setShow(false)}>Practise</button><button class=${show ? "on" : ""} onClick=${() => setShow(true)}>Answers</button></div></div>`}</header>
+      ${EX.map((E, ei) => { const S = secAt(E.t || 0), hint = S ? html`<button class="linkbtn" onClick=${() => onPlay(S.t)}>${S.title} (${lbMMSS(S.t)})</button>` : null;
+        const pics = [...new Set([].concat(E.pics || [], E.page ? [E.page] : []))].map(id => lbPicOf(id, fr, pages)).filter(Boolean);
+        const isMatch = E.kind === "match" && (E.items || []).filter(it => it.a).length >= 2, opts = isMatch ? [...new Set((E.items || []).map(it => String(it.a || "").trim()).filter(Boolean))].sort() : null;
+        return html`<section class="lbexs" key=${ei}>
+          <div class="lbsech"><h2 dir="auto">${ei + 1}. <${LbMix} v=${E.title || "Exercise"}/></h2><span class="lbwhere">${E.where ? html`<small dir="auto">${E.where}</small>` : null}${print ? null : html`<${LbTime} t=${E.t} onPlay=${onPlay}/>`}</span></div>
+          ${E.instr ? html`<p class="lbinstr" dir="auto"><${LbMix} v=${E.instr}/></p>` : null}
+          ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
+          <ol class="lbitems">${(E.items || []).map((it, ii) => { const ip = it.pic && lbPicOf(it.pic, fr, pages);
+            return html`<li key=${ii} class="lbitem">
+            <div class="lbq">${ip ? html`<img class="lbqpic" loading="lazy" src=${publicUrl(ip.path)} alt="" onClick=${() => onPage(ip)}/>` : null}${edit ? html`<${LbTx} v=${it.q} ar=${lbIsAr(it.q)} edit=${edit} onSet=${v => set(["exercises", ei, "items", ii, "q"], v)}/>` : html`<span dir="auto"><${LbMix} v=${it.q}/></span>`}</div>
+            ${print ? html`<div class="lbblank"></div>`
+              : edit ? html`<label class="fl"><span>The teacher's answer (leave empty if he didn't give one)</span><input class="arin lbarab" dir="rtl" value=${it.a || ""} onChange=${e => set(["exercises", ei, "items", ii, "a"], e.target.value)}/></label>`
+              : html`<${LbAnswer} k=${"e" + ei + "." + ii} it=${it} W=${W2} onSaveW=${onSaveW} show=${show} hint=${hint} opts=${opts}/>`}
+            ${!it.a && !edit && !show && !print ? html`<small class="help">No answer from the teacher: you check this one.</small>` : null}</li>`; })}</ol>
         </section>`; })}
-      ${TB.map((T, ti) => html`<section class="lbcard" key=${"t" + ti}><${LbTable} T=${T} onPlay=${onPlay} blanks=${(ri, ci, c) => (Array.isArray(T.given) && T.given.length ? T.given.map(Number).includes(ci) : ci === 0) || !String(c || "").trim() ? c
-          : edit ? html`<input class="arin arabic lbcell" dir="rtl" value=${c} onChange=${e => { const t2 = JSON.parse(JSON.stringify(ch)); t2.tables[ch.tables.indexOf(T)].rows[ri][ci] = e.target.value; onSave(t2); }}/>`
-          : html`<${LbAnswer} small=${true} k=${"t" + ti + "." + ri + "." + ci} it=${{ a: c }} W=${W} onSaveW=${onSaveW} show=${show}/>`}/></section>`)}
+      ${TB.map((T, ti) => html`<section class="lbexs" key=${"t" + ti}><${LbTable} T=${T} onPlay=${print ? null : onPlay} blanks=${(ri, ci, c) => given(T).includes(ci) || !String(c || "").trim() ? c
+          : print ? html`<span class="lbblank"></span>`
+          : edit ? html`<input class="arin lbarab lbcell" dir="rtl" value=${c} onChange=${e => { const t2 = JSON.parse(JSON.stringify(ch)); t2.tables[ch.tables.indexOf(T)].rows[ri][ci] = e.target.value; onSave(t2); }}/>`
+          : html`<${LbAnswer} small=${true} k=${"t" + ti + "." + ri + "." + ci} it=${{ a: c }} W=${W2} onSaveW=${onSaveW} show=${show}/>`}/></section>`)}
     </div>`;
   }
   function LbWords({ ch, edit, onSave, onPlay }) {
     const V = ch.vocab || [], set = (path, v) => onSave(lbPut(ch, path, v));
     if (!V.length) return html`<div class="dempty"><p>No words to learn were found in this lesson.</p></div>`;
-    return html`<div class="lbwords"><p class="help">These come back in Today's review until you know them.</p>${V.map((w, i) => html`<div class="lbword" key=${i}>
-      <span class="lbbig"><${LbTx} v=${w.ar} ar=${true} edit=${edit} onSet=${v => set(["vocab", i, "ar"], v)}/></span>
-      <span class="lbwm"><${LbTx} v=${w.en} edit=${edit} onSet=${v => set(["vocab", i, "en"], v)}/>${w.plural ? html`<small class="arabic" dir="rtl">ج ${w.plural}</small>` : null}</span><${LbTime} t=${w.t} onPlay=${onPlay}/></div>`)}</div>`;
+    return html`<div class="lbwords"><header class="lbwbhead"><div><small>WORDS</small><h1>Words of this lesson</h1></div></header>
+      <p class="help">They come back in Today's review until you know them.${V.some(w => !lbIsAr(w.ar)) ? " A word without its Arabic: tap ✎ at the top and write it in." : ""}</p>
+      <div class="lbwgrid">${V.map((w, i) => html`<div class="lbwcard" key=${i}>
+        ${edit ? html`<${LbTx} v=${w.ar} ar=${true} edit=${edit} onSet=${v => set(["vocab", i, "ar"], v)}/>` : lbIsAr(w.ar) ? html`<b class="lbarab" dir="rtl">${w.ar}</b>` : html`<b class="lbnoar">Arabic missing</b>`}
+        ${w.plural ? html`<small class="lbarab" dir="rtl">ج ${w.plural}</small>` : null}
+        ${edit ? html`<${LbTx} v=${w.en} edit=${edit} onSet=${v => set(["vocab", i, "en"], v)}/>` : html`<span dir="auto">${w.en || ""}</span>`}
+        <${LbTime} t=${w.t} onPlay=${onPlay}/></div>`)}</div></div>`;
   }
+  // the whole book (or one lesson) as a printed book: cover, contents, each lesson then its workbook
+  async function lbPrintBook(s, bookId, only) {
+    const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this site to save the book."); return; }
+    w.document.write("<p style='font:16px sans-serif;padding:24px'>Putting your book together…</p>");
+    try {
+      const B = (s.lbBooks || []).find(b => b.id === bookId) || {};
+      let LL = await q(sb.from("lb_lessons").select("id,no,title,chapter,frames,status").eq("book", bookId).order("no")) || [];
+      LL = LL.filter(l => l.chapter && (!only || only.includes(l.id)));
+      if (!LL.length) { w.close(); return toast("No written lessons in this book yet."); }
+      const ids = [...new Set((JSON.stringify(LL.map(l => l.chapter)).match(/"(p[a-z0-9]{8,})"/g) || []).map(x => x.replace(/"/g, "")))];
+      const P = ids.length ? await q(sb.from("lb_pages").select("id,printed,name,path,about,resource").in("id", ids)) || [] : [];
+      const pages = {}; P.forEach(p => { const rr = (s.lbRes || []).find(x => x.id === p.resource); pages[p.id] = Object.assign({ label: (rr ? rr.name + " · " : "") + (p.printed ? "page " + p.printed : p.name) }, p); });
+      const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const head = [...document.querySelectorAll('link[rel="stylesheet"],style')].map(x => x.outerHTML).join("");
+      const title = (B.title || "Lesson book") + (only && LL.length === 1 ? " · Lesson " + LL[0].no : "");
+      w.document.open(); w.document.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + esc(title) + "</title>" + head + "<style>" + LB_PRINT_CSS + "</style></head><body><div id='lbp'></div></body></html>"); w.document.close();
+      const noop = () => {};
+      render(html`<div class="lbprint">
+        <div class="lbpbar"><b>${title}</b><button class="btn" onClick=${() => w.print()}>Save as PDF</button><small>Choose “Save as PDF” as the printer.</small></div>
+        ${LL.length > 1 ? html`<section class="lbcover"><small>AL-HALAQA · MY LESSON BOOK</small><h1 dir="auto">${B.title}</h1>${B.teacher ? html`<p dir="auto">${B.teacher}</p>` : null}<i>${LL.length} lessons · ${new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</i></section>
+          <section class="lbpaper lbtoc"><h2>Contents</h2>${LL.map(l => html`<div class="lbtocrow" key=${l.id}><span>Lesson ${l.no}</span><b dir="auto">${l.title || (l.chapter && l.chapter.title) || ""}</b></div>`)}</section>` : null}
+        ${LL.map(l => { const fr = t => (l.frames || []).find(f => "F" + f.t === t && f.p);
+          return html`<article class="lbpaper" key=${l.id}><${LbChapter} L=${l} ch=${l.chapter} fr=${fr} pages=${pages} edit=${false} onSave=${noop} onPlay=${noop} onPage=${noop} print=${true}/></article>
+            ${(l.chapter.exercises || []).length || (l.chapter.tables || []).some(T => (T.rows || []).length) ? html`<article class="lbpaper"><${LbWorkbook} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}`; })}
+      </div>`, w.document.getElementById("lbp"));
+      setTimeout(() => { const go = () => { try { w.focus(); w.print(); } catch (e) {} }; try { w.document.fonts.ready.then(go, go); } catch (e) { go(); } }, 2500);
+    } catch (e) { try { w.close(); } catch (er) {} toast(errText(e)); }
+  }
+  const LB_PRINT_CSS = "@page{size:A4;margin:14mm}html,body{background:#fff!important;color:#1F2A33;height:auto!important;overflow:visible!important}body{margin:0 auto;max-width:800px;padding:12px}" +
+    ".lbprint .lbpaper{box-shadow:none!important;border:1px solid #E8E0CC;margin:0 0 14px!important;width:auto!important;padding:28px 36px!important;break-after:page;page-break-after:always}" +
+    ".lbprint button,.lbprint .lbtime,.lbprint .seg{display:none!important}.lbprint img{max-width:100%;break-inside:avoid}.lbprint figure,.lbprint table,.lbprint .lbrule,.lbprint .lbexrow,.lbprint .lbitem{break-inside:avoid}" +
+    ".lbprint .lbshots img{max-height:300px;object-fit:contain}.lbprint .lbblank{display:block;border-bottom:1px solid #999;height:30px;min-width:120px}" +
+    ".lbcover{min-height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:3px double #C9A55A;border-radius:12px;margin-bottom:14px;break-after:page;page-break-after:always;background:#FFFDF7}" +
+    ".lbcover small{letter-spacing:.2em;color:#A8741A;font:700 13px Inter,sans-serif}.lbcover h1{font:700 44px Amiri,Georgia,serif;margin:6px 0 0;color:#10233F}.lbcover p{margin:0;font-size:18px}.lbcover i{color:#64748b}" +
+    ".lbtocrow{display:flex;gap:12px;padding:8px 0;border-bottom:1px dotted #ccc}.lbtocrow span{color:#A8741A;font-weight:700;min-width:80px}" +
+    ".lbpbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0 16px}.lbpbar b{flex:1;font:700 17px Inter,sans-serif}.lbpbar small{flex-basis:100%;color:#64748b}.lbpbar .btn{display:inline-flex!important}" +
+    "@media print{.lbpbar{display:none!important}.lbprint .lbpaper{border:none}}";
   function LbSaid({ L, onPlay }) {
     const [f, setF] = useState("");
     const T = (L.transcript || []).filter(g => !f || String(g[2]).toLowerCase().includes(f.toLowerCase()));
@@ -37671,7 +37821,7 @@ notify pgrst, 'reload schema';
     }
     const it = items && items[i];
     return html`<div class="full sheetpage lb" role="dialog" aria-label="Today's review"><div class="fhead"><span class="bktitle"><${Ic.replay} size=${22}/>Today's review</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
-      <div class="sbody"><div class="ed lbwrap lbrevw">
+      <div class="sbody"><div class="lbwrap lbrevw">
         ${items == null ? html`<p class="help">Loading…</p>` : !it ? html`<div class="dempty"><p>${items.length ? "Done for today: " + got + " of " + items.length + " right." : "Nothing to review today."}</p><button class="btn" onClick=${onClose}>Back to your books</button></div>` : html`
           <div class="lbwbh"><div class="lbbar"><i style=${"width:" + Math.round(100 * i / items.length) + "%"}></i></div><small>${i + 1} of ${items.length}</small></div>
           <div class="lbcard lbrc"><small class="help" dir="auto">Lesson ${it.L.no}${it.L.title ? ": " + it.L.title : ""}</small>
