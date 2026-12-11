@@ -37297,7 +37297,7 @@ notify pgrst, 'reload schema';
       say("Putting the chapter together", 0.2);
       const ch = await lbMerge(L, notes);
       try { await lbLinkHomework(L, ch); } catch (e) {}
-      const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []), near = [].concat(ch.exercises || [], ch.tables || []).map(x => +x.t).filter(x => x >= 0);
+      const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []), near = [].concat(ch.exercises || [], ch.tables || [], ch.homework || []).map(x => +x.t).filter(x => x >= 0);
       L.frames.forEach(f => { if (near.some(x => f.t >= x - 60 && f.t <= x + 420)) used.add("F" + f.t); });
       const keepF = L.frames.filter(f => f.p && used.has("F" + f.t)), drop = L.frames.filter(f => f.p && !used.has("F" + f.t)).map(f => f.p);
       for (let i = 0; i < drop.length; i += 100) { try { await sb.storage.from("class").remove(drop.slice(i, i + 100)); } catch (e) {} }
@@ -37661,11 +37661,29 @@ notify pgrst, 'reload schema';
     function saveW(nw) { setW(nw); clearTimeout(tmr.current); tmr.current = setTimeout(() => q(sb.from("lb_work").upsert({ lesson: id, answers: nw.answers || {}, review: nw.review || {}, updated_at: new Date().toISOString() })).catch(e => toast(errText(e))), 600); }
     async function saveCh(ch) { setL(Object.assign({}, L, { chapter: ch })); try { await lbSave(id, { chapter: ch }); toast("Saved"); } catch (e) { toast(errText(e)); } }
     async function checked() { await lbSave(id, { status: "ready" }); setL(Object.assign({}, L, { status: "ready" })); setChk(false); toast("Checked. It's in your book."); }
+    // write the chapter again from the saved notes; with the video on this computer, the screen pictures removed earlier come back first (no AI for that part)
     async function again() {
       if (!(L.notes || []).length) return toast("This lesson has no saved notes to write from.");
-      setBusy(true);
-      try { await lbKeys(); const ch = await lbMerge(L, L.notes); try { await lbLinkHomework(L, ch); } catch (er) {} await lbSave(id, { chapter: ch, title: L.title || ch.title || "" }); const r = Object.assign({}, L, { chapter: ch }); setL(r); loadPages(r); toast("Written again."); lbLoad(); }
-      catch (e) { toast(String((e && e.message) || e)); }
+      setBusy("Writing…");
+      try {
+        await lbKeys();
+        let L2 = L;
+        const f = !(L.video && L.video.yt) ? await lbFileOf(id, true) : null;
+        if (f) {
+          setBusy("Getting the screen pictures again…");
+          const have = new Set((L.frames || []).filter(x => x.p).map(x => x.t)), F = await lbFrames(f, L.secs, p => setBusy("Getting the screen pictures again… " + Math.round(p * 100) + "%"));
+          const add = []; await lbPool(F.filter(x => !have.has(x.t)), 4, async x => { const pth = "lb/" + L.id + "/f" + x.t + ".jpg"; await lbUpload(pth, x.blob, "image/jpeg"); add.push({ t: x.t, p: pth }); });
+          L2 = Object.assign({}, L, { frames: (L.frames || []).filter(x => x.p).concat(add).sort((a2, b2) => a2.t - b2.t) });
+          setBusy("Writing…");
+        }
+        const ch = await lbMerge(L2, L2.notes); try { await lbLinkHomework(L2, ch); } catch (er) {}
+        const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []), near = [].concat(ch.exercises || [], ch.tables || [], ch.homework || []).map(x => +x.t).filter(x => x >= 0);
+        (L2.frames || []).forEach(x => { if (near.some(t0 => x.t >= t0 - 60 && x.t <= t0 + 420)) used.add("F" + x.t); });
+        const keep = (L2.frames || []).filter(x => x.p && used.has("F" + x.t)), drop = (L2.frames || []).filter(x => x.p && !used.has("F" + x.t)).map(x => x.p);
+        for (let i = 0; i < drop.length; i += 100) { try { await sb.storage.from("class").remove(drop.slice(i, i + 100)); } catch (er) {} }
+        await lbSave(id, { chapter: ch, frames: keep.length ? keep : L2.frames, title: L.title || ch.title || "" });
+        const r = Object.assign({}, L2, { chapter: ch, frames: keep.length ? keep : L2.frames }); setL(r); loadPages(r); toast("Written again."); lbLoad();
+      } catch (e) { toast(String((e && e.message) || e)); }
       setBusy(false);
     }
     if (!L) return html`<div class="full lb lbbook2"><div class="lbbar2"><b>Opening…</b><span class="dsp"></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div></div>`;
@@ -37685,7 +37703,7 @@ notify pgrst, 'reload schema';
       <div class="lbscroll">
         <div class="lbunder">
           ${uns.length || L.status === "check" ? html`<button class="lbchkline" onClick=${() => setChk(!chk)}>${uns.length ? uns.length + " thing" + (uns.length === 1 ? "" : "s") + " to check in this lesson" : "Check this lesson once"} ${chk ? "▾" : "›"}</button>` : null}
-          <button class="lbchkline" disabled=${busy} onClick=${again} title="Write the chapter again from the saved notes">${busy ? "Writing…" : "Write it again"}</button>
+          <button class="lbchkline" disabled=${!!busy} onClick=${again} title="Write the chapter again from the saved notes">${busy || "Write it again"}</button>
         </div>
         ${chk ? html`<div class="lbpaper lbchkbox"><p class="help">These weren't clear to the machine. Tap ▸ to hear that moment, and ✎ at the top to correct anything.</p>
           ${uns.map((u, i) => html`<div class="lbunsure" key=${i}><${LbTime} t=${u.t} onPlay=${onPlay}/><span dir="auto">${u.what}</span><button class="btn slim sec" onClick=${() => saveCh(Object.assign({}, ch, { unsure: uns.filter((x, j) => j !== i) }))}>It's fine</button></div>`)}
