@@ -3312,6 +3312,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 
 .lbrepl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.lbrepl .arin{flex:1 1 150px;min-width:0;height:38px;background:#fff}.lbrepl span{font-size:13px}
 
+.lbpick.over{border-color:var(--gold);background:var(--gold-soft)}.lbpickalt{margin:-4px 0 0;font-size:13px}
+
 </style>
 </head>
 <body>
@@ -37445,9 +37447,10 @@ notify pgrst, 'reload schema';
   async function lbIdbGet(k) { try { const d = await lbIdb(); return await new Promise(res => { const t = d.transaction("h").objectStore("h").get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => res(null); }); } catch (e) { return null; } }
   async function lbIdbSet(k, v) { try { const d = await lbIdb(); await new Promise(res => { const t = d.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
   const LB_FILES = new Map();   // lesson id → the File, while this page is open
-  async function lbPickVideo() {
-    if (window.showOpenFilePicker) {
-      try { const [h] = await window.showOpenFilePicker({ types: [{ description: "Video", accept: { "video/*": [".mp4", ".mkv", ".webm", ".mov", ".m4v"] } }] }); return { file: await h.getFile(), handle: h }; }
+  // Windows' newer file window can hang on "Home" (OneDrive, Gallery, many big videos), so it opens in Videos and remembers the last folder; "simple" uses the plain old one
+  async function lbPickVideo(simple) {
+    if (window.showOpenFilePicker && !simple) {
+      try { const [h] = await window.showOpenFilePicker({ id: "lbvideo", startIn: "videos", types: [{ description: "Video", accept: { "video/*": [".mp4", ".mkv", ".webm", ".mov", ".m4v"] } }] }); return { file: await h.getFile(), handle: h }; }
       catch (e) { if (e && e.name === "AbortError") return null; }
     }
     return new Promise(res => { const i = document.createElement("input"); i.type = "file"; i.accept = "video/*,.mkv"; i.onchange = () => res(i.files[0] ? { file: i.files[0] } : null); i.click(); });
@@ -37562,10 +37565,19 @@ notify pgrst, 'reload schema';
     const books = s.lbBooks || [];
     const [book, setBook] = useState(() => { try { return localStorage.getItem("rc.lbBook") || (books[0] && books[0].id); } catch (e) { return books[0] && books[0].id; } });
     const nextNo = b => Math.max(0, ...(s.lbLessons || []).filter(l => l.book === b).map(l => +l.no || 0)) + 1;
+    const [over, setOver] = useState(false);
     const [no, setNo] = useState(() => nextNo(book)), [title, setTitle] = useState(""), [yt, setYt] = useState(""), [vid, setVid] = useState(null), [secs, setSecs] = useState(0), [busy, setBusy] = useState(false);
     useEffect(() => { setNo(nextNo(book)); }, [book]);
-    async function pick() {
-      const v = await lbPickVideo(); if (!v) return;
+    async function pick(simple) { useVid(await lbPickVideo(simple)); }
+    // a video dragged in from File Explorer: no file window at all, and it's still remembered for playing later
+    async function drop(e) {
+      e.preventDefault(); setOver(false);
+      const it = e.dataTransfer && e.dataTransfer.items && e.dataTransfer.items[0], f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return; let h = null; try { if (it && it.getAsFileSystemHandle) h = await it.getAsFileSystemHandle(); } catch (er) {}
+      useVid({ file: f, handle: h && h.kind === "file" ? h : null });
+    }
+    async function useVid(v) {
+      if (!v) return;
       setVid(v); setSecs(0);
       try { const MB = await loadMux(), inp = new MB.Input({ source: new MB.BlobSource(v.file), formats: MB.ALL_FORMATS }); setSecs(Math.round(await inp.computeDuration())); }
       catch (e) { toast("Couldn't open that video. Try an MP4 copy of it."); setVid(null); }
@@ -37590,7 +37602,8 @@ notify pgrst, 'reload schema';
       <div class="lbgrid"><label class="fl"><span>Book</span><select class="arin" value=${book} onChange=${e => setBook(e.target.value)}>${books.map(b => html`<option key=${b.id} value=${b.id}>${b.title}</option>`)}</select></label>
         <label class="fl"><span>Lesson</span><input class="arin" type="number" min="1" value=${no} onInput=${e => setNo(e.target.value)}/></label></div>
       <label class="fl"><span>Its name (optional: it's found from the lesson)</span><input class="arin" dir="auto" value=${title} onInput=${e => setTitle(e.target.value)}/></label>
-      <button class="lbpick" onClick=${pick}><${Ic.film} size=${22}/><span>${vid ? html`<b>${vid.file.name}</b><small>${secs ? lbMMSS(secs) + " · " + Math.round(vid.file.size / 1048576) + " MB" : "Opening…"}</small>` : html`<b>Choose the lesson's video</b><small>It stays on this computer</small>`}</span></button>
+      <button class=${"lbpick" + (over ? " over" : "")} onClick=${() => pick()} onDragOver=${e => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)} onDrop=${drop}><${Ic.film} size=${22}/><span>${vid ? html`<b>${vid.file.name}</b><small>${secs ? lbMMSS(secs) + " · " + Math.round(vid.file.size / 1048576) + " MB" : "Opening…"}</small>` : html`<b>Choose the lesson's video, or drop it here</b><small>It stays on this computer</small>`}</span></button>
+      <p class="help lbpickalt">Or drag the video here from File Explorer. If the file window gets stuck, <button class="linkbtn" onClick=${() => pick(true)}>use the simple file window</button>.</p>
       <label class="fl"><span>Its YouTube link, if it's there too (optional: then times play from YouTube on any device)</span><input class="arin" value=${yt} placeholder="https://youtu.be/…" onInput=${e => setYt(e.target.value)}/></label>
       ${secs ? html`<p class="help">About ${Math.max(1, Math.round(secs / 60 * 0.12))}–${Math.max(2, Math.round(secs / 60 * 0.25))} minutes to write. Keep this page open; you can read other lessons meanwhile. Add the book's PDF and cards first, so the pages he opens are linked.</p>` : null}
       <div class="lbacts"><span class="dsp"></span><button class="btn sec" onClick=${onClose}>Cancel</button><button class="btn" disabled=${busy || !secs} onClick=${start}>Write it into the book</button></div>
