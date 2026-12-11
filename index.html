@@ -3165,11 +3165,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .notifpage{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
 
 /* Lesson books (your own study) */
-.full.lb{background:var(--paper);background-image:none;color:var(--ink)}
-.lb .fhead{color:var(--ink)}
-.lb .bktitle{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
-.lb .lbtt{flex-direction:column;align-items:flex-start;gap:0}.lb .lbtt small{font-size:12px;font-weight:600;color:var(--ink-3)}.lb .lbtt b{font-size:17px}
-.lb .iconbtn.on{background:var(--green-soft);color:var(--green)}
+.full.lbk{background:var(--paper);background-image:none;color:var(--ink)}
+.lbk .fhead{color:var(--ink)}
+.lbk .bktitle{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.lbk .lbtt{flex-direction:column;align-items:flex-start;gap:0}.lbk .lbtt small{font-size:12px;font-weight:600;color:var(--ink-3)}.lbk .lbtt b{font-size:17px}
+.lbk .iconbtn.on{background:var(--green-soft);color:var(--green)}
 .lbwrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:6px 0 40px}
 .lbtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.lbtop .help{flex:1 1 240px;margin:0}
 .lbcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 16px;display:flex;flex-direction:column;gap:10px;color:var(--ink);text-align:left}
@@ -37489,8 +37489,8 @@ notify pgrst, 'reload schema';
     // the version check at sign-in can miss (a slow connection): ask the database again before saying it needs an update
     useEffect(() => { if (!vChk) return; let n = 0; const go = () => sb.rpc("schema_version").then(v => { const x = Number(v && v.data) || 0; if (x >= LB_VER) { store.set({ schemaVer: x }); setVChk(false); } else if (++n < 3) setTimeout(go, 1500); else setVChk(false); }, () => { if (++n < 3) setTimeout(go, 1500); else setVChk(false); }); go(); }, []);
     useEffect(() => { const h = e => { if (store.s.lbJob) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, []);
-    if ((s.schemaVer || 0) < LB_VER && vChk) return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div><div class="sbody"><div class="lbwrap"><p class="help">Opening…</p></div></div></div>`;
-    if ((s.schemaVer || 0) < LB_VER) return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
+    if ((s.schemaVer || 0) < LB_VER && vChk) return html`<div class="full sheetpage lbk" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div><div class="sbody"><div class="lbwrap"><p class="help">Opening…</p></div></div></div>`;
+    if ((s.schemaVer || 0) < LB_VER) return html`<div class="full sheetpage lbk" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="lbwrap"><div class="dempty"><p>Lesson books need this website's database update first (version ${LB_VER}).</p><p class="help">On your dashboard, open the yellow update banner, copy the code, run it in Supabase's SQL Editor, then reopen this page.</p></div></div></div></div>`;
     if (view && view.k === "lesson") return html`<${LbLesson} s=${s} id=${view.id} onClose=${() => { setView(null); lbLoad(); }}/>`;
     if (view && view.k === "review") return html`<${LbReview} s=${s} onClose=${() => { setView(null); lbLoad(); }} onOpen=${id => setView({ k: "lesson", id })}/>`;
@@ -37506,7 +37506,7 @@ notify pgrst, 'reload schema';
         lbProcess(full, f); lbLoad();
       } catch (e) { toast(String((e && e.message) || errText(e))); }
     };
-    return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
+    return html`<div class="full sheetpage lbk" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="lbwrap">
         ${s.lbErr ? html`<p class="help lberr">${s.lbErr}</p>` : null}
         <div class="lbtop"><p class="help">Your teachers' recorded lessons, written into a book you can study, fill in and revise. Only you can see them.</p>
@@ -37618,7 +37618,7 @@ notify pgrst, 'reload schema';
       for (let i = 0; i < P.length; i += 100) { try { await sb.storage.from("class").remove(P.slice(i, i + 100).map(p => p.path)); } catch (e) {} }
       await q(sb.from("lb_resources").delete().eq("id", r.id)).catch(e => toast(errText(e))); lbLoad();
     }
-    return html`<div class="full sheetpage lb" role="dialog" aria-label="The book's pages"><div class="fhead"><span class="bktitle"><${Ic.library} size=${22}/><span dir="auto">${B.title}: pages and cards</span></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
+    return html`<div class="full sheetpage lbk" role="dialog" aria-label="The book's pages"><div class="fhead"><span class="bktitle"><${Ic.library} size=${22}/><span dir="auto">${B.title}: pages and cards</span></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="lbwrap">
         <p class="help">Add the book itself (PDF), handouts, and zip files of cards. Each page is read once, so when the teacher says “open page 25”, the chapter shows you page 25.</p>
         <label class=${"btn" + (busy ? " dis" : "")}><${Ic.upload} size=${18}/>Add PDFs, zips or pictures<input type="file" multiple hidden disabled=${!!busy} accept=".pdf,.zip,image/*" onChange=${add}/></label>
@@ -37732,11 +37732,11 @@ notify pgrst, 'reload schema';
       } catch (e) { toast(String((e && e.message) || e)); }
       setBusy(false);
     }
-    if (!L) return html`<div class="full lb lbbook2"><div class="lbbar2"><b>Opening…</b><span class="dsp"></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div></div>`;
+    if (!L) return html`<div class="full lbk lbbook2"><div class="lbbar2"><b>Opening…</b><span class="dsp"></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div></div>`;
     const ch = L.chapter || {}, B = (s.lbBooks || []).find(b => b.id === L.book) || {}, fr = t => (L.frames || []).find(f => "F" + f.t === t && f.p);
     const onPlay = t => setPlay(p => ({ t, n: (p ? p.n : 0) + 1 })), uns = ch.unsure || [];
     const tabs = [["ch", "The lesson"], ["wb", "Workbook"]].concat((ch.homework || []).length ? [["hw", "Homework"]] : []).concat([["words", "Words"], ["said", "What he said"]]);
-    return html`<div class="full lb lbbook2" role="dialog" aria-label="Lesson">
+    return html`<div class="full lbk lbbook2" role="dialog" aria-label="Lesson">
       <div class="lbbar2">
         <button class="iconbtn" onClick=${onClose} aria-label="Back to your books"><${Ic.back} size=${22}/></button>
         <span class="lbbt"><small dir="auto">${B.title}${B.teacher ? " · " + B.teacher : ""}</small><b>Lesson ${L.no}</b></span>
@@ -38006,7 +38006,7 @@ notify pgrst, 'reload schema';
       setI(i + 1); setOpen(false); setV(""); setRes(null);
     }
     const it = items && items[i];
-    return html`<div class="full sheetpage lb" role="dialog" aria-label="Today's review"><div class="fhead"><span class="bktitle"><${Ic.replay} size=${22}/>Today's review</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
+    return html`<div class="full sheetpage lbk" role="dialog" aria-label="Today's review"><div class="fhead"><span class="bktitle"><${Ic.replay} size=${22}/>Today's review</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="lbwrap lbrevw">
         ${items == null ? html`<p class="help">Loading…</p>` : !it ? html`<div class="dempty"><p>${items.length ? "Done for today: " + got + " of " + items.length + " right." : "Nothing to review today."}</p><button class="btn" onClick=${onClose}>Back to your books</button></div>` : html`
           <div class="lbwbh"><div class="lbbar"><i style=${"width:" + Math.round(100 * i / items.length) + "%"}></i></div><small>${i + 1} of ${items.length}</small></div>
