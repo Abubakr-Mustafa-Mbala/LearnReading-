@@ -3304,6 +3304,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbunsure{display:flex;gap:10px;align-items:center;font-size:14px;border-bottom:1px solid #EEE7D6;padding:6px 0}.lbunsure span{flex:1}
 
 .lbpaper{font-family:Inter,system-ui,sans-serif}.lbpaper .lbq{font-family:inherit}
+.lbhwacts{display:flex;gap:8px;flex-wrap:wrap}.lbhwst{margin:0;background:#F4EFE2;border-radius:10px;padding:10px 14px;font-size:14px;color:#3C4655}.lbhwst.ok{background:#EAF5EE;color:#1F4D33}
+.lbhwfree{width:100%;min-height:140px;font-size:20px;box-sizing:border-box}.lbmy{font-size:20px;border-bottom:1px solid #999;padding:2px 0}
+
 </style>
 </head>
 <body>
@@ -37220,17 +37223,20 @@ notify pgrst, 'reload schema';
     '"tables":[{"t":0,"frame":"F123","title":"","cols":["column headings"],"rows":[["cells"]],"given":[0]}],' +
     '"exercises":[{"t":0,"title":"","kind":"match | answer | fill | translate | other","where":"where it is, e.g. book page 25 exercise 2, or the board","instr":"the instruction","pics":["F123: board pictures that show this exercise"],"items":[{"q":"the question, sentence, or for matching the picture\'s number and what it shows","choices":["the words offered to choose from, if any"],"a":"only the answer itself, short, exactly as it is written (no explanation); empty unless the teacher gives or confirms it","note":"what the teacher says about the answer","pic":"F123 if one picture goes with this item"}]}],' +
     '"pages":[{"t":0,"said":"what he says, e.g. open page 25","book":"which book or handout he names","what":"what he does with it"}],' +
+    '"homework":[{"t":0,"title":"","instr":"exactly what he sets as homework, in his words","where":"book page and exercise, if he names them","due":"when it is due or will be checked, if he says","items":[{"q":"each question of it, if listed"}]}],' +
+    '"homework_review":[{"t":0,"which":"which homework he goes over (which lesson or page, if said)","answers":[{"q":"the question","a":"the answer he gives or confirms"}]}],' +
     '"unsure":[{"t":0,"what":"what couldn\'t be read or heard for sure"}]}';
   const LB_SYS_MERGE = "You put together the notes of a whole recorded Arabic lesson into one clean chapter for the student's own book, in the order the teacher taught it, grouped under clear headings. " +
     "Use only what is in the notes and in the book pages given. Never add rules, examples, vocabulary, exercises or answers of your own. Keep every Arabic word exactly as written in the notes. " +
     "Join repeats into one, keep the teacher's way of explaining, and keep every time (seconds). Link each book page or card he uses with its id from the catalogue. " +
     "When he works through an exercise from a book page, copy that exercise's items from the page's text; give an answer only when the notes show the teacher gave or confirmed it. " +
+    "Homework he sets goes in homework (never in exercises), with every question listed, copied from the page text when he names a book page. When he goes over homework from an earlier lesson, put it in homework_review with each question and the answer he gives. " +
     "An exercise must carry its pictures (pics: board picture ids F123 or the page id), so the student can do it without the video. Every vocab word is written in Arabic script with harakat, its meaning in English. " +
     "Write it like a clean textbook: short clear headings, explanations in plain sentences, rules as short points, examples as Arabic with their English meaning. Leave out chit-chat, greetings and repetition. Reply with JSON only.";
   const LB_CH_SHAPE = '{"title":"short English title","title_ar":"Arabic title if there is one","summary":"two or three sentences: what this lesson teaches",' +
     '"sections":[{"title":"","t":0,"explain":"the teacher\'s explanation, clear and complete","points":["the rule or point, one per line"],"board":["F123"],"examples":[{"ar":"","en":"","t":0}],"pages":[{"id":"page id from the catalogue","t":0,"why":"what he does with it"}]}],' +
     '"vocab":[{"ar":"","en":"","plural":"","t":0}],"tables":[{"title":"","t":0,"frame":"F123","cols":[],"rows":[[]],"given":["indexes of the columns that are given; the others are what the student fills in"]}],' +
-    '"exercises":[{"title":"","kind":"match | answer | fill | translate | other","t":0,"where":"","page":"page id or empty","pics":["F123 or page ids: the pictures needed to do this exercise"],"instr":"","items":[{"q":"","choices":["words to choose from, for matching or choosing"],"a":"only the answer itself, short, written exactly (no explanation, no brackets)","note":"the teacher\'s explanation of the answer, if any","src":"teacher | book | empty","pic":"F123 or page id if one picture goes with this item"}]}],"unsure":[{"t":0,"what":"at most 8, only what matters for studying the lesson (an Arabic word, rule or answer that may be wrong); not names, chit-chat or side remarks"}]}';
+    '"exercises":[{"title":"","kind":"match | answer | fill | translate | other","t":0,"where":"","page":"page id or empty","pics":["F123 or page ids: the pictures needed to do this exercise"],"instr":"","items":[{"q":"","choices":["words to choose from, for matching or choosing"],"a":"only the answer itself, short, written exactly (no explanation, no brackets)","note":"the teacher\'s explanation of the answer, if any","src":"teacher | book | empty","pic":"F123 or page id if one picture goes with this item"}]}],"homework":[{"title":"","t":0,"instr":"","where":"","due":"","page":"page id or empty","pics":["F123 or page ids"],"items":[{"q":"","a":"only if he gives the answer in this same lesson","note":""}]}],"homework_review":[{"t":0,"which":"","answers":[{"q":"","a":"the answer itself, short"}]}],"unsure":[{"t":0,"what":"at most 8, only what matters for studying the lesson (an Arabic word, rule or answer that may be wrong); not names, chit-chat or side remarks"}]}';
   const LB_SYS_PAGE = "You index the pages of an Arabic course book or set of cards for a student. For each picture: the page number printed on it (empty if none), which lesson it belongs to (empty if you can't tell), " +
     "one line saying what's on it, and its text copied exactly (Arabic with its harakat as printed, any English too, exercises in full). Never add anything that isn't printed. Reply with JSON only.";
 
@@ -37290,6 +37296,7 @@ notify pgrst, 'reload schema';
       // 4. the chapter: the whole lesson in order, with the book pages and cards he used
       say("Putting the chapter together", 0.2);
       const ch = await lbMerge(L, notes);
+      try { await lbLinkHomework(L, ch); } catch (e) {}
       const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []), near = [].concat(ch.exercises || [], ch.tables || []).map(x => +x.t).filter(x => x >= 0);
       L.frames.forEach(f => { if (near.some(x => f.t >= x - 60 && f.t <= x + 420)) used.add("F" + f.t); });
       const keepF = L.frames.filter(f => f.p && used.has("F" + f.t)), drop = L.frames.filter(f => f.p && !used.has("F" + f.t)).map(f => f.p);
@@ -37304,6 +37311,26 @@ notify pgrst, 'reload schema';
       await lbSave(L.id, { status: "stopped", err: msg }).catch(() => {});
       lbSet(null); toast(msg); lbLoad();
     }
+  }
+  // homework he goes over in this lesson: its answers go back into the lesson where he set it
+  async function lbLinkHomework(L, ch) {
+    const R = (ch.homework_review || []).filter(r => (r.answers || []).length); if (!R.length) return;
+    const prev = await q(sb.from("lb_lessons").select("id,no,chapter").eq("book", L.book).lt("no", L.no).order("no", { ascending: false }).limit(4)).catch(() => []) || [];
+    const P = prev.find(p => p.chapter && (p.chapter.homework || []).length); if (!P) return;
+    const c = JSON.parse(JSON.stringify(P.chapter)), words = x => new Set(lbNorm(x).replace(/[\u064B-\u0652]/g, "").split(" ").filter(Boolean));
+    const sim = (a, b) => { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.max(A.size, B.size); };
+    const slots = []; c.homework.forEach((h, hi) => (h.items || []).forEach((it, ii) => slots.push({ hi, ii, it })));
+    let k = 0;
+    R.forEach(r => (r.answers || []).forEach(x => {
+      if (!x || !String(x.a || "").trim()) return;
+      let best = null; slots.forEach(sl => { const sc = sim(sl.it.q, x.q); if (!best || sc > best.sc) best = Object.assign({ sc }, sl); });
+      const sl = best && best.sc >= 0.4 ? best : slots[k]; k++;
+      if (sl) { sl.it.a = x.a; sl.it.src = "teacher"; sl.it.checkedAt = r.t; }
+      else (c.homework[0].extra = c.homework[0].extra || []).push({ q: x.q, a: x.a });
+    }));
+    c.homework.forEach(h => { h.checked = { lesson: L.id, no: L.no, t: R[0].t }; });
+    await lbSave(P.id, { chapter: c });
+    ch.homework_review.forEach(r => { r.from = P.no; });
   }
   // the whole lesson put together from its notes (also "Write it again" in a lesson)
   async function lbMerge(L, notes) {
@@ -37637,14 +37664,14 @@ notify pgrst, 'reload schema';
     async function again() {
       if (!(L.notes || []).length) return toast("This lesson has no saved notes to write from.");
       setBusy(true);
-      try { await lbKeys(); const ch = await lbMerge(L, L.notes); await lbSave(id, { chapter: ch, title: L.title || ch.title || "" }); const r = Object.assign({}, L, { chapter: ch }); setL(r); loadPages(r); toast("Written again."); lbLoad(); }
+      try { await lbKeys(); const ch = await lbMerge(L, L.notes); try { await lbLinkHomework(L, ch); } catch (er) {} await lbSave(id, { chapter: ch, title: L.title || ch.title || "" }); const r = Object.assign({}, L, { chapter: ch }); setL(r); loadPages(r); toast("Written again."); lbLoad(); }
       catch (e) { toast(String((e && e.message) || e)); }
       setBusy(false);
     }
     if (!L) return html`<div class="full lb lbbook2"><div class="lbbar2"><b>Opening…</b><span class="dsp"></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div></div>`;
     const ch = L.chapter || {}, B = (s.lbBooks || []).find(b => b.id === L.book) || {}, fr = t => (L.frames || []).find(f => "F" + f.t === t && f.p);
     const onPlay = t => setPlay(p => ({ t, n: (p ? p.n : 0) + 1 })), uns = ch.unsure || [];
-    const tabs = [["ch", "The lesson"], ["wb", "Workbook"], ["words", "Words"], ["said", "What he said"]];
+    const tabs = [["ch", "The lesson"], ["wb", "Workbook"]].concat((ch.homework || []).length ? [["hw", "Homework"]] : []).concat([["words", "Words"], ["said", "What he said"]]);
     return html`<div class="full lb lbbook2" role="dialog" aria-label="Lesson">
       <div class="lbbar2">
         <button class="iconbtn" onClick=${onClose} aria-label="Back to your books"><${Ic.back} size=${22}/></button>
@@ -37667,6 +37694,7 @@ notify pgrst, 'reload schema';
         <article class="lbpaper">
           ${tab === "ch" ? html`<${LbChapter} L=${L} ch=${ch} fr=${fr} pages=${pages} edit=${edit} onSave=${saveCh} onPlay=${onPlay} onPage=${setBig} onWork=${() => setTab("wb")}/>`
             : tab === "wb" ? html`<${LbWorkbook} L=${L} ch=${ch} W=${W} edit=${edit} onSaveW=${saveW} onSave=${saveCh} onPlay=${onPlay} fr=${fr} pages=${pages} onPage=${setBig}/>`
+            : tab === "hw" ? html`<${LbHomework} s=${s} L=${L} ch=${ch} W=${W} edit=${edit} onSaveW=${saveW} onSave=${saveCh} onPlay=${onPlay} fr=${fr} pages=${pages} onPage=${setBig}/>`
             : tab === "words" ? html`<${LbWords} ch=${ch} edit=${edit} onSave=${saveCh} onPlay=${onPlay}/>`
             : html`<${LbSaid} L=${L} onPlay=${onPlay}/>`}
         </article>
@@ -37778,6 +37806,46 @@ notify pgrst, 'reload schema';
           : html`<${LbAnswer} small=${true} k=${"t" + ti + "." + ri + "." + ci} it=${{ a: c }} W=${W2} onSaveW=${onSaveW} show=${show}/>`}/></section>`)}
     </div>`;
   }
+  // homework: what he set, your answers, and his answers once he goes over it in a later lesson
+  function LbHomework({ s, L, ch, W, edit, onSaveW, onSave, onPlay, fr, pages, onPage, print }) {
+    const H = ch.homework || [], W2 = W || { answers: {}, review: {} }, B = ((s && s.lbBooks) || []).find(b => b.id === L.book) || {};
+    const [mark, setMark] = useState(false);
+    if (!H.length) return html`<div class="dempty"><p>He didn't set homework in this lesson.</p></div>`;
+    const mine = k => ((W2.answers || {})[k] || {}).v || "";
+    const setMine = (k, v) => onSaveW(Object.assign({}, W2, { answers: Object.assign({}, W2.answers, { [k]: Object.assign({}, (W2.answers || {})[k] || {}, { v }) }) }));
+    const asText = () => [(B.title || "") + (B.teacher ? " · " + B.teacher : ""), "Homework · Lesson " + L.no + (L.title ? ": " + L.title : ""), ""].concat(...H.map((h, hi) => [(hi + 1) + ". " + (h.title || "Homework") + (h.where ? " (" + h.where + ")" : ""), h.instr || ""].concat(...(h.items || []).map((it, ii) => ["   " + (ii + 1) + ") " + (it.q || ""), "      My answer: " + (mine("h" + hi + "." + ii) || "…")]), [""]))).join("\n");
+    const copy = () => navigator.clipboard.writeText(asText()).then(() => toast("Copied. Paste it in WhatsApp or an email."), () => toast("Couldn't copy."));
+    const send = () => navigator.share ? navigator.share({ title: "Homework · Lesson " + L.no, text: asText() }).catch(() => {}) : copy();
+    const checked = H.find(h => h.checked) && H.find(h => h.checked).checked;
+    return html`<div class="lbwb">
+      <header class="lbwbhead"><div><small>HOMEWORK · LESSON ${L.no}</small><h1>Homework</h1></div>
+        ${print ? null : html`<div class="lbhwacts"><button class="btn slim sec" onClick=${copy}>Copy</button><button class="btn slim sec" onClick=${send}>Send</button><button class="btn slim sec" onClick=${() => lbPrintHomework(s, L, ch, W2)}>Save as PDF</button></div>`}</header>
+      ${print ? null : html`<p class=${"lbhwst" + (checked ? " ok" : "")}>${checked ? html`He went over it in Lesson ${checked.no}${checked.t != null ? html` · <button class="linkbtn" onClick=${() => onPlay(checked.t)}>hear it ▸ ${lbMMSS(checked.t)}</button>` : null}. ${mark ? "" : html`<button class="linkbtn" onClick=${() => setMark(true)}>Check my answers</button>`}` : "Not gone over yet. When he goes through it in a later lesson, his answers appear here by themselves."}</p>`}
+      ${H.map((h, hi) => { let pics = [...new Set([].concat(h.pics || [], h.page ? [h.page] : []))].map(id => lbPicOf(id, fr, pages)).filter(Boolean);
+        return html`<section class="lbexs" key=${hi}>
+        <div class="lbsech"><h2 dir="auto">${hi + 1}. <${LbMix} v=${h.title || "Homework"}/></h2><span class="lbwhere">${h.where ? html`<small dir="auto">${h.where}</small>` : null}${print ? null : html`<${LbTime} t=${h.t} onPlay=${onPlay}/>`}</span></div>
+        ${h.instr ? html`<p class="lbinstr" dir="auto"><${LbMix} v=${h.instr}/></p>` : null}
+        ${h.due ? html`<p class="help" dir="auto">Due: ${h.due}</p>` : null}
+        ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
+        ${(h.items || []).length ? html`<ol class="lbitems">${h.items.map((it, ii) => { const k = "h" + hi + "." + ii, my = mine(k), key = lbKeyOf(it.a), ok = key && my && lbNorm(my) === lbNorm(key);
+          return html`<li key=${ii} class="lbitem"><div class="lbq">${edit ? html`<${LbTx} v=${it.q} ar=${lbIsAr(it.q)} edit=${edit} onSet=${v => onSave(lbPut(ch, ["homework", hi, "items", ii, "q"], v))}/>` : html`<span dir="auto"><${LbMix} v=${it.q}/></span>`}</div>
+            ${print ? (my ? html`<div class="lbarab lbmy" dir="rtl">${my}</div>` : html`<div class="lbblank"></div>`)
+              : html`<span class="lbans"><input class=${"arin lbarab lbin" + (mark && key ? (ok ? " ok" : " bad") : "")} dir="rtl" value=${my} placeholder="اُكْتُبْ هُنَا" aria-label="Your answer" onChange=${e => setMine(k, e.target.value)}/></span>`}
+            ${!print && mark && key ? html`<span class="lbfb">${ok ? "Right." : html`His answer: <b class="lbarab" dir="rtl">${key}</b>`}${it.note ? " " + it.note : ""}</span>` : null}</li>`; })}</ol>`
+          : html`<p class="help">Do it in your notebook or on the book page${print ? "." : ", or write it here:"}</p>${print ? null : html`<textarea class="arin lbarab lbhwfree" dir="auto" value=${mine("h" + hi)} placeholder="اُكْتُبْ هُنَا" onChange=${e => setMine("h" + hi, e.target.value)}></textarea>`}`}
+        ${(h.extra || []).length && !print ? html`<div class="lbrule"><small>HIS ANSWERS</small>${h.extra.map((x, i) => html`<p key=${i} dir="auto">${x.q} → <b class="lbarab" dir="rtl">${x.a}</b></p>`)}</div>` : null}
+      </section>`; })}
+    </div>`;
+  }
+  async function lbPrintHomework(s, L, ch, W) {
+    const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this site to save it."); return; }
+    const head = [...document.querySelectorAll('link[rel="stylesheet"],style')].map(x => x.outerHTML).join("");
+    w.document.open(); w.document.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Homework · Lesson " + L.no + "</title>" + head + "<style>" + LB_PRINT_CSS + "</style></head><body><div id='lbp'></div></body></html>"); w.document.close();
+    const noop = () => {}, fr = t => (L.frames || []).find(f => "F" + f.t === t && f.p);
+    render(html`<div class="lbprint"><div class="lbpbar"><b>Homework · Lesson ${L.no}</b><button class="btn" onClick=${() => w.print()}>Save as PDF</button><small>Choose “Save as PDF” as the printer.</small></div>
+      <article class="lbpaper"><${LbHomework} s=${s} L=${L} ch=${ch} W=${W} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${{}} onPage=${noop} print=${true}/></article></div>`, w.document.getElementById("lbp"));
+    setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 2000);
+  }
   function LbWords({ ch, edit, onSave, onPlay }) {
     const V = ch.vocab || [], set = (path, v) => onSave(lbPut(ch, path, v));
     if (!V.length) return html`<div class="dempty"><p>No words to learn were found in this lesson.</p></div>`;
@@ -37812,7 +37880,8 @@ notify pgrst, 'reload schema';
           <section class="lbpaper lbtoc"><h2>Contents</h2>${LL.map(l => html`<div class="lbtocrow" key=${l.id}><span>Lesson ${l.no}</span><b dir="auto">${l.title || (l.chapter && l.chapter.title) || ""}</b></div>`)}</section>` : null}
         ${LL.map(l => { const fr = t => (l.frames || []).find(f => "F" + f.t === t && f.p);
           return html`<article class="lbpaper" key=${l.id}><${LbChapter} L=${l} ch=${l.chapter} fr=${fr} pages=${pages} edit=${false} onSave=${noop} onPlay=${noop} onPage=${noop} print=${true}/></article>
-            ${(l.chapter.exercises || []).length || (l.chapter.tables || []).some(T => (T.rows || []).length) ? html`<article class="lbpaper"><${LbWorkbook} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}`; })}
+            ${(l.chapter.exercises || []).length || (l.chapter.tables || []).some(T => (T.rows || []).length) ? html`<article class="lbpaper"><${LbWorkbook} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}
+            ${(l.chapter.homework || []).length ? html`<article class="lbpaper"><${LbHomework} s=${s} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}`; })}
       </div>`, w.document.getElementById("lbp"));
       setTimeout(() => { const go = () => { try { w.focus(); w.print(); } catch (e) {} }; try { w.document.fonts.ready.then(go, go); } catch (e) { go(); } }, 2500);
     } catch (e) { try { w.close(); } catch (er) {} toast(errText(e)); }
