@@ -37482,8 +37482,12 @@ notify pgrst, 'reload schema';
     useBack(onClose, true);
     const [view, setView] = useState(null);   // {k:"lesson", id} | {k:"review"} | {k:"res", book}
     const [sheet, setSheet] = useState(null);
+    const [vChk, setVChk] = useState((s.schemaVer || 0) < LB_VER);
     useEffect(() => { lbLoad(); }, []);
+    // the version check at sign-in can miss (a slow connection): ask the database again before saying it needs an update
+    useEffect(() => { if (!vChk) return; let n = 0; const go = () => sb.rpc("schema_version").then(v => { const x = Number(v && v.data) || 0; if (x >= LB_VER) { store.set({ schemaVer: x }); setVChk(false); } else if (++n < 3) setTimeout(go, 1500); else setVChk(false); }, () => { if (++n < 3) setTimeout(go, 1500); else setVChk(false); }); go(); }, []);
     useEffect(() => { const h = e => { if (store.s.lbJob) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, []);
+    if ((s.schemaVer || 0) < LB_VER && vChk) return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div><div class="sbody"><div class="lbwrap"><p class="help">Opening…</p></div></div></div>`;
     if ((s.schemaVer || 0) < LB_VER) return html`<div class="full sheetpage lb" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="lbwrap"><div class="dempty"><p>Lesson books need this website's database update first (version ${LB_VER}).</p><p class="help">On your dashboard, open the yellow update banner, copy the code, run it in Supabase's SQL Editor, then reopen this page.</p></div></div></div></div>`;
     if (view && view.k === "lesson") return html`<${LbLesson} s=${s} id=${view.id} onClose=${() => { setView(null); lbLoad(); }}/>`;
