@@ -3310,6 +3310,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbchoices{font-size:20px;color:#3C4655;background:#F4EFE2;border-radius:8px;padding:4px 10px;display:inline-block;margin:4px 0}
 .lbprint .lbexpic img,.lbprint .lbshots img{max-height:none;width:100%}
 
+.lbrepl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.lbrepl .arin{flex:1 1 150px;min-width:0;height:38px;background:#fff}.lbrepl span{font-size:13px}
+
 </style>
 </head>
 <body>
@@ -37695,6 +37697,15 @@ notify pgrst, 'reload schema';
     const tmr = useRef(null);
     function saveW(nw) { setW(nw); clearTimeout(tmr.current); tmr.current = setTimeout(() => q(sb.from("lb_work").upsert({ lesson: id, answers: nw.answers || {}, review: nw.review || {}, updated_at: new Date().toISOString() })).catch(e => toast(errText(e))), 600); }
     async function saveCh(ch) { setL(Object.assign({}, L, { chapter: ch })); try { await lbSave(id, { chapter: ch }); toast("Saved"); } catch (e) { toast(errText(e)); } }
+    // one wrong word, changed in the whole lesson: what he said, the notes and the chapter
+    async function replaceAll(a, b) {
+      let n = 0; const esc = a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp(esc, "gi");
+      const fix = v => typeof v === "string" ? v.replace(re, m0 => { n++; return m0[0] === m0[0].toUpperCase() && m0[0] !== m0[0].toLowerCase() ? b.charAt(0).toUpperCase() + b.slice(1) : b; }) : Array.isArray(v) ? v.map(fix) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+      const o = { transcript: fix(L.transcript || []), notes: fix(L.notes || []), chapter: L.chapter ? fix(L.chapter) : L.chapter };
+      if (!n) { toast("“" + a + "” isn't in this lesson."); return 0; }
+      try { await lbSave(id, o); setL(Object.assign({}, L, o)); toast("Changed in " + n + " place" + (n === 1 ? "" : "s") + "."); } catch (e) { toast(errText(e)); }
+      return n;
+    }
     async function checked() { await lbSave(id, { status: "ready" }); setL(Object.assign({}, L, { status: "ready" })); setChk(false); toast("Checked. It's in your book."); }
     // write the chapter again from the saved notes; with the video on this computer, the screen pictures removed earlier come back first (no AI for that part)
     async function again() {
@@ -37743,7 +37754,9 @@ notify pgrst, 'reload schema';
         ${chk ? html`<div class="lbpaper lbchkbox"><p class="help">These weren't clear to the machine. Tap ▸ to hear that moment, and ✎ at the top to correct anything.</p>
           ${uns.map((u, i) => html`<div class="lbunsure" key=${i}><${LbTime} t=${u.t} onPlay=${onPlay}/><span dir="auto">${u.what}</span><button class="btn slim sec" onClick=${() => saveCh(Object.assign({}, ch, { unsure: uns.filter((x, j) => j !== i) }))}>It's fine</button></div>`)}
           ${L.status === "check" ? html`<button class="btn slim" onClick=${checked}><${Ic.tick} size=${16}/>It's checked</button>` : null}</div>` : null}
-        ${edit ? html`<div class="lbediting"><b>Correcting.</b> Tap any text below and change it; it saves when you tap outside it. Tap ✓ at the top when you're done.</div>` : null}
+        ${edit ? html`<div class="lbediting"><b>Correcting.</b> Tap any text below and change it; it saves when you tap outside it. Tap ✓ at the top when you're done.
+          <form class="lbrepl" onSubmit=${e => { e.preventDefault(); const f = e.target, a = f.a.value.trim(), b = f.b.value; if (!a) return; replaceAll(a, b).then(n => { if (n) { f.a.value = ""; f.b.value = ""; } }); }}>
+            <span>A word written wrong everywhere?</span><input class="arin" name="a" dir="auto" placeholder="Wrong (e.g. Muftada)" aria-label="Wrong word"/><span>→</span><input class="arin" name="b" dir="auto" placeholder="Right (e.g. Mubtada)" aria-label="Right word"/><button class="btn slim" type="submit">Change it everywhere</button></form></div>` : null}
         <article class="lbpaper">
           ${tab === "ch" ? html`<${LbChapter} L=${L} ch=${ch} fr=${fr} pages=${pages} edit=${edit} onSave=${saveCh} onPlay=${onPlay} onPage=${setBig} onWork=${() => setTab("wb")}/>`
             : tab === "wb" ? html`<${LbWorkbook} L=${L} ch=${ch} W=${W} edit=${edit} onSaveW=${saveW} onSave=${saveCh} onPlay=${onPlay} fr=${fr} pages=${pages} onPage=${setBig}/>`
