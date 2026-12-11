@@ -37104,6 +37104,7 @@ notify pgrst, 'reload schema';
     return lbKeysP;
   }
   const LB_USE = { audio: 0, tok: 0 };
+  const lbTimeout = ms => { try { return AbortSignal.timeout(ms); } catch (e) { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; } };
   function lbJson(t) {
     t = String(t || "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "");
     const a = t.search(/[\[{]/), b = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
@@ -37121,12 +37122,12 @@ notify pgrst, 'reload schema';
       let r, j, text = "", cut = false;
       if (useOpenAI) {
         const msgs = [{ role: "system", content: system }, { role: "user", content: parts.map(c => c.type === "image" ? { type: "image_url", image_url: { url: c.source.url, detail: "high" } } : { type: "text", text: c.text }) }];
-        r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + K.openai }, body: JSON.stringify({ model: LB_OAI_MODEL, max_tokens: Math.min(32000, max || 8000), temperature: 0.1, response_format: { type: "json_object" }, messages: msgs }) }).catch(() => ({ ok: false, status: 0, json: async () => ({ error: { message: "No connection" } }) }));
+        r = await fetch("https://api.openai.com/v1/chat/completions", { signal: lbTimeout(180000), method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + K.openai }, body: JSON.stringify({ model: LB_OAI_MODEL, max_tokens: Math.min(32000, max || 8000), temperature: 0.1, response_format: { type: "json_object" }, messages: msgs }) }).catch(() => ({ ok: false, status: 0, json: async () => ({ error: { message: "No connection" } }) }));
         j = await r.json().catch(() => ({}));
         if (r.ok) { const ch = (j.choices || [])[0] || {}; text = (ch.message && ch.message.content) || ""; cut = ch.finish_reason === "length"; if (j.usage) LB_USE.tok += (j.usage.prompt_tokens || 0) + (j.usage.completion_tokens || 0); }
       } else {
         const body = { model: LB_MODEL, max_tokens: max || 8000, system, messages: [{ role: "user", content: parts }] };
-        r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": K.anthropic, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify(body) }).catch(() => ({ ok: false, status: 0, json: async () => ({ error: { message: "No connection" } }) }));
+        r = await fetch("https://api.anthropic.com/v1/messages", { signal: lbTimeout(180000), method: "POST", headers: { "content-type": "application/json", "x-api-key": K.anthropic, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify(body) }).catch(() => ({ ok: false, status: 0, json: async () => ({ error: { message: "No connection" } }) }));
         j = await r.json().catch(() => ({}));
         if (r.ok) { text = (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""); cut = j.stop_reason === "max_tokens"; if (j.usage) LB_USE.tok += (j.usage.input_tokens || 0) + (j.usage.output_tokens || 0); }
       }
@@ -37149,7 +37150,7 @@ notify pgrst, 'reload schema';
       const fd = new FormData();
       fd.append("file", blob, name); fd.append("model", "whisper-1"); fd.append("response_format", "verbose_json"); fd.append("timestamp_granularities[]", "segment");
       fd.append("prompt", "An Arabic lesson taught in English. Arabic words stay in Arabic script: هٰذَا كِتَابٌ. مَا هٰذَا؟ This is a book. Lesson, page, exercise.");
-      const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { authorization: "Bearer " + K.openai }, body: fd }).catch(() => null);
+      const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { signal: lbTimeout(300000), method: "POST", headers: { authorization: "Bearer " + K.openai }, body: fd }).catch(() => null);
       const j = r ? await r.json().catch(() => ({})) : {};
       if (r && r.ok) return (j.segments || []).map(g => [g.start, g.end, String(g.text || "").trim()]).filter(g => g[2]);
       last = new Error("Speech: " + ((j.error && j.error.message) || (r ? r.status : "no connection")));
@@ -37419,19 +37420,22 @@ notify pgrst, 'reload schema';
   async function lbIndexResource(rid, onP) {
     const todo = await q(sb.from("lb_pages").select("id,idx,path,name").eq("resource", rid).eq("done", false).order("idx")) || [];
     const groups = []; for (let i = 0; i < todo.length; i += 6) groups.push(todo.slice(i, i + 6));
-    let n = 0;
+    let n = 0, failed = 0;
     await lbPool(groups, 2, async (G) => {
       const content = [{ type: "text", text: "Pictures follow, numbered." }];
       G.forEach((p, k) => { content.push({ type: "text", text: "Picture " + (k + 1) + " (" + p.name + "):" }); content.push({ type: "image", source: { type: "url", url: publicUrl(p.path) } }); });
       content.push({ type: "text", text: 'Reply as JSON: {"pages":[{"n":1,"printed":"page number printed on it","lesson":"lesson number or name","about":"one line","body":"its text, exactly"}]}' });
-      const j = await lbClaude(content, LB_SYS_PAGE, 8000);
+      let j = {};
+      try { j = await lbClaude(content, LB_SYS_PAGE, 8000); } catch (e) { failed++; n++; onP("Reading the pages", n / groups.length); return; }
       for (const x of (j.pages || [])) {
         const p = G[(+x.n || 0) - 1]; if (!p) continue;
         await q(sb.from("lb_pages").update({ printed: String(x.printed || "").slice(0, 20), about: (x.lesson ? "Lesson " + x.lesson + ": " : "") + String(x.about || "").slice(0, 300), body: String(x.body || "").slice(0, 6000), done: true }).eq("id", p.id));
       }
       n++; onP("Reading the pages", n / groups.length);
     });
-    await q(sb.from("lb_resources").update({ status: "ready" }).eq("id", rid));
+    const left = await q(sb.from("lb_pages").select("id").eq("resource", rid).eq("done", false)).catch(() => []) || [];
+    await q(sb.from("lb_resources").update({ status: left.length ? "reading" : "ready" }).eq("id", rid));
+    if (left.length) toast(left.length + " page" + (left.length === 1 ? "" : "s") + " couldn't be read this time. Tap “Read the rest” to try them again.");
   }
 
   // your video, remembered on this computer (never uploaded) so a time in the chapter can play it
