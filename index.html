@@ -3314,6 +3314,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 
 .lbpick.over{border-color:var(--gold);background:var(--gold-soft)}.lbpickalt{margin:-4px 0 0;font-size:13px}
 
+.lbdel{opacity:.55}.lbdel:hover{opacity:1}
+.lbbin{padding:8px 16px 12px;border-top:1px dashed var(--line)}.lbbinrow{padding:6px 0;gap:8px;flex-wrap:wrap}.lbbinrow .lbrm{min-width:140px}
+
 </style>
 </head>
 <body>
@@ -37475,7 +37478,7 @@ notify pgrst, 'reload schema';
       store.set({ lbBooks: b || [], lbLessons: l || [], lbRes: r || [], lbWork: w || [], lbErr: "" });
     } catch (e) { store.set({ lbErr: errText(e) }); }
   }
-  const lbDue = s => { const d = lbDay(); let n = 0; (s.lbWork || []).forEach(w => Object.values(w.review || {}).forEach(x => { if (x && x.d <= d) n++; })); return n; };
+  const lbDue = s => { const d = lbDay(), gone = new Set((s.lbLessons || []).filter(l => l.status === "deleted").map(l => l.id)); let n = 0; (s.lbWork || []).filter(w => !gone.has(w.lesson)).forEach(w => Object.values(w.review || {}).forEach(x => { if (x && x.d <= d) n++; })); return n; };
 
   // ---- comparing an answer with the teacher's: the same letters and harakat (spaces, punctuation and tatweel don't count) ----
   const lbNorm = v => String(v || "").normalize("NFC").replace(/[ـٰ]/g, "").replace(/[.,،؛;:!?؟"'«»()\[\]\-–—]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -37486,6 +37489,7 @@ notify pgrst, 'reload schema';
   function LessonBooks({ s, onClose }) {
     useBack(onClose, true);
     const [view, setView] = useState(null);   // {k:"lesson", id} | {k:"review"} | {k:"res", book}
+    const [binOpen, setBinOpen] = useState({});
     const [sheet, setSheet] = useState(null);
     const [vChk, setVChk] = useState((s.schemaVer || 0) < LB_VER);
     useEffect(() => { lbLoad(); }, []);
@@ -37500,13 +37504,19 @@ notify pgrst, 'reload schema';
     if (view && view.k === "res") return html`<${LbResources} s=${s} bookId=${view.book} onClose=${() => { setView(null); lbLoad(); }}/>`;
     const books = s.lbBooks, job = s.lbJob, due = lbDue(s);
     const workOf = id => (s.lbWork || []).find(w => w.lesson === id);
-    // a lesson added by mistake (wrong book, wrong video): gone with its pictures and your answers; the video on your computer isn't touched
+    // the bin: a lesson goes to "Deleted lessons" first and can be brought back; only "Delete forever" (typing its name) removes it
     const delLesson = async L => {
-      if (!(await askDelete({ title: "Delete lesson " + L.no + (L.title ? ": " + L.title : "") + "?", lines: ["Its chapter, workbook, homework, your answers and its board pictures go too. The video on your computer isn't touched."], keep: false, okLabel: "Delete it" }))) return;
+      if (!(await askDelete({ title: "Move lesson " + L.no + " to Deleted lessons?", lines: ["You can bring it back from “Deleted lessons” at the bottom of this book, with everything in it."], keep: false, okLabel: "Move it" }))) return;
+      try { await lbSave(L.id, { status: "deleted", usage: Object.assign({}, L.usage || {}, { deletedAt: new Date().toISOString(), prev: L.status }) }); toast("Moved to Deleted lessons. You can bring it back."); lbLoad(); } catch (e) { toast(errText(e)); }
+    };
+    const restore = async L => { try { await lbSave(L.id, { status: (L.usage && L.usage.prev) || "check", usage: Object.assign({}, L.usage || {}, { deletedAt: null, prev: null }) }); toast("Lesson " + L.no + " is back."); lbLoad(); } catch (e) { toast(errText(e)); } };
+    const forever = async L => {
+      const nm = "lesson " + L.no;
+      if (!(await askDelete({ title: "Delete lesson " + L.no + " forever?", lines: ["This can't be undone: its chapter, workbook, homework, your answers and its board pictures are gone for good. The video on your computer isn't touched."], typeName: nm, keep: false, okLabel: "Delete forever" }))) return;
       try {
         const full = await q(sb.from("lb_lessons").select("frames").eq("id", L.id).maybeSingle()), paths = ((full && full.frames) || []).map(f => f.p).filter(Boolean);
         for (let i = 0; i < paths.length; i += 100) { try { await sb.storage.from("class").remove(paths.slice(i, i + 100)); } catch (e) {} }
-        await q(sb.from("lb_lessons").delete().eq("id", L.id)); LB_FILES.delete(L.id); toast("Lesson " + L.no + " deleted."); lbLoad();
+        await q(sb.from("lb_lessons").delete().eq("id", L.id)); LB_FILES.delete(L.id); toast("Deleted for good."); lbLoad();
       } catch (e) { toast(errText(e)); }
     };
     const carry = async L => {
@@ -37526,7 +37536,7 @@ notify pgrst, 'reload schema';
         ${job ? html`<div class="lbcard lbjob"><b>${job.stage || "Working"}…</b><div class="lbbar"><i style=${"width:" + Math.round((job.p || 0) * 100) + "%"}></i></div><small class="help">Keep this page open. You can read other lessons meanwhile.</small></div>` : null}
         ${due ? html`<button class="lbcard lbrev" onClick=${() => setView({ k: "review" })}><span><b>Today's review</b><small>${due > 20 ? "20 of " + due : due} item${due === 1 ? "" : "s"} from your lessons</small></span><span class="btn slim">Start</span></button>` : null}
         ${books == null ? html`<p class="help">Loading…</p>` : !books.length ? html`<div class="dempty"><p>Start with a book: the book your teacher taught, and who taught it.</p><button class="btn" onClick=${() => setSheet({ k: "book" })}>Add a book</button></div>` : null}
-        ${(books || []).map(B => { const LL = (s.lbLessons || []).filter(l => l.book === B.id).sort((a, b) => a.no - b.no), RR = (s.lbRes || []).filter(r => r.book === B.id);
+        ${(books || []).map(B => { const ALL = (s.lbLessons || []).filter(l => l.book === B.id).sort((a, b) => a.no - b.no), LL = ALL.filter(l => l.status !== "deleted"), BIN = ALL.filter(l => l.status === "deleted"), RR = (s.lbRes || []).filter(r => r.book === B.id);
           return html`<section class="lbcard lbbook" key=${B.id}>
             <div class="lbbh"><span><b dir="auto">${B.title}</b><small dir="auto">${B.teacher ? B.teacher + " · " : ""}${LL.length} lesson${LL.length === 1 ? "" : "s"}</small></span>${LL.some(l => l.status === "check" || l.status === "ready") ? html`<button class="btn slim sec" onClick=${() => lbPrintBook(s, B.id)}><${Ic.download} size=${16}/>The whole book as PDF</button>` : null}<button class="iconbtn" aria-label="Edit the book" onClick=${() => setSheet({ k: "book", B })}><${Ic.edit} size=${18}/></button></div>
             <button class="lbres" onClick=${() => setView({ k: "res", book: B.id })}>${RR.length ? RR.map(r => html`<span class="lbtag" key=${r.id}>${r.name}${r.status !== "ready" ? " · reading" : ""}</span>`) : html`<span class="lbtag add">+ Add the book's PDF, handouts or cards</span>`}</button>
@@ -37537,7 +37547,10 @@ notify pgrst, 'reload schema';
                     <small class=${L.status === "stopped" ? "bad" : L.status === "check" ? "warn" : ""}>${live ? job.stage : L.status === "working" ? "Was being written when the page closed" : L.status === "stopped" ? "Stopped: " + (L.err || "") : L.status === "check" ? "Ready: check it once" : L.status === "ready" ? (A ? A + " answers right" : "Ready to study") : "Waiting"}</small></span>
                   <small class="lbdur">${L.secs ? lbMMSS(L.secs) : ""}</small></button>
                 ${!live && (L.status === "stopped" || L.status === "working" || L.status === "new") && !job ? html`<button class="btn slim sec" onClick=${() => carry(L)}>Carry on</button>` : null}
-                ${live ? null : html`<button class="iconbtn" aria-label=${"Delete lesson " + L.no} title="Delete this lesson" onClick=${() => delLesson(L)}><${Ic.trash} size=${16}/></button>`}</div>`; })}
+                ${live ? null : html`<button class="iconbtn lbdel" aria-label=${"Move lesson " + L.no + " to Deleted lessons"} title="Move to Deleted lessons" onClick=${() => delLesson(L)}><${Ic.trash} size=${16}/></button>`}</div>`; })}
+            ${BIN.length ? html`<div class="lbbin"><button class="linkbtn" onClick=${() => setBinOpen(Object.assign({}, binOpen, { [B.id]: !binOpen[B.id] }))}>Deleted lessons (${BIN.length}) ${binOpen[B.id] ? "▾" : "›"}</button>
+              ${binOpen[B.id] ? BIN.map(L => html`<div class="lbrow lbbinrow" key=${L.id}><i class="lbno">${L.no}</i><span class="lbrm"><b dir="auto">${L.title || "Lesson " + L.no}</b><small>Deleted ${L.usage && L.usage.deletedAt ? new Date(L.usage.deletedAt).toLocaleDateString() : ""}</small></span>
+                <button class="btn slim" onClick=${() => restore(L)}>Bring it back</button><button class="btn slim sec" onClick=${() => forever(L)}>Delete forever</button></div>`) : null}</div>` : null}
           </section>`; })}
         ${(books || []).length ? html`<button class="btn sec lbaddbook" onClick=${() => setSheet({ k: "book" })}><${Ic.plus} size=${16}/>Add another book</button>` : null}
         <p class="help lbfoot">Videos stay on your computer: only their sound (to write it down) and pictures of the board are used. Speech is written by OpenAI; the board and books are read by
@@ -37557,7 +37570,8 @@ notify pgrst, 'reload schema';
       catch (e) { toast(errText(e)); setBusy(false); }
     }
     async function del() {
-      if (!(await askDelete({ title: "Delete “" + B.title + "”?", lines: ["Its lessons, chapters, your answers and its pages go too. Your videos on your computer aren't touched."], keep: false, okLabel: "Delete it" }))) return;
+      if ((store.s.lbLessons || []).some(l => l.book === B.id)) return toast("This book still has lessons (or lessons in Deleted lessons). Delete those first: a whole book can't go by one tap.");
+      if (!(await askDelete({ title: "Delete “" + B.title + "”?", lines: ["Its pages and cards go too. This can't be undone."], typeName: B.title, keep: false, okLabel: "Delete it" }))) return;
       try { const P = await q(sb.from("lb_pages").select("path").eq("book", B.id)) || [], LL = await q(sb.from("lb_lessons").select("frames").eq("book", B.id)) || [];
         const paths = P.map(p => p.path).concat(...LL.map(l => (l.frames || []).map(f => f.p))).filter(Boolean);
         for (let i = 0; i < paths.length; i += 100) { try { await sb.storage.from("class").remove(paths.slice(i, i + 100)); } catch (e) {} }
@@ -37574,7 +37588,7 @@ notify pgrst, 'reload schema';
     useBack(onClose, true);
     const books = s.lbBooks || [];
     const [book, setBook] = useState(() => { try { return localStorage.getItem("rc.lbBook") || (books[0] && books[0].id); } catch (e) { return books[0] && books[0].id; } });
-    const nextNo = b => Math.max(0, ...(s.lbLessons || []).filter(l => l.book === b).map(l => +l.no || 0)) + 1;
+    const nextNo = b => Math.max(0, ...(s.lbLessons || []).filter(l => l.book === b && l.status !== "deleted").map(l => +l.no || 0)) + 1;
     const [over, setOver] = useState(false);
     const [no, setNo] = useState(() => nextNo(book)), [title, setTitle] = useState(""), [yt, setYt] = useState(""), [vid, setVid] = useState(null), [secs, setSecs] = useState(0), [busy, setBusy] = useState(false);
     useEffect(() => { setNo(nextNo(book)); }, [book]);
@@ -37595,7 +37609,7 @@ notify pgrst, 'reload schema';
     async function start() {
       if (!vid || !secs) return toast("Choose the lesson's video first.");
       if (yt && !ytId(yt)) return toast("That YouTube link doesn't look right.");
-      if ((s.lbLessons || []).some(l => l.book === book && +l.no === +no)) return toast("This book already has a lesson " + no + ".");
+      if ((s.lbLessons || []).some(l => l.book === book && +l.no === +no && l.status !== "deleted")) return toast("This book already has a lesson " + no + ".");
       setBusy(true);
       try {
         await lbKeys();
@@ -37966,7 +37980,7 @@ notify pgrst, 'reload schema';
     try {
       const B = (s.lbBooks || []).find(b => b.id === bookId) || {};
       let LL = await q(sb.from("lb_lessons").select("id,no,title,chapter,frames,status").eq("book", bookId).order("no")) || [];
-      LL = LL.filter(l => l.chapter && (!only || only.includes(l.id)));
+      LL = LL.filter(l => l.chapter && l.status !== "deleted" && (!only || only.includes(l.id)));
       if (!LL.length) { w.close(); return toast("No written lessons in this book yet."); }
       const ids = [...new Set((JSON.stringify(LL.map(l => l.chapter)).match(/"(p[a-z0-9]{8,})"/g) || []).map(x => x.replace(/"/g, "")))];
       const P = ids.length ? await q(sb.from("lb_pages").select("id,printed,name,path,about,resource").in("id", ids)) || [] : [];
@@ -38010,7 +38024,7 @@ notify pgrst, 'reload schema';
     const [items, setItems] = useState(null), [i, setI] = useState(0), [open, setOpen] = useState(false), [v, setV] = useState(""), [res, setRes] = useState(null), [got, setGot] = useState(0);
     useEffect(() => { (async () => {
       const d = lbDay(), W = await q(sb.from("lb_work").select("*")) || [], due = W.filter(w => Object.values(w.review || {}).some(x => x && x.d <= d));
-      const LL = due.length ? await q(sb.from("lb_lessons").select("id,no,title,book,chapter").in("id", due.map(w => w.lesson))) || [] : [];
+      const LL = (due.length ? await q(sb.from("lb_lessons").select("id,no,title,book,chapter,status").in("id", due.map(w => w.lesson))) || [] : []).filter(l => l.status !== "deleted");
       const out = [];
       due.forEach(w => { const L = LL.find(l => l.id === w.lesson); if (!L || !L.chapter) return;
         Object.entries(w.review || {}).forEach(([k, x]) => { if (!x || x.d > d) return;
