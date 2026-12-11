@@ -3299,6 +3299,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbfloat .lbvid{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:0}
 .lbneed{padding:14px;display:flex;flex-direction:column;gap:8px;color:#fff}.lbneed p{margin:0;font-size:14px}
 
+.lbediting{max-width:780px;margin:6px auto 0;box-sizing:border-box;background:#FFF4D6;border:1px solid #E2CFA6;border-radius:10px;padding:10px 16px;font-size:14px;color:#5A3E00}
+.lbpaper .lbedit{background:#FFFBEA;border:1px dashed #C9A55A;border-radius:8px;padding:6px 10px;font:inherit;color:inherit;width:100%;box-sizing:border-box}.lbpaper textarea.lbedit{min-height:110px}
+.lbunsure{display:flex;gap:10px;align-items:center;font-size:14px;border-bottom:1px solid #EEE7D6;padding:6px 0}.lbunsure span{flex:1}
+
+.lbpaper{font-family:Inter,system-ui,sans-serif}.lbpaper .lbq{font-family:inherit}
 </style>
 </head>
 <body>
@@ -37213,7 +37218,7 @@ notify pgrst, 'reload schema';
     '"examples":[{"t":0,"ar":"","en":"meaning, only if he gives it","from":"said | board | book"}],' +
     '"vocab":[{"t":0,"ar":"the word in Arabic script with harakat (never English or Latin letters, even when he only says it aloud)","en":"its meaning","plural":"plural in Arabic script, if he gives it"}],' +
     '"tables":[{"t":0,"frame":"F123","title":"","cols":["column headings"],"rows":[["cells"]],"given":[0]}],' +
-    '"exercises":[{"t":0,"title":"","kind":"match | answer | fill | translate | other","where":"where it is, e.g. book page 25 exercise 2, or the board","instr":"the instruction","pics":["F123: board pictures that show this exercise"],"items":[{"q":"the question, sentence, or for matching the picture\'s number and what it shows","a":"answer only if the teacher gives or confirms it","pic":"F123 if one picture goes with this item"}]}],' +
+    '"exercises":[{"t":0,"title":"","kind":"match | answer | fill | translate | other","where":"where it is, e.g. book page 25 exercise 2, or the board","instr":"the instruction","pics":["F123: board pictures that show this exercise"],"items":[{"q":"the question, sentence, or for matching the picture\'s number and what it shows","choices":["the words offered to choose from, if any"],"a":"only the answer itself, short, exactly as it is written (no explanation); empty unless the teacher gives or confirms it","note":"what the teacher says about the answer","pic":"F123 if one picture goes with this item"}]}],' +
     '"pages":[{"t":0,"said":"what he says, e.g. open page 25","book":"which book or handout he names","what":"what he does with it"}],' +
     '"unsure":[{"t":0,"what":"what couldn\'t be read or heard for sure"}]}';
   const LB_SYS_MERGE = "You put together the notes of a whole recorded Arabic lesson into one clean chapter for the student's own book, in the order the teacher taught it, grouped under clear headings. " +
@@ -37225,7 +37230,7 @@ notify pgrst, 'reload schema';
   const LB_CH_SHAPE = '{"title":"short English title","title_ar":"Arabic title if there is one","summary":"two or three sentences: what this lesson teaches",' +
     '"sections":[{"title":"","t":0,"explain":"the teacher\'s explanation, clear and complete","points":["the rule or point, one per line"],"board":["F123"],"examples":[{"ar":"","en":"","t":0}],"pages":[{"id":"page id from the catalogue","t":0,"why":"what he does with it"}]}],' +
     '"vocab":[{"ar":"","en":"","plural":"","t":0}],"tables":[{"title":"","t":0,"frame":"F123","cols":[],"rows":[[]],"given":["indexes of the columns that are given; the others are what the student fills in"]}],' +
-    '"exercises":[{"title":"","kind":"match | answer | fill | translate | other","t":0,"where":"","page":"page id or empty","pics":["F123 or page ids: the pictures needed to do this exercise"],"instr":"","items":[{"q":"","a":"","src":"teacher | book | empty","pic":"F123 or page id if one picture goes with this item"}]}],"unsure":[{"t":0,"what":""}]}';
+    '"exercises":[{"title":"","kind":"match | answer | fill | translate | other","t":0,"where":"","page":"page id or empty","pics":["F123 or page ids: the pictures needed to do this exercise"],"instr":"","items":[{"q":"","choices":["words to choose from, for matching or choosing"],"a":"only the answer itself, short, written exactly (no explanation, no brackets)","note":"the teacher\'s explanation of the answer, if any","src":"teacher | book | empty","pic":"F123 or page id if one picture goes with this item"}]}],"unsure":[{"t":0,"what":"at most 8, only what matters for studying the lesson (an Arabic word, rule or answer that may be wrong); not names, chit-chat or side remarks"}]}';
   const LB_SYS_PAGE = "You index the pages of an Arabic course book or set of cards for a student. For each picture: the page number printed on it (empty if none), which lesson it belongs to (empty if you can't tell), " +
     "one line saying what's on it, and its text copied exactly (Arabic with its harakat as printed, any English too, exercises in full). Never add anything that isn't printed. Reply with JSON only.";
 
@@ -37285,7 +37290,8 @@ notify pgrst, 'reload schema';
       // 4. the chapter: the whole lesson in order, with the book pages and cards he used
       say("Putting the chapter together", 0.2);
       const ch = await lbMerge(L, notes);
-      const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []);
+      const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []), near = [].concat(ch.exercises || [], ch.tables || []).map(x => +x.t).filter(x => x >= 0);
+      L.frames.forEach(f => { if (near.some(x => f.t >= x - 60 && f.t <= x + 420)) used.add("F" + f.t); });
       const keepF = L.frames.filter(f => f.p && used.has("F" + f.t)), drop = L.frames.filter(f => f.p && !used.has("F" + f.t)).map(f => f.p);
       for (let i = 0; i < drop.length; i += 100) { try { await sb.storage.from("class").remove(drop.slice(i, i + 100)); } catch (e) {} }
       L.frames = keepF.length ? keepF : [{ t: -1, p: "" }];
@@ -37411,7 +37417,8 @@ notify pgrst, 'reload schema';
   // ---- comparing an answer with the teacher's: the same letters and harakat (spaces, punctuation and tatweel don't count) ----
   const lbNorm = v => String(v || "").normalize("NFC").replace(/[ـٰ]/g, "").replace(/[.,،؛;:!?؟"'«»()\[\]\-–—]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
   const lbHasHarakat = v => /[ً-ْ]/.test(v);
-  const lbLong = it => String(it.a || "").trim().split(/\s+/).length > 3;
+  const lbKeyOf = a => { let k = String(a || "").trim(); if (/[\u0600-\u06FF]/.test(k)) k = k.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim(); return k; };
+  const lbLong = it => lbKeyOf(it.a).split(/\s+/).length > 3;
 
   function LessonBooks({ s, onClose }) {
     useBack(onClose, true);
@@ -37625,7 +37632,7 @@ notify pgrst, 'reload schema';
     }, [L && L.id, W && W.lesson]);
     const tmr = useRef(null);
     function saveW(nw) { setW(nw); clearTimeout(tmr.current); tmr.current = setTimeout(() => q(sb.from("lb_work").upsert({ lesson: id, answers: nw.answers || {}, review: nw.review || {}, updated_at: new Date().toISOString() })).catch(e => toast(errText(e))), 600); }
-    async function saveCh(ch) { setL(Object.assign({}, L, { chapter: ch })); try { await lbSave(id, { chapter: ch }); } catch (e) { toast(errText(e)); } }
+    async function saveCh(ch) { setL(Object.assign({}, L, { chapter: ch })); try { await lbSave(id, { chapter: ch }); toast("Saved"); } catch (e) { toast(errText(e)); } }
     async function checked() { await lbSave(id, { status: "ready" }); setL(Object.assign({}, L, { status: "ready" })); setChk(false); toast("Checked. It's in your book."); }
     async function again() {
       if (!(L.notes || []).length) return toast("This lesson has no saved notes to write from.");
@@ -37654,8 +37661,9 @@ notify pgrst, 'reload schema';
           <button class="lbchkline" disabled=${busy} onClick=${again} title="Write the chapter again from the saved notes">${busy ? "Writing…" : "Write it again"}</button>
         </div>
         ${chk ? html`<div class="lbpaper lbchkbox"><p class="help">These weren't clear to the machine. Tap ▸ to hear that moment, and ✎ at the top to correct anything.</p>
-          ${uns.map((u, i) => html`<div class="lbunsure" key=${i}><${LbTime} t=${u.t} onPlay=${onPlay}/><span dir="auto">${u.what}</span></div>`)}
+          ${uns.map((u, i) => html`<div class="lbunsure" key=${i}><${LbTime} t=${u.t} onPlay=${onPlay}/><span dir="auto">${u.what}</span><button class="btn slim sec" onClick=${() => saveCh(Object.assign({}, ch, { unsure: uns.filter((x, j) => j !== i) }))}>It's fine</button></div>`)}
           ${L.status === "check" ? html`<button class="btn slim" onClick=${checked}><${Ic.tick} size=${16}/>It's checked</button>` : null}</div>` : null}
+        ${edit ? html`<div class="lbediting"><b>Correcting.</b> Tap any text below and change it; it saves when you tap outside it. Tap ✓ at the top when you're done.</div>` : null}
         <article class="lbpaper">
           ${tab === "ch" ? html`<${LbChapter} L=${L} ch=${ch} fr=${fr} pages=${pages} edit=${edit} onSave=${saveCh} onPlay=${onPlay} onPage=${setBig} onWork=${() => setTab("wb")}/>`
             : tab === "wb" ? html`<${LbWorkbook} L=${L} ch=${ch} W=${W} edit=${edit} onSaveW=${saveW} onSave=${saveCh} onPlay=${onPlay} fr=${fr} pages=${pages} onPage=${setBig}/>`
@@ -37711,7 +37719,7 @@ notify pgrst, 'reload schema';
   }
   // practise: your answer against the teacher's. Wrong once: try again. Twice: a hint from his explanation. Three times: his answer.
   function LbAnswer({ k, it, W, onSaveW, show, hint, small, opts }) {
-    const A = (W.answers || {})[k] || {}, [v, setV] = useState(A.v || ""), key = String(it.a || "").trim(), long = !opts && lbLong(it);
+    const A = (W.answers || {})[k] || {}, [v, setV] = useState(A.v || ""), key = lbKeyOf(it.a), long = !opts && !(it.choices || []).length && lbLong(it);
     const put = o => { const ans = Object.assign({}, W.answers || {}, { [k]: Object.assign({}, A, o) }), R = Object.assign({}, W.review || {});
       if (o.ok === true && !A.ok) R[k] = { b: A.tries ? 1 : 2, d: lbDay() + (A.tries ? 1 : 3) };
       if (o.ok === false) R[k] = { b: 0, d: lbDay() + 1 };
@@ -37723,11 +37731,12 @@ notify pgrst, 'reload schema';
       if (ok) return put({ v: x, ok: true });
       put({ v: x, ok: false, tries: (A.tries || 0) + 1, noH: lbHasHarakat(key) && !lbHasHarakat(x) });
     }
-    if (show) return html`<span class="lbkey lbarab" dir="rtl">${key || "—"}</span>`;
+    if (show) return html`<span class="lbans"><span class="lbkey lbarab" dir="rtl">${key || "—"}</span>${it.note ? html`<span class="lbfb" dir="auto">${it.note}</span>` : null}</span>`;
     const st = A.ok ? "ok" : A.tries ? "bad" : "";
     return html`<span class=${"lbans" + (small ? " sm" : "")}>
-      ${opts ? html`<select class=${"arin lbarab lbin " + st} dir="rtl" value=${v} disabled=${A.ok} aria-label="Choose the word" onChange=${e => { setV(e.target.value); check(e.target.value); }}><option value="">اِخْتَرْ…</option>${opts.map(o => html`<option key=${o} value=${o}>${o}</option>`)}</select>`
+      ${(opts = (it.choices || []).filter(Boolean).length ? it.choices.filter(Boolean) : opts) ? html`<select class=${"arin lbarab lbin " + st} dir="rtl" value=${v} disabled=${A.ok} aria-label="Choose the word" onChange=${e => { setV(e.target.value); check(e.target.value); }}><option value="">اِخْتَرْ…</option>${opts.map(o => html`<option key=${o} value=${o}>${o}</option>`)}</select>`
         : html`<input class=${"arin lbarab lbin " + st} dir="rtl" value=${v} disabled=${A.ok} placeholder="اُكْتُبْ هُنَا" aria-label="Your answer" onInput=${e => setV(e.target.value)} onKeyDown=${e => { if (e.key === "Enter") check(); }}/>`}
+      ${A.ok && it.note && !small ? html`<span class="lbfb" dir="auto">${it.note}</span>` : null}
       ${A.ok ? html`<i class="lbok"><${Ic.tick} size=${16}/></i>` : opts ? null : html`<button class="btn slim sec" onClick=${() => check()}>${!key || long ? "Done" : "Check"}</button>`}
       ${!small && A.tries && !A.ok ? html`<span class="lbfb">${A.tries === 1 ? (A.noH ? "Not quite. Add the harakat too." : "Not quite. Try again.") : A.tries === 2 ? html`Hint: ${hint || "listen to how he explains it."}` : html`His answer: <b class="lbarab" dir="rtl">${key}</b>`}</span>` : null}
       ${!small && A.seen && (!key || long) ? html`<span class="lbfb">${key ? html`His answer: <b class="lbarab" dir="rtl">${key}</b> <button class="linkbtn" onClick=${() => put({ ok: true })}>Mine matches</button> <button class="linkbtn" onClick=${() => put({ ok: false, tries: 3 })}>Mine was wrong</button>` : "No answer from the teacher for this one. Check it with him."}</span>` : null}
@@ -37748,7 +37757,8 @@ notify pgrst, 'reload schema';
         ${print ? null : html`<div class="lbwbr"><small>${right} of ${total} right</small><div class="lbbar"><i style=${"width:" + Math.round(100 * right / Math.max(1, total)) + "%"}></i></div>
           <div class="seg"><button class=${!show ? "on" : ""} onClick=${() => setShow(false)}>Practise</button><button class=${show ? "on" : ""} onClick=${() => setShow(true)}>Answers</button></div></div>`}</header>
       ${EX.map((E, ei) => { const S = secAt(E.t || 0), hint = S ? html`<button class="linkbtn" onClick=${() => onPlay(S.t)}>${S.title} (${lbMMSS(S.t)})</button>` : null;
-        const pics = [...new Set([].concat(E.pics || [], E.page ? [E.page] : []))].map(id => lbPicOf(id, fr, pages)).filter(Boolean);
+        let pics = [...new Set([].concat(E.pics || [], E.page ? [E.page] : []))].map(id => lbPicOf(id, fr, pages)).filter(Boolean);
+        if (!pics.length && E.t >= 0 && L.frames) pics = L.frames.filter(f => f.p && f.t >= E.t - 30 && f.t <= E.t + 300).sort((a, b) => Math.abs(a.t - E.t) - Math.abs(b.t - E.t)).slice(0, 2).sort((a, b) => a.t - b.t).map(f => ({ path: f.p, label: "The screen at " + lbMMSS(f.t), t: f.t }));
         const isMatch = E.kind === "match" && (E.items || []).filter(it => it.a).length >= 2, opts = isMatch ? [...new Set((E.items || []).map(it => String(it.a || "").trim()).filter(Boolean))].sort() : null;
         return html`<section class="lbexs" key=${ei}>
           <div class="lbsech"><h2 dir="auto">${ei + 1}. <${LbMix} v=${E.title || "Exercise"}/></h2><span class="lbwhere">${E.where ? html`<small dir="auto">${E.where}</small>` : null}${print ? null : html`<${LbTime} t=${E.t} onPlay=${onPlay}/>`}</span></div>
@@ -37835,7 +37845,7 @@ notify pgrst, 'reload schema';
         Object.entries(w.review || {}).forEach(([k, x]) => { if (!x || x.d > d) return;
           let it = null;
           if (k[0] === "v") { const vv = (L.chapter.vocab || [])[+k.slice(1)]; if (vv) it = { kind: "word", ar: vv.ar, en: vv.en, t: vv.t }; }
-          else if (k[0] === "e") { const [a, b] = k.slice(1).split(".").map(Number), E = (L.chapter.exercises || [])[a], x2 = E && (E.items || [])[b]; if (x2 && x2.a) it = { kind: "ex", q: x2.q, a: x2.a, instr: E.instr, t: E.t }; }
+          else if (k[0] === "e") { const [a, b] = k.slice(1).split(".").map(Number), E = (L.chapter.exercises || [])[a], x2 = E && (E.items || [])[b]; if (x2 && lbKeyOf(x2.a)) it = { kind: "ex", q: x2.q, a: lbKeyOf(x2.a), instr: E.instr, t: E.t }; }
           else if (k[0] === "t") { const [a, r, c] = k.slice(1).split(".").map(Number), T = (L.chapter.tables || []).filter(T2 => (T2.rows || []).length)[a], row = T && T.rows[r]; if (row && row[c]) { const gv = Array.isArray(T.given) && T.given.length ? T.given.map(Number) : [0]; it = { kind: "ex", q: (T.title ? T.title + ": " : "") + row.filter((x, ci) => gv.includes(ci)).join(" · ") + (T.cols && T.cols[c] ? " → " + T.cols[c] : ""), a: row[c], t: T.t }; } }
           if (it) out.push(Object.assign(it, { w, k, L, x })); }); });
       out.sort(() => Math.random() - 0.5); setItems(out.slice(0, 20));
