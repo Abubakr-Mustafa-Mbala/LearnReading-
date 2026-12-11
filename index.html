@@ -3307,6 +3307,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbhwacts{display:flex;gap:8px;flex-wrap:wrap}.lbhwst{margin:0;background:#F4EFE2;border-radius:10px;padding:10px 14px;font-size:14px;color:#3C4655}.lbhwst.ok{background:#EAF5EE;color:#1F4D33}
 .lbhwfree{width:100%;min-height:140px;font-size:20px;box-sizing:border-box}.lbmy{font-size:20px;border-bottom:1px solid #999;padding:2px 0}
 
+.lbchoices{font-size:20px;color:#3C4655;background:#F4EFE2;border-radius:8px;padding:4px 10px;display:inline-block;margin:4px 0}
+.lbprint .lbexpic img,.lbprint .lbshots img{max-height:none;width:100%}
+
 </style>
 </head>
 <body>
@@ -37332,6 +37335,29 @@ notify pgrst, 'reload schema';
     await lbSave(P.id, { chapter: c });
     ch.homework_review.forEach(r => { r.from = P.no; });
   }
+  // the pictures an exercise or homework needs: the ones named, else the screen right when he gives it
+  const lbPicsFor = (E, L, fr, pages) => { let pics = [...new Set([].concat(E.pics || [], E.page ? [E.page] : []))].map(id => lbPicOf(id, fr, pages)).filter(Boolean);
+    if (!pics.length && E.t >= 0 && L.frames) pics = L.frames.filter(f => f.p && f.t >= E.t - 30 && f.t <= E.t + 300).sort((a, b) => Math.abs(a.t - E.t) - Math.abs(b.t - E.t)).slice(0, 2).sort((a, b) => a.t - b.t).map(f => ({ path: f.p, label: "The screen at " + lbMMSS(f.t), t: f.t, id: "F" + f.t }));
+    return pics; };
+  // an exercise or homework that is only a picture (match these, answer these): the AI reads the picture and writes out its questions, so each one gets its own answer box
+  async function lbFillItems(L, ch, fr, pages, only) {
+    const jobs = [];
+    ["exercises", "homework"].forEach(kind => (ch[kind] || []).forEach((E, i) => {
+      if (only && only !== kind + i) return;
+      const isMatch = /match|صل|connect/i.test((E.kind || "") + " " + (E.title || "") + " " + (E.instr || ""));
+      if ((E.items || []).length && !(isMatch && !(E.items || []).some(it => (it.choices || []).length))) return;
+      const pics = lbPicsFor(E, L, fr, pages); if (pics.length) jobs.push({ kind, i, E, pics });
+    }));
+    for (const J of jobs) {
+      const content = [{ type: "text", text: "An exercise from an Arabic lesson. Title: " + (J.E.title || "") + ". Instruction: " + (J.E.instr || "") + (J.E.where ? ". Where: " + J.E.where : "") +
+        ((J.E.items || []).length ? "\nKnown answers from the teacher: " + JSON.stringify(J.E.items) : "") + "\nThe board, screen or book page with it:" }];
+      J.pics.forEach(p => content.push({ type: "image", source: { type: "url", url: publicUrl(p.path) } }));
+      content.push({ type: "text", text: 'Write out every question of this exercise exactly as shown, in its order and numbering, so the student can answer each one. For matching: one item per picture or line to match, q = its number and a few words saying what the picture shows (e.g. "1. a lion"), choices = all the words offered, copied exactly with their harakat. For other questions, q = the question as written. a = the answer only if the teacher gave it (see known answers), else empty. Reply as JSON: {"items":[{"q":"","choices":[],"a":""}]}' });
+      try { const r = await lbClaude(content, "You copy exercises from pictures for a student's workbook, exactly as printed. Never invent questions that aren't in the picture. Reply with JSON only.", 4000);
+        if ((r.items || []).length) { ch[J.kind][J.i].items = r.items; ch[J.kind][J.i].pics = J.pics.map(p => p.id || null).filter(Boolean).concat(J.E.pics || []).filter((x, k, A) => A.indexOf(x) === k); } } catch (e) {}
+    }
+    return jobs.length;
+  }
   // the whole lesson put together from its notes (also "Write it again" in a lesson)
   async function lbMerge(L, notes) {
     const book = (store.s.lbBooks || []).find(b => b.id === L.book) || {};
@@ -37352,6 +37378,7 @@ notify pgrst, 'reload schema';
     // the board's words travel with their pictures
     const boards = {}; notes.forEach(n => (n.board || []).forEach(x => { if (x && x.frame) boards[x.frame] = { ar: x.ar || "", en: x.en || "", note: x.note || "" }; }));
     ch.boards = Object.assign(boards, (L.chapter && L.chapter.boards) || {});
+    try { const frX = t => (L.frames || []).find(f => "F" + f.t === t && f.p); await lbFillItems(L, ch, frX, {}); } catch (e) {}
     return ch;
   }
   // the book's own pages and cards, put into pictures and read once, so the chapter can show the page he opens
@@ -37789,7 +37816,8 @@ notify pgrst, 'reload schema';
     </span>`;
   }
   function LbWorkbook({ L, ch, W, edit, onSaveW, onSave, onPlay, fr, pages, onPage, print }) {
-    const [show, setShow] = useState(false);
+    const [show, setShow] = useState(false), [fill, setFill] = useState(null);
+    const makeQs = async ei => { setFill(ei); try { await lbKeys(); const c2 = JSON.parse(JSON.stringify(ch)); await lbFillItems(L, c2, fr, pages, "exercises" + ei); onSave(c2); } catch (e) { toast(String((e && e.message) || e)); } setFill(null); };
     if (!W && !print) return html`<p class="help">Loading…</p>`;
     const W2 = W || { answers: {}, review: {} };
     const set = (path, v) => onSave(lbPut(ch, path, v));
@@ -37803,16 +37831,17 @@ notify pgrst, 'reload schema';
         ${print ? null : html`<div class="lbwbr"><small>${right} of ${total} right</small><div class="lbbar"><i style=${"width:" + Math.round(100 * right / Math.max(1, total)) + "%"}></i></div>
           <div class="seg"><button class=${!show ? "on" : ""} onClick=${() => setShow(false)}>Practise</button><button class=${show ? "on" : ""} onClick=${() => setShow(true)}>Answers</button></div></div>`}</header>
       ${EX.map((E, ei) => { const S = secAt(E.t || 0), hint = S ? html`<button class="linkbtn" onClick=${() => onPlay(S.t)}>${S.title} (${lbMMSS(S.t)})</button>` : null;
-        let pics = [...new Set([].concat(E.pics || [], E.page ? [E.page] : []))].map(id => lbPicOf(id, fr, pages)).filter(Boolean);
-        if (!pics.length && E.t >= 0 && L.frames) pics = L.frames.filter(f => f.p && f.t >= E.t - 30 && f.t <= E.t + 300).sort((a, b) => Math.abs(a.t - E.t) - Math.abs(b.t - E.t)).slice(0, 2).sort((a, b) => a.t - b.t).map(f => ({ path: f.p, label: "The screen at " + lbMMSS(f.t), t: f.t }));
+        const pics = lbPicsFor(E, L, fr, pages);
         const isMatch = E.kind === "match" && (E.items || []).filter(it => it.a).length >= 2, opts = isMatch ? [...new Set((E.items || []).map(it => String(it.a || "").trim()).filter(Boolean))].sort() : null;
         return html`<section class="lbexs" key=${ei}>
           <div class="lbsech"><h2 dir="auto">${ei + 1}. <${LbMix} v=${E.title || "Exercise"}/></h2><span class="lbwhere">${E.where ? html`<small dir="auto">${E.where}</small>` : null}${print ? null : html`<${LbTime} t=${E.t} onPlay=${onPlay}/>`}</span></div>
           ${E.instr ? html`<p class="lbinstr" dir="auto"><${LbMix} v=${E.instr}/></p>` : null}
           ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
+          ${!print && pics.length && (!(E.items || []).length || (/match|صل|connect/i.test((E.kind || "") + (E.title || "") + (E.instr || "")) && !(E.items || []).some(it => (it.choices || []).length))) ? html`<button class="btn" disabled=${fill != null} onClick=${() => makeQs(ei)}>${fill === ei ? "Reading the picture…" : "Make the questions from the picture"}</button>` : null}
           <ol class="lbitems">${(E.items || []).map((it, ii) => { const ip = it.pic && lbPicOf(it.pic, fr, pages);
             return html`<li key=${ii} class="lbitem">
             <div class="lbq">${ip ? html`<img class="lbqpic" loading="lazy" src=${publicUrl(ip.path)} alt="" onClick=${() => onPage(ip)}/>` : null}${edit ? html`<${LbTx} v=${it.q} ar=${lbIsAr(it.q)} edit=${edit} onSet=${v => set(["exercises", ei, "items", ii, "q"], v)}/>` : html`<span dir="auto"><${LbMix} v=${it.q}/></span>`}</div>
+            ${print && (it.choices || []).length ? html`<div class="lbchoices lbarab" dir="rtl">${it.choices.join("   ·   ")}</div>` : null}
             ${print ? html`<div class="lbblank"></div>`
               : edit ? html`<label class="fl"><span>The teacher's answer (leave empty if he didn't give one)</span><input class="arin lbarab" dir="rtl" value=${it.a || ""} onChange=${e => set(["exercises", ei, "items", ii, "a"], e.target.value)}/></label>`
               : html`<${LbAnswer} k=${"e" + ei + "." + ii} it=${it} W=${W2} onSaveW=${onSaveW} show=${show} hint=${hint} opts=${opts}/>`}
@@ -37827,8 +37856,9 @@ notify pgrst, 'reload schema';
   // homework: what he set, your answers, and his answers once he goes over it in a later lesson
   function LbHomework({ s, L, ch, W, edit, onSaveW, onSave, onPlay, fr, pages, onPage, print }) {
     const H = ch.homework || [], W2 = W || { answers: {}, review: {} }, B = ((s && s.lbBooks) || []).find(b => b.id === L.book) || {};
-    const [mark, setMark] = useState(false);
+    const [mark, setMark] = useState(false), [fill, setFill] = useState(null);
     if (!H.length) return html`<div class="dempty"><p>He didn't set homework in this lesson.</p></div>`;
+    const makeQs = async hi => { setFill(hi); try { await lbKeys(); const c2 = JSON.parse(JSON.stringify(ch)); await lbFillItems(L, c2, fr, pages, "homework" + hi); if ((c2.homework[hi].items || []).length) onSave(c2); else toast("No questions could be read from the picture."); } catch (e) { toast(String((e && e.message) || e)); } setFill(null); };
     const mine = k => ((W2.answers || {})[k] || {}).v || "";
     const setMine = (k, v) => onSaveW(Object.assign({}, W2, { answers: Object.assign({}, W2.answers, { [k]: Object.assign({}, (W2.answers || {})[k] || {}, { v }) }) }));
     const asText = () => [(B.title || "") + (B.teacher ? " · " + B.teacher : ""), "Homework · Lesson " + L.no + (L.title ? ": " + L.title : ""), ""].concat(...H.map((h, hi) => [(hi + 1) + ". " + (h.title || "Homework") + (h.where ? " (" + h.where + ")" : ""), h.instr || ""].concat(...(h.items || []).map((it, ii) => ["   " + (ii + 1) + ") " + (it.q || ""), "      My answer: " + (mine("h" + hi + "." + ii) || "…")]), [""]))).join("\n");
@@ -37837,9 +37867,9 @@ notify pgrst, 'reload schema';
     const checked = H.find(h => h.checked) && H.find(h => h.checked).checked;
     return html`<div class="lbwb">
       <header class="lbwbhead"><div><small>HOMEWORK · LESSON ${L.no}</small><h1>Homework</h1></div>
-        ${print ? null : html`<div class="lbhwacts"><button class="btn slim sec" onClick=${copy}>Copy</button><button class="btn slim sec" onClick=${send}>Send</button><button class="btn slim sec" onClick=${() => lbPrintHomework(s, L, ch, W2)}>Save as PDF</button></div>`}</header>
+        ${print ? null : html`<div class="lbhwacts"><button class="btn slim sec" onClick=${copy}>Copy</button><button class="btn slim sec" onClick=${send}>Send</button><button class="btn slim sec" onClick=${() => lbPrintHomework(s, L, ch, W2, pages)}>Save as PDF</button></div>`}</header>
       ${print ? null : html`<p class=${"lbhwst" + (checked ? " ok" : "")}>${checked ? html`He went over it in Lesson ${checked.no}${checked.t != null ? html` · <button class="linkbtn" onClick=${() => onPlay(checked.t)}>hear it ▸ ${lbMMSS(checked.t)}</button>` : null}. ${mark ? "" : html`<button class="linkbtn" onClick=${() => setMark(true)}>Check my answers</button>`}` : "Not gone over yet. When he goes through it in a later lesson, his answers appear here by themselves."}</p>`}
-      ${H.map((h, hi) => { let pics = [...new Set([].concat(h.pics || [], h.page ? [h.page] : []))].map(id => lbPicOf(id, fr, pages)).filter(Boolean);
+      ${H.map((h, hi) => { const pics = lbPicsFor(h, L, fr, pages);
         return html`<section class="lbexs" key=${hi}>
         <div class="lbsech"><h2 dir="auto">${hi + 1}. <${LbMix} v=${h.title || "Homework"}/></h2><span class="lbwhere">${h.where ? html`<small dir="auto">${h.where}</small>` : null}${print ? null : html`<${LbTime} t=${h.t} onPlay=${onPlay}/>`}</span></div>
         ${h.instr ? html`<p class="lbinstr" dir="auto"><${LbMix} v=${h.instr}/></p>` : null}
@@ -37847,22 +37877,24 @@ notify pgrst, 'reload schema';
         ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
         ${(h.items || []).length ? html`<ol class="lbitems">${h.items.map((it, ii) => { const k = "h" + hi + "." + ii, my = mine(k), key = lbKeyOf(it.a), ok = key && my && lbNorm(my) === lbNorm(key);
           return html`<li key=${ii} class="lbitem"><div class="lbq">${edit ? html`<${LbTx} v=${it.q} ar=${lbIsAr(it.q)} edit=${edit} onSet=${v => onSave(lbPut(ch, ["homework", hi, "items", ii, "q"], v))}/>` : html`<span dir="auto"><${LbMix} v=${it.q}/></span>`}</div>
+            ${(it.choices || []).length ? html`<div class="lbchoices lbarab" dir="rtl">${it.choices.join("   ·   ")}</div>` : null}
             ${print ? (my ? html`<div class="lbarab lbmy" dir="rtl">${my}</div>` : html`<div class="lbblank"></div>`)
+              : (it.choices || []).length ? html`<span class="lbans"><select class=${"arin lbarab lbin" + (mark && key ? (ok ? " ok" : " bad") : "")} dir="rtl" value=${my} aria-label="Your answer" onChange=${e => setMine(k, e.target.value)}><option value="">اِخْتَرْ…</option>${it.choices.map(o => html`<option key=${o} value=${o}>${o}</option>`)}</select></span>`
               : html`<span class="lbans"><input class=${"arin lbarab lbin" + (mark && key ? (ok ? " ok" : " bad") : "")} dir="rtl" value=${my} placeholder="اُكْتُبْ هُنَا" aria-label="Your answer" onChange=${e => setMine(k, e.target.value)}/></span>`}
             ${!print && mark && key ? html`<span class="lbfb">${ok ? "Right." : html`His answer: <b class="lbarab" dir="rtl">${key}</b>`}${it.note ? " " + it.note : ""}</span>` : null}</li>`; })}</ol>`
-          : html`<p class="help">Do it in your notebook or on the book page${print ? "." : ", or write it here:"}</p>${print ? null : html`<textarea class="arin lbarab lbhwfree" dir="auto" value=${mine("h" + hi)} placeholder="اُكْتُبْ هُنَا" onChange=${e => setMine("h" + hi, e.target.value)}></textarea>`}`}
+          : html`${!print && pics.length ? html`<button class="btn" disabled=${fill != null} onClick=${() => makeQs(hi)}>${fill === hi ? "Reading the picture…" : "Make the questions from the picture"}</button>` : null}<p class="help">Or do it in your notebook or on the book page${print ? "." : ", or write it here:"}</p>${print ? null : html`<textarea class="arin lbarab lbhwfree" dir="auto" value=${mine("h" + hi)} placeholder="اُكْتُبْ هُنَا" onChange=${e => setMine("h" + hi, e.target.value)}></textarea>`}`}
         ${(h.extra || []).length && !print ? html`<div class="lbrule"><small>HIS ANSWERS</small>${h.extra.map((x, i) => html`<p key=${i} dir="auto">${x.q} → <b class="lbarab" dir="rtl">${x.a}</b></p>`)}</div>` : null}
       </section>`; })}
     </div>`;
   }
-  async function lbPrintHomework(s, L, ch, W) {
+  async function lbPrintHomework(s, L, ch, W, pages) {
     const w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups for this site to save it."); return; }
     const head = [...document.querySelectorAll('link[rel="stylesheet"],style')].map(x => x.outerHTML).join("");
     w.document.open(); w.document.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Homework · Lesson " + L.no + "</title>" + head + "<style>" + LB_PRINT_CSS + "</style></head><body><div id='lbp'></div></body></html>"); w.document.close();
     const noop = () => {}, fr = t => (L.frames || []).find(f => "F" + f.t === t && f.p);
     render(html`<div class="lbprint"><div class="lbpbar"><b>Homework · Lesson ${L.no}</b><button class="btn" onClick=${() => w.print()}>Save as PDF</button><small>Choose “Save as PDF” as the printer.</small></div>
-      <article class="lbpaper"><${LbHomework} s=${s} L=${L} ch=${ch} W=${W} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${{}} onPage=${noop} print=${true}/></article></div>`, w.document.getElementById("lbp"));
-    setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 2000);
+      <article class="lbpaper"><${LbHomework} s=${s} L=${L} ch=${ch} W=${W} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages || {}} onPage=${noop} print=${true}/></article></div>`, w.document.getElementById("lbp"));
+    setTimeout(() => lbPrintReady(w), 300);
   }
   function LbWords({ ch, edit, onSave, onPlay }) {
     const V = ch.vocab || [], set = (path, v) => onSave(lbPut(ch, path, v));
@@ -37874,6 +37906,14 @@ notify pgrst, 'reload schema';
         ${w.plural ? html`<small class="lbarab" dir="rtl">ج ${w.plural}</small>` : null}
         ${edit ? html`<${LbTx} v=${w.en} edit=${edit} onSet=${v => set(["vocab", i, "en"], v)}/>` : html`<span dir="auto">${w.en || ""}</span>`}
         <${LbTime} t=${w.t} onPlay=${onPlay}/></div>`)}</div></div>`;
+  }
+  // a printed page waits for its pictures (they load late otherwise and come out blank)
+  async function lbPrintReady(w) {
+    try { w.document.querySelectorAll("img").forEach(i => { i.loading = "eager"; }); } catch (e) {}
+    const imgs = [...w.document.images];
+    await Promise.race([Promise.all(imgs.map(i => i.complete && i.naturalWidth ? 0 : new Promise(r => { i.onload = i.onerror = r; }))), new Promise(r => setTimeout(r, 15000))]);
+    try { await w.document.fonts.ready; } catch (e) {}
+    try { w.focus(); w.print(); } catch (e) {}
   }
   // the whole book (or one lesson) as a printed book: cover, contents, each lesson then its workbook
   async function lbPrintBook(s, bookId, only) {
@@ -37901,12 +37941,12 @@ notify pgrst, 'reload schema';
             ${(l.chapter.exercises || []).length || (l.chapter.tables || []).some(T => (T.rows || []).length) ? html`<article class="lbpaper"><${LbWorkbook} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}
             ${(l.chapter.homework || []).length ? html`<article class="lbpaper"><${LbHomework} s=${s} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}`; })}
       </div>`, w.document.getElementById("lbp"));
-      setTimeout(() => { const go = () => { try { w.focus(); w.print(); } catch (e) {} }; try { w.document.fonts.ready.then(go, go); } catch (e) { go(); } }, 2500);
+      setTimeout(() => lbPrintReady(w), 300);
     } catch (e) { try { w.close(); } catch (er) {} toast(errText(e)); }
   }
   const LB_PRINT_CSS = "@page{size:A4;margin:14mm}html,body{background:#fff!important;color:#1F2A33;height:auto!important;overflow:visible!important}body{margin:0 auto;max-width:800px;padding:12px}" +
     ".lbprint .lbpaper{box-shadow:none!important;border:1px solid #E8E0CC;margin:0 0 14px!important;width:auto!important;padding:28px 36px!important;break-after:page;page-break-after:always}" +
-    ".lbprint button,.lbprint .lbtime,.lbprint .seg{display:none!important}.lbprint img{max-width:100%;break-inside:avoid}.lbprint figure,.lbprint table,.lbprint .lbrule,.lbprint .lbexrow,.lbprint .lbitem{break-inside:avoid}" +
+    ".lbprint button,.lbprint .lbtime,.lbprint .seg{display:none!important}.lbprint button.lbexpic,.lbprint button.lbpref{display:flex!important;border:1px solid #E8E0CC}.lbprint .lbexpic small{display:block}.lbprint img{max-width:100%;break-inside:avoid}.lbprint figure,.lbprint table,.lbprint .lbrule,.lbprint .lbexrow,.lbprint .lbitem{break-inside:avoid}" +
     ".lbprint .lbshots img{max-height:300px;object-fit:contain}.lbprint .lbblank{display:block;border-bottom:1px solid #999;height:30px;min-width:120px}" +
     ".lbcover{min-height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:3px double #C9A55A;border-radius:12px;margin-bottom:14px;break-after:page;page-break-after:always;background:#FFFDF7}" +
     ".lbcover small{letter-spacing:.2em;color:#A8741A;font:700 13px Inter,sans-serif}.lbcover h1{font:700 44px Amiri,Georgia,serif;margin:6px 0 0;color:#10233F}.lbcover p{margin:0;font-size:18px}.lbcover i{color:#64748b}" +
