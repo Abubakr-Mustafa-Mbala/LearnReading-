@@ -3253,7 +3253,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbhead{text-align:center;border-bottom:1px solid #E8E0CC;padding-bottom:22px}
 .lbhead>small{font-size:12px;font-weight:700;letter-spacing:.2em;color:#A8741A}
 .lbhead h1{margin:8px 0 0;font-size:40px;font-weight:700;color:#10233F;line-height:1.5}
-.lbsubt{font-size:18px;color:#3C4655}.lbsubt.big{font-size:26px;font-weight:700;color:#10233F;margin-top:8px}
+.lbsubt{font-size:18px;color:#3C4655}.lbsubt.lbsubtbig{font-size:26px;font-weight:700;color:#10233F;margin-top:8px}
 .lbhead p{margin:14px auto 0;max-width:580px;font-size:15px;line-height:1.6;color:#5B6270}
 .lbch{display:flex;flex-direction:column;gap:30px}
 .lbsec{display:flex;flex-direction:column;gap:12px}
@@ -37786,7 +37786,7 @@ notify pgrst, 'reload schema';
     return html`<div class="lbch">
       <header class="lbhead"><small>LESSON ${L.no}</small>
         ${ch.title_ar ? html`<h1 class="lbarab" dir="rtl">${ch.title_ar}</h1>` : null}
-        <div class=${ch.title_ar ? "lbsubt" : "lbsubt big"} dir="auto">${L.title || ch.title || ""}</div>
+        <div class=${ch.title_ar ? "lbsubt" : "lbsubt lbsubtbig"} dir="auto">${L.title || ch.title || ""}</div>
         ${ch.summary ? html`<p dir="auto"><${LbMix} v=${ch.summary}/></p>` : null}</header>
       ${(ch.sections || []).map((S, si) => { const shots = (S.board || []).map(id => ({ id, f: fr(id), b: (ch.boards || {})[id] || {} })).filter(x => x.f || x.b.ar);
         return html`<section class="lbsec" key=${si}>
