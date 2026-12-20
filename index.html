@@ -3317,6 +3317,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbdel{opacity:.55}.lbdel:hover{opacity:1}
 .lbbin{padding:8px 16px 12px;border-top:1px dashed var(--line)}.lbbinrow{padding:6px 0;gap:8px;flex-wrap:wrap}.lbbinrow .lbrm{min-width:140px}
 
+.ovneeds:empty{display:none}
 </style>
 </head>
 <body>
@@ -35389,7 +35390,6 @@ notify pgrst, 'reload schema';
         : html`<div class="ytwrap"><div class="yterr"><${Ic.film} size=${30}/><b>The video isn't added yet</b></div></div>`}
       ${!teacher ? html`<${WatchedBar} ranges=${mine.ranges} dur=${(g && g.dur) || mine.dur || lesson.ytSecs || 0} live=${live.current}/>` : null}
       ${!teacher && onAsk ? html`<button class="askmoment" onClick=${ask}><${Ic.qa} size=${20}/><span>Ask about this moment <i>(${fmtDur(g ? g.t : 0)})</i></span><${Ic.chev} size=${18}/></button>` : null}
-      ${yt ? html`<a class="linkbtn ytout" href=${"https://www.youtube.com/watch?v=" + lesson.yt} target="_blank" rel="noopener"><${Ic.yt} size=${16}/>Open on YouTube</a>` : null}
     </div>`;
   }
   // the teacher makes a YouTube lesson: paste the link, check it plays, give it a title
@@ -35764,7 +35764,7 @@ notify pgrst, 'reload schema';
     return html`<figure class="nbfig nbyt">
       ${on ? html`<div class="nbytbox"><iframe src=${"https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1"} title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
         : html`<button class="nbytbox" onClick=${() => setOn(true)} aria-label="Play the video here"><img src=${"https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"} alt="" loading="lazy"/><span class="nbplay">▶</span></button>`}
-      <figcaption>${cap ? html`<span dir="auto">${cap}</span>` : null}<a href=${url || "https://www.youtube.com/watch?v=" + id} target="_blank" rel="noopener">Open in YouTube ↗</a></figcaption>
+      ${cap ? html`<figcaption><span dir="auto">${cap}</span></figcaption>` : null}
     </figure>`;
   }
   // what's on a lesson's page before you add anything: its summary, its words (with pictures), its tables, or its board
@@ -36671,7 +36671,7 @@ notify pgrst, 'reload schema';
         <${DashIcon} name=${next.kind === "youtube" ? "yt" : next.kind === "live" ? "live" : "bookOpen"} tint="blue"/>
         <span class="dcm"><small>${nst.opened ? "Continue" : "Next lesson"} · ${cname} · ${lessonNo(next.id)} of ${L.length}</small><b dir="auto">${next.title || "Lesson " + lessonNo(next.id)}</b>${nst.opened && nst.pct ? html`<span class="sbar"><i style=${"width:" + nst.pct + "%"}></i></span>` : null}</span>
         <span class="btn slim">${nst.opened ? "Resume" : "Start"}</span></button>` : html`<div class="dempty"><p>No lessons yet. Your teacher is getting them ready.</p></div>`}
-      <div class="lsech"><h2>Today</h2><button class="btn slim sec" onClick=${() => setSheet("week")}><${Ic.cal} size=${15}/>Whole week</button></div>
+      ${!today.length && !hwTodo.length && !rest && !nx && !(plan && subjects.some(c => ((plan.days || {})[c] || []).includes(new Date().getDay()))) ? null : html`<div class="lsech"><h2>Today</h2><button class="btn slim sec" onClick=${() => setSheet("week")}><${Ic.cal} size=${15}/>Whole week</button></div>
       <div class="sday">
         ${rest ? html`<div class="sdrow"><span class="sdt"><${Ic.rest} size=${20}/></span><span class="dcm"><b>Rest day</b><small>Nothing is expected of you today</small></span></div>` : null}
         ${today.map(t => html`<div class="sdrow" key=${t.id}><span class="sdt"><b>${t.at}</b><small>${t.mins} min</small></span><span class="dcm"><b>${t.kind === "recite" ? "Recitation" : "Live class"} · ${courseName(t.course)}</b><small>${[t.host, t.note, t.shifted ? "your time" : ""].filter(Boolean).join(" · ") || "Class time"}</small></span><${JoinLink} t=${t}/></div>`)}
@@ -36679,7 +36679,7 @@ notify pgrst, 'reload schema';
             return html`<button class="sdrow" key=${"p" + c} onClick=${() => { if (c !== course) setSubj(c); else if (nl) openL(nl.id); }}><span class="sdt"><${Ic.book} size=${20}/></span><span class="dcm"><b>Study · ${courseName(c)}</b><small>${nl ? (plan.pace || 1) + " lesson" + ((plan.pace || 1) === 1 ? "" : "s") + ": " + (nl.title || "next lesson") : "All lessons done"}</small></span><${Ic.chev} size=${18}/></button>`; }) : null}
         ${hwTodo.slice(0, 3).map(m => html`<button class="sdrow" key=${m.id} onClick=${() => openL(m.lesson, m.id)}><span class="sdt"><${Ic.book} size=${20}/></span><span class="dcm"><b>Homework · lesson ${lessonNo(m.lesson) || ""}</b><small>${exLabel(hwData(m))}${(() => { const t = dueTag(hwData(m), null); return t ? html` · <span class=${"duetxt " + t[0]}>${t[1]}</span>` : ""; })()}</small></span><${Ic.chev} size=${18}/></button>`)}
         ${!today.length && !hwTodo.length && !rest && !(plan && subjects.some(c => ((plan.days || {})[c] || []).includes(new Date().getDay()))) ? html`<p class="help sdnone">${nx ? "No class today. Next class " + whenLabel(nx.d) + "." : "Nothing set for today. Keep going with your next lesson."}</p>` : null}
-      </div>
+      </div>`}
       ${exams.filter(x => x.k !== "marked" || Date.now() - (x.a ? x.a.startedAt : 0) < 14 * 864e5).length ? html`<div class="lsech"><h2>Exams</h2></div><div class="sday">${exams.map(exRow)}</div>` : null}
       ${(s.schemaVer || 0) >= 17 ? html`<${ReciteStudent} s=${s} st=${st} subjects=${subjects}/>` : null}
       ${(s.schemaVer || 0) >= 19 ? html`<${ComingUp} s=${s} courses=${subjects}/>` : null}
@@ -36710,8 +36710,7 @@ notify pgrst, 'reload schema';
         ${L.slice(0, upto + 1).some(l => (l.nb || []).some(b => b.k === "mem" && String(b.v || "").trim())) ? html`<button class="ovneed" onClick=${() => setSheet("mem")}><${DashIcon} name="star" tint="orange"/><span class="dcm"><b>To memorise</b><small>${L.slice(0, upto + 1).reduce((n, l) => n + (l.nb || []).filter(b => b.k === "mem" && String(b.v || "").trim()).length, 0)} to know by heart · test yourself</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${roomsOn(s) ? html`<${StudentRooms} s=${s}/>` : null}
         <${OfflineRow} s=${s} st=${st} course=${course}/>
-        <button class="ovneed" onClick=${() => setSheet("ex")}><${DashIcon} name="file" tint="blue"/><span class="dcm"><b>My exercise book</b><small>Your homework and exercises</small></span><${Ic.chev} size=${18}/></button>
-        ${board && !(s.books || []).some(b => (b.course || "ar") === course && (b.kind || "book") === "book" && b.shared) ? html`<button class="ovneed" onClick=${() => setSheet("books")}><${DashIcon} name="library" tint="green"/><span class="dcm"><b>Books</b><small>The class's books, as printed</small></span><${Ic.chev} size=${18}/></button>` : null}
+        ${mine.some(m => m.kind === "hw" && m.student === st.id) || (s.books || []).some(b => b.kind === "paper" && (b.course || "ar") === (board ? course : "read") && b.shared) ? html`<button class="ovneed" onClick=${() => setSheet("ex")}><${DashIcon} name="file" tint="blue"/><span class="dcm"><b>My exercise book</b><small>Your homework and exercises</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${(board && isArCourse(course) && (!s.orgOn || s.org === "main")) || (s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf) ? html`<button class="ovneed" onClick=${() => setSheet("mushaf")}><${DashIcon} name="bookOpen" tint="green"/><span class="dcm"><b>The Mushaf</b><small>Page by page, with recitation and bookmarks</small></span><${Ic.chev} size=${18}/></button>
           <button class="ovneed" onClick=${() => setSheet("words")}><${DashIcon} name="alif" tint="purple"/><span class="dcm"><b>Vocabulary</b><small>The words of your lessons, and what you've learned</small></span><${Ic.chev} size=${18}/></button>` : null}
       </div>`;
@@ -36719,12 +36718,12 @@ notify pgrst, 'reload schema';
     else body = html`
       <div class="sme"><span class="av big" style=${"background:" + (st.color || COLORS[0])}>${initial(st.name)}</span><b dir="auto">${st.name}</b><small dir="auto">${subjects.map(courseName).join(" · ")}${org ? " · " + org.name : ""}</small></div>
       <div class="ovneeds">
-        <button class="ovneed" onClick=${() => setSheet("report")}><${DashIcon} name="chart" tint="blue"/><span class="dcm"><b>My report</b><small>Lessons, exams and your teacher's comment</small></span><${Ic.chev} size=${18}/></button>
+        ${String(st.comment || "").trim() || reportFor(s, st, subjects, true).rows.some(r => r.done || r.ex.length) ? html`<button class="ovneed" onClick=${() => setSheet("report")}><${DashIcon} name="chart" tint="blue"/><span class="dcm"><b>My report</b><small>Lessons, exams and your teacher's comment</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${(s.schemaVer || 0) >= 19 ? (() => { const T = termNow(s), a = regStats(s, st.id, null, T ? T.startsOn : null, T ? T.endsOn : null), nr = (s.reports || []).filter(r => r.student === st.id && r.released).length; return html`
-          <button class="ovneed" onClick=${() => setSheet("att")}><${DashIcon} name="tick" tint="green"/><span class="dcm"><b>My attendance</b><small>${a.n ? (a.pct == null ? "—" : a.pct + "%") + (T ? " this term" : "") + " · " + a.absent + " absent" : "Nothing marked yet"}</small></span><${Ic.chev} size=${18}/></button>
-          <button class="ovneed" onClick=${() => setSheet("marks")}><${DashIcon} name="table" tint="purple"/><span class="dcm"><b>My marks</b><small>Every mark your teachers have released</small></span><${Ic.chev} size=${18}/></button>
+          ${a.n ? html`<button class="ovneed" onClick=${() => setSheet("att")}><${DashIcon} name="tick" tint="green"/><span class="dcm"><b>My attendance</b><small>${(a.pct == null ? "—" : a.pct + "%") + (T ? " this term" : "") + " · " + a.absent + " absent"}</small></span><${Ic.chev} size=${18}/></button>` : null}
+          ${subjects.some(c => gbCols(s, c, null).some(col => (col.k === "exam" || (col.a && col.a.released)) && gbCell(s, col, st.id, true))) ? html`<button class="ovneed" onClick=${() => setSheet("marks")}><${DashIcon} name="table" tint="purple"/><span class="dcm"><b>My marks</b><small>Every mark your teachers have released</small></span><${Ic.chev} size=${18}/></button>` : null}
           ${(s.schemaVer || 0) >= 20 && ((s.fee_items || []).length || (s.payments || []).some(p => p.student === st.id)) ? (() => { const F = feeOf(s, st); return html`<button class="ovneed" onClick=${() => setSheet("fees")}><${DashIcon} name="file" tint="orange"/><span class="dcm"><b>Fees and receipts</b><small>${F.balance > 0 ? money(s, F.balance) + " to pay" : "All paid"}</small></span><${Ic.chev} size=${18}/></button>`; })() : null}
-          <button class="ovneed" onClick=${() => setSheet("treps")}><${DashIcon} name="file" tint="gold"/><span class="dcm"><b>My term reports</b><small>${nr ? nr + " ready to see and print" : "Released at the end of each term"}</small></span><${Ic.chev} size=${18}/></button>`; })() : null}
+          ${nr ? html`<button class="ovneed" onClick=${() => setSheet("treps")}><${DashIcon} name="file" tint="gold"/><span class="dcm"><b>My term reports</b><small>${nr + " ready to see and print"}</small></span><${Ic.chev} size=${18}/></button>` : null}`; })() : null}
         ${(s.certificates || []).filter(c => c.student === st.id).map(c => html`<button key=${c.id} class="ovneed" onClick=${() => setSheet({ cert: c })}><${DashIcon} name="award" tint="gold"/><span class="dcm"><b dir="auto">${c.title}</b><small>${courseName(c.course)} · ${c.issuedOn}</small></span><${Ic.chev} size=${18}/></button>`)}
       </div>
       ${(s.schemaVer || 0) >= 26 && org && !s.testPhone ? html`<${SayWords} st=${st} org=${org}/>` : null}
