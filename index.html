@@ -1685,6 +1685,27 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .wbar{display:flex;flex-direction:column;gap:6px}.wbarh{display:flex;justify-content:space-between;color:var(--ink-3)}
 .wtrack{position:relative;height:6px;border-radius:3px;background:var(--paper-2);overflow:hidden}.wtrack i{position:absolute;top:0;bottom:0;background:var(--green);border-radius:3px}
 .muted{color:var(--ink-3)}
+.cdone{margin:2px 12px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);box-shadow:var(--lift);overflow:hidden}
+.cdrow{display:flex;align-items:center;gap:14px;padding:12px 14px;flex-wrap:wrap}
+.cdmark{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 18px 0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--font);cursor:pointer}
+.cdmark .ring{width:24px;height:24px;border-radius:50%;border:2px solid var(--ink-3);display:grid;place-items:center;flex:0 0 auto}
+.cdmark.on{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 8%,var(--card))}
+.cdmark.on .ring{border-color:var(--green);background:var(--green);color:#fff}
+.cdpct{flex:1;min-width:140px;display:flex;flex-direction:column;gap:6px}.cdpct small{color:var(--ink-3);font-size:12.5px}
+.cbar{display:block;height:6px;border-radius:3px;background:var(--paper-2);overflow:hidden}.cbar i{display:block;height:100%;background:var(--green);border-radius:3px;transition:width .4s}
+.cdnext{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;width:100%;padding:12px 14px;border:0;border-top:1px solid var(--line);background:var(--paper);color:var(--ink);text-align:start;font:inherit;cursor:pointer}
+.cdnext .dcm{flex:1 1 200px;min-width:0}.cdnext small{display:block;color:var(--ink-3);font-size:12.5px}.cdnext b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdnext .btn{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.cdstay{display:block;margin:0 auto 10px}
+.cdend{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line);color:var(--green);font-weight:600}
+.cdstat{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--paper-2);color:var(--ink-2);font:600 14px var(--font)}.cdstat.ok{background:color-mix(in srgb,var(--green) 12%,var(--card));color:var(--green)}
+.cdline{display:flex;justify-content:center;margin:8px 0;color:var(--ink-3);font-size:13px}.cdline .linkbtn{display:inline-flex;align-items:center;gap:6px}
+.coutl{margin:0 12px 12px}.coutl .slrow.cur{background:var(--blue-soft)}.coutl .slrow.cur .slst{background:var(--blue);color:var(--on-blue,#fff)}
+.feed.flist{gap:14px;background:transparent;border:0;border-radius:0;overflow:visible}
+.feed.flist>.xpost{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift);padding:14px 16px 8px}.feed.flist>.xpost:last-child{border-bottom:1px solid var(--line)}
+.feed.flist>.xcompose{border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift)}
+.feed.flist .xmedia{margin-left:-56px}.feed.flist .xmedia img,.feed.flist .xmedia video{max-height:620px;object-fit:contain;background:#0B0F16}
+.ed.feedwrap{padding:12px 12px 28px;max-width:640px;margin:0 auto}
 .askmoment{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:12px 14px;background:var(--blue-soft);color:var(--blue);font:600 14.5px var(--font);text-align:left;min-height:48px}.askmoment span{flex:1}.askmoment i{font-style:normal;font-weight:500}
 .ytout{align-self:flex-start}
 .askchip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:31;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:99px;background:var(--navy);color:#fff;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
@@ -6805,6 +6826,79 @@ $$;
 create or replace function public.schema_version() returns int language sql immutable as $$ select 30 $$;
 grant execute on function public.schema_version() to anon, authenticated;
 notify pgrst, 'reload schema';
+
+-- Al-Halaqa: course classes (Mark as complete) and safer staff invites. 22 Dec 2026.
+-- Run once in Supabase (project "Learn how to read") > SQL Editor. Safe to run again.
+
+-- 1. "Mark as complete" is kept as a views record of kind 'done' (the student's own record, like their watching).
+alter table public.views drop constraint if exists views_kind_check;
+alter table public.views add constraint views_kind_check check (kind in ('lesson', 'hw', 'game', 'done'));
+
+-- 2. A spent invite says so plainly, instead of "This class is private".
+create or replace function public.private_signups() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(new.is_anonymous, false) then
+    return new;   -- a student's phone opening a join link (it gets nothing until the link is checked)
+  end if;
+  if not exists (select 1 from public.teachers) then
+    return new;   -- the very first account: you
+  end if;
+  if exists (select 1 from public.org_invites i where i.code = coalesce(new.raw_user_meta_data ->> 'invite', '') and i.used_by is null) then
+    return new;   -- someone with an academy invite
+  end if;
+  if exists (select 1 from public.org_invites i where i.code = coalesce(new.raw_user_meta_data ->> 'invite', '')) then
+    raise exception 'This invite link has already been used. Ask the academy for a new one.';
+  end if;
+  raise exception 'This class is private. Ask the teacher for a join link.';
+end $$;
+
+-- 3. What an invite is for, before anyone signs up: the academy, the roles in its own words, and whether it was used.
+create or replace function public.invite_info(p_code text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when i.code is null then null else jsonb_build_object(
+    'org', o.name,
+    'used', i.used_by is not null,
+    'keys', to_jsonb(case when cardinality(i.roles) > 0 then i.roles else array[i.role] end),
+    'names', (select coalesce(jsonb_agg(nullif(r.name, '') order by k.n), '[]'::jsonb)
+              from unnest(case when cardinality(i.roles) > 0 then i.roles else array[i.role] end) with ordinality k(key, n)
+              left join public.org_roles r on r.org = i.org and r.key = k.key)
+  ) end
+  from (select 1) one
+  left join public.org_invites i on i.code = p_code
+  left join public.orgs o on o.id = i.org;
+$$;
+revoke all on function public.invite_info(text) from public;
+grant execute on function public.invite_info(text) to anon, authenticated;
+
+-- 4. Claiming an invite: never spent on someone already in that academy, and the new person's name goes on the staff list.
+drop function if exists public.claim_staff(text);
+create or replace function public.claim_staff(code text, p_name text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare i public.org_invites; add text[]; cur text[]; nm text := nullif(left(trim(coalesce(p_name, '')), 60), '');
+begin
+  if auth.uid() is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then raise exception 'sign in first'; end if;
+  if public.is_owner() then raise exception 'you are the owner'; end if;
+  select * into i from public.org_invites where org_invites.code = claim_staff.code for update;
+  if i.code is null then raise exception 'invalid invite'; end if;
+  if i.used_by is not null and i.used_by <> auth.uid() then raise exception 'invite already used'; end if;
+  if i.used_by is null and exists (select 1 from public.staff where user_id = auth.uid() and org = i.org) then
+    raise exception 'already in this academy';   -- the invite stays unused for the person it was made for
+  end if;
+  if exists (select 1 from public.staff where user_id = auth.uid() and org <> i.org) then raise exception 'already in another academy'; end if;
+  update public.org_invites set used_by = auth.uid(), used_at = now() where org_invites.code = i.code;
+  add := case when cardinality(i.roles) > 0 then i.roles when i.role = 'media' then array['editor', 'social'] else array[i.role] end;
+  select case when cardinality(roles) > 0 then roles else array[role] end into cur from public.staff where user_id = auth.uid();
+  cur := array(select distinct x from unnest(coalesce(cur, '{}') || add) x);
+  insert into public.staff (user_id, org, role, roles, email, name)
+  values (auth.uid(), i.org, public.role_main_in(i.org, cur), cur, coalesce(auth.jwt() ->> 'email', ''), coalesce(nm, ''))
+  on conflict (user_id) do update set roles = excluded.roles, role = excluded.role, name = coalesce(nullif(excluded.name, ''), public.staff.name);
+  return i.org;
+end $$;
+revoke all on function public.claim_staff(text, text) from public;
+grant execute on function public.claim_staff(text, text) to authenticated;
+
+notify pgrst, 'reload schema';
 </script>
 <script type="text/plain" id="setup-sql">
 -- Al-Halaqa: database setup. Paste all of this into Supabase > SQL Editor and tap Run.
@@ -10565,6 +10659,79 @@ $$;
 create or replace function public.schema_version() returns int language sql immutable as $$ select 30 $$;
 grant execute on function public.schema_version() to anon, authenticated;
 notify pgrst, 'reload schema';
+
+-- Al-Halaqa: course classes (Mark as complete) and safer staff invites. 22 Dec 2026.
+-- Run once in Supabase (project "Learn how to read") > SQL Editor. Safe to run again.
+
+-- 1. "Mark as complete" is kept as a views record of kind 'done' (the student's own record, like their watching).
+alter table public.views drop constraint if exists views_kind_check;
+alter table public.views add constraint views_kind_check check (kind in ('lesson', 'hw', 'game', 'done'));
+
+-- 2. A spent invite says so plainly, instead of "This class is private".
+create or replace function public.private_signups() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(new.is_anonymous, false) then
+    return new;   -- a student's phone opening a join link (it gets nothing until the link is checked)
+  end if;
+  if not exists (select 1 from public.teachers) then
+    return new;   -- the very first account: you
+  end if;
+  if exists (select 1 from public.org_invites i where i.code = coalesce(new.raw_user_meta_data ->> 'invite', '') and i.used_by is null) then
+    return new;   -- someone with an academy invite
+  end if;
+  if exists (select 1 from public.org_invites i where i.code = coalesce(new.raw_user_meta_data ->> 'invite', '')) then
+    raise exception 'This invite link has already been used. Ask the academy for a new one.';
+  end if;
+  raise exception 'This class is private. Ask the teacher for a join link.';
+end $$;
+
+-- 3. What an invite is for, before anyone signs up: the academy, the roles in its own words, and whether it was used.
+create or replace function public.invite_info(p_code text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when i.code is null then null else jsonb_build_object(
+    'org', o.name,
+    'used', i.used_by is not null,
+    'keys', to_jsonb(case when cardinality(i.roles) > 0 then i.roles else array[i.role] end),
+    'names', (select coalesce(jsonb_agg(nullif(r.name, '') order by k.n), '[]'::jsonb)
+              from unnest(case when cardinality(i.roles) > 0 then i.roles else array[i.role] end) with ordinality k(key, n)
+              left join public.org_roles r on r.org = i.org and r.key = k.key)
+  ) end
+  from (select 1) one
+  left join public.org_invites i on i.code = p_code
+  left join public.orgs o on o.id = i.org;
+$$;
+revoke all on function public.invite_info(text) from public;
+grant execute on function public.invite_info(text) to anon, authenticated;
+
+-- 4. Claiming an invite: never spent on someone already in that academy, and the new person's name goes on the staff list.
+drop function if exists public.claim_staff(text);
+create or replace function public.claim_staff(code text, p_name text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare i public.org_invites; add text[]; cur text[]; nm text := nullif(left(trim(coalesce(p_name, '')), 60), '');
+begin
+  if auth.uid() is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then raise exception 'sign in first'; end if;
+  if public.is_owner() then raise exception 'you are the owner'; end if;
+  select * into i from public.org_invites where org_invites.code = claim_staff.code for update;
+  if i.code is null then raise exception 'invalid invite'; end if;
+  if i.used_by is not null and i.used_by <> auth.uid() then raise exception 'invite already used'; end if;
+  if i.used_by is null and exists (select 1 from public.staff where user_id = auth.uid() and org = i.org) then
+    raise exception 'already in this academy';   -- the invite stays unused for the person it was made for
+  end if;
+  if exists (select 1 from public.staff where user_id = auth.uid() and org <> i.org) then raise exception 'already in another academy'; end if;
+  update public.org_invites set used_by = auth.uid(), used_at = now() where org_invites.code = i.code;
+  add := case when cardinality(i.roles) > 0 then i.roles when i.role = 'media' then array['editor', 'social'] else array[i.role] end;
+  select case when cardinality(roles) > 0 then roles else array[role] end into cur from public.staff where user_id = auth.uid();
+  cur := array(select distinct x from unnest(coalesce(cur, '{}') || add) x);
+  insert into public.staff (user_id, org, role, roles, email, name)
+  values (auth.uid(), i.org, public.role_main_in(i.org, cur), cur, coalesce(auth.jwt() ->> 'email', ''), coalesce(nm, ''))
+  on conflict (user_id) do update set roles = excluded.roles, role = excluded.role, name = coalesce(nullif(excluded.name, ''), public.staff.name);
+  return i.org;
+end $$;
+revoke all on function public.claim_staff(text, text) from public;
+grant execute on function public.claim_staff(text, text) to authenticated;
+
+notify pgrst, 'reload schema';
 </script>
 <script>
 (function () {
@@ -11244,9 +11411,16 @@ notify pgrst, 'reload schema';
     const anonUser = !!(session.user && session.user.is_anonymous);
     let who = (await q(sb.rpc("whoami"))) || {};
     let staffInv = null; try { staffInv = JSON.parse(localStorage.getItem("rc.staffInvite") || "null"); } catch (e) {}
-    if (staffInv && staffInv.c && !anonUser && !who.owner) {
-      try { await q(sb.rpc("claim_staff", { code: staffInv.c })); toast("Welcome to " + (staffInv.n || "the academy") + "."); } catch (e) { toast("That academy invite didn't work: it may be used already. Ask for a new one."); }
-      try { localStorage.removeItem("rc.staffInvite"); } catch (e) {}
+    if (staffInv && staffInv.c && !anonUser) {
+      // the invite is used only by the account made or signed in for it, on the invite's own sign-in page (or just confirmed by email for it).
+      // A browser that was already signed in as someone else is asked first, so an invite is never spent on the wrong account.
+      const madeForIt = INV_FRESH || ((session.user && session.user.user_metadata && session.user.user_metadata.invite) === staffInv.c);
+      INV_FRESH = false;
+      if (!madeForIt || who.owner) { store.set({ phase: "invother", email: session.user.email || "", inv: staffInv, invWho: who }); return; }
+      let nm = ""; try { nm = localStorage.getItem("rc.staffName") || (session.user.user_metadata && session.user.user_metadata.name) || ""; } catch (e) {}
+      try { await q(sb.rpc("claim_staff", { code: staffInv.c, p_name: nm || null })); toast("Welcome to " + (staffInv.n || "the academy") + "."); }
+      catch (e) { const m = String((e && e.message) || ""); toast(/already in this academy/.test(m) ? "This account is already part of the academy, so the invite wasn't used. Send it to the new person." : /used/.test(m) ? "That invite link has already been used. Ask for a new one." : "That academy invite didn't work. Ask for a new one."); }
+      try { localStorage.removeItem("rc.staffInvite"); localStorage.removeItem("rc.staffName"); } catch (e) {}
       who = (await q(sb.rpc("whoami"))) || {};
     }
     if (!who.teacher && !who.student && !anonUser) {
@@ -11273,13 +11447,16 @@ notify pgrst, 'reload schema';
     store.set({ phase: "ready" });
     if (who.student && !who.teacher && ver >= 10) sb.rpc("device_hello", { p_label: devLabel() }).then(() => {}, () => {});
   }
-  async function teacherAuth(email, password, create) {
+  var INV_FRESH = false;   // signed in or made on the invite's own page just now: that account may use the invite
+  async function teacherAuth(email, password, create, name) {
     let inv = null; try { inv = JSON.parse(localStorage.getItem("rc.staffInvite") || "null"); } catch (e) {}
+    if (inv && inv.c && name) { try { localStorage.setItem("rc.staffName", name); } catch (e) {} }
     const r = create
-      ? await sb.auth.signUp({ email, password, options: Object.assign({ emailRedirectTo: location.origin + location.pathname }, inv && inv.c ? { data: { invite: inv.c } } : {}) })
+      ? await sb.auth.signUp({ email, password, options: Object.assign({ emailRedirectTo: location.origin + location.pathname }, inv && inv.c ? { data: { invite: inv.c, name: name || "" } } : {}) })
       : await sb.auth.signInWithPassword({ email, password });
     if (r.error) throw r.error;
     if (!r.data || !r.data.session) return "confirm";
+    INV_FRESH = !!(inv && inv.c);
     await enter();
     return "ok";
   }
@@ -18322,6 +18499,22 @@ notify pgrst, 'reload schema';
     ${hint ? html`<p class="help">${hint}</p>` : null}
     <button class="linkbtn" onClick=${() => store.set({ phase: "signin", wantTeacher: true })}>Teacher sign in</button>
   </${Center}>`;
+  function InviteOther({ s }) {
+    const inv = s.inv || {}, w = s.invWho || {}, [busy, setBusy] = useState(false), [info, setInfo] = useState(undefined);
+    useEffect(() => { q(sb.rpc("invite_info", { p_code: inv.c })).then(r => setInfo(r || null), () => setInfo(null)); }, []);
+    const used = !!(info && info.used), gone = info === null, where = (info && info.org) || inv.n || "the academy", as = info ? inviteRoleLabel(info) : "";
+    const drop = () => { try { localStorage.removeItem("rc.staffInvite"); localStorage.removeItem("rc.staffName"); } catch (e) {} };
+    return html`<${Center} wide=${true}>
+      <div class="bigicon"><${Ic.users} size=${50} sw=${1.8}/></div>
+      <p><b>${used ? "This invite link has already been used" : gone ? "This invite link isn't valid any more" : "You're signed in as someone else"}</b></p>
+      <p class="help">${used || gone ? "Ask " + where + " to make a new invite for the person joining." : "This link invites a new staff member to " + where + (as ? " as " + as : "") + ". You're signed in as " + (s.email || "another account") + ". Sign out to accept this invite with the new person's own account."}</p>
+      ${used || gone || info === undefined ? null : html`<button class="btn" disabled=${busy} onClick=${async () => { setBusy(true); await signOut(); }}>Sign out to accept this invite</button>`}
+      ${used || gone || info === undefined || w.owner || w.head ? null : html`<button class="btn quiet" disabled=${busy} onClick=${async () => { setBusy(true); INV_FRESH = true; await enter(); }}>It's for me: join with this account</button>`}
+      <button class="linkbtn" disabled=${busy} onClick=${async () => { setBusy(true); drop(); await enter(); }}>${used || gone ? "Continue" : "Not now, stay signed in"}</button>
+    </${Center}>`;
+  }
+  // the roles an invite gives, in this academy's own words (e.g. Manager)
+  const inviteRoleLabel = info => (info.keys || []).map((k, i) => (info.names && info.names[i]) || (ROLES.find(r => r.k === k) || { t: k }).t).join(", ");
   const NotTeacher = ({ email }) => html`<${Center} wide=${true}>
     <div class="bigicon"><${Ic.lock} size=${54} sw=${1.8}/></div>
     <p><b>${email || "This account"} isn't the teacher of this class.</b></p>
@@ -18408,24 +18601,28 @@ notify pgrst, 'reload schema';
     const inv = useMemo(() => { try { return JSON.parse(localStorage.getItem("rc.staffInvite") || "null"); } catch (e) { return null; } }, []);
     const [open, setOpen] = useState(!!s.wantTeacher || !!inv);
     const [create, setCreate] = useState((!!s.wantTeacher && !!s.fresh) || !!inv);
-    const [email, setEmail] = useState(""), [pw, setPw] = useState("");
+    const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [name, setName] = useState("");
     const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [note, setNote] = useState("");
     const [locked, setLocked] = useState(false);   // the class already has its teacher: only signing in, no new accounts
+    const [info, setInfo] = useState(undefined);   // what the invite is for, and whether it was already used
     useEffect(() => { if (sb) sb.rpc("has_teacher").then(r => { if (r && !r.error && r.data === true) { setLocked(true); if (!inv) setCreate(false); } }).catch(() => {}); }, []);
+    useEffect(() => { if (sb && inv && inv.c) q(sb.rpc("invite_info", { p_code: inv.c })).then(r => setInfo(r || null), () => setInfo(undefined)); }, []);
+    const invUsed = !!(inv && info && info.used), invGone = !!(inv && info === null), invAs = info ? inviteRoleLabel(info) : "", invWhere = (info && info.org) || (inv && inv.n) || "the academy";
     async function go() {
       setErr(""); setNote("");
       if (create && locked && !inv) { setCreate(false); return; }
+      if (inv && create && name.trim().length < 2) { setErr("Write your name, as the team should see it."); return; }
       if (!/.+@.+\..+/.test(email.trim())) { setErr("Enter your email address."); return; }
       if (pw.length < 6) { setErr("The password needs at least 6 characters."); return; }
       setBusy(true);
       try {
-        const r = await teacherAuth(email.trim(), pw, create);
+        const r = await teacherAuth(email.trim(), pw, create, inv ? name.trim().slice(0, 60) : "");
         if (r === "confirm") { setNote("Account made. Supabase sent you a confirmation email: tap its link, then sign in here. (Or turn off Confirm email in Supabase and sign in straight away.)"); setCreate(false); }
       } catch (e) {
         const m = String((e && e.message) || "");
         setErr(/Invalid login/i.test(m) ? "Wrong email or password."
           : /already registered|already exists/i.test(m) ? "That email already has an account. Sign in instead."
-          : /private|Database error saving new user/i.test(m) ? "This class is private: only its teacher signs in here. Students open the join link from their teacher."
+          : /private|Database error saving new user/i.test(m) ? (inv ? "This invite link has already been used, or isn't valid any more. Ask " + invWhere + " for a new one." : "This class is private: only its teacher signs in here. Students open the join link from their teacher.")
           : /not confirmed/i.test(m) ? "Confirm your email first (check your inbox), or turn off Confirm email in Supabase."
           : /fetch|network|load failed/i.test(m) ? "No connection. Try again."
           : m || "That didn't work. Try again.");
@@ -18441,9 +18638,12 @@ notify pgrst, 'reload schema';
     </${Center}>`;
     return html`<div class="setup">
       <div class="brandhero sm"><span class="bmark"><${Ic.halaqa} size=${44}/></span><b>Al-Halaqa</b></div>
-      <h1>${inv ? (create ? "Join " + (inv.n || "the academy") : "Sign in to join " + (inv.n || "the academy")) : create ? "Create your teacher account" : "Teacher sign in"}</h1>
-      ${inv ? html`<p class="help">You've been invited to join ${inv.n || "an academy"}. ${create ? "Make your account with your email and a password." : "Sign in with your account."}</p>` : create ? html`<p class="help">The first account made here becomes the teacher of this class.</p>` : null}
+      <h1>${inv ? (invUsed ? "This invite has already been used" : invGone ? "This invite isn't valid any more" : create ? "Join " + invWhere : "Sign in to join " + invWhere) : create ? "Create your teacher account" : "Teacher sign in"}</h1>
+      ${inv && (invUsed || invGone) ? html`<p class="help">Each invite link works once. Ask ${invWhere} to make a new one for you.</p>`
+        : inv ? html`<p class="help">You've been invited to join ${invWhere}${invAs ? " as " + invAs : ""}. ${create ? "Make your account with your name, your email and a password." : "Sign in with your account."}</p>` : create ? html`<p class="help">The first account made here becomes the teacher of this class.</p>` : null}
       <div class="card">
+        ${inv && create ? html`<div class="field"><label for="nm">Your name</label>
+          <input id="nm" autocomplete="name" maxlength="60" value=${name} onInput=${e => setName(e.target.value)} placeholder="As the team should see it"/></div>` : null}
         <div class="field"><label for="em">Email</label>
           <input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value=${email} onInput=${e => setEmail(e.target.value)}/></div>
         <div class="field"><label for="pw">Password</label>
@@ -18663,7 +18863,7 @@ notify pgrst, 'reload schema';
     </div>`;
   }
 
-  function Msg({ m, role, teacher, pst, lessons, onGoto, onRetry, onDel, onPhoto, msgs, onHw, onAns }) {
+  function Msg({ m, role, teacher, pst, lessons, onGoto, onRetry, onDel, onPhoto, msgs, onHw, onAns, course }) {
     if (m.kind === "hwmark") return null;
     if (m.kind === "hw" || m.kind === "hwans") {
       const mine = m.from === role;
@@ -18673,6 +18873,10 @@ notify pgrst, 'reload schema';
       </div>`;
     }
     const me = m.from === role;
+    if (m.kind === "pass" && course) {
+      const ni = m.next ? lessons.findIndex(l => l.id === m.next) : -1;
+      return html`<div class="cdline">${ni >= 0 ? html`<button class="linkbtn" onClick=${() => onGoto(m.next)}>Moved on to lesson ${ni + 1}<${Ic.arrow} size=${14}/></button>` : "Moved on"}</div>`;
+    }
     if (m.kind === "pass") {
       const ni = m.next ? lessons.findIndex(l => l.id === m.next) : -1;
       const li = lessons.findIndex(l => l.id === m.lesson), fresh = Date.now() - m.at < 36e5;
@@ -18868,6 +19072,40 @@ notify pgrst, 'reload schema';
     };
     setTimeout(tryIt, 150);
   }
+  // a course class: under each lesson, "Mark as complete" and straight on to the next one (nobody passes anyone, nothing is marked)
+  function CourseDone({ lesson, idx, lessons, state, ended, onGo }) {
+    const x = state.get(lesson.id) || {}, next = lessons[idx + 1] || null, [busy, setBusy] = useState(false), [left, setLeft] = useState(null);
+    const doneN = lessons.filter(l => (state.get(l.id) || {}).done).length, pct = lessons.length ? Math.round(doneN / lessons.length * 100) : 0;
+    async function mark(on) { if (busy) return false; setBusy(true); try { await markLesson(lesson.id, on); setBusy(false); return true; } catch (e) { toast(errText(e)); setBusy(false); return false; } }
+    async function goNext() { setLeft(null); if (!x.done && !(await mark(true))) return; if (next) onGo(next.id); }
+    // the video reached its end: the lesson counts as complete, and the next one opens in a few seconds unless they stay
+    useEffect(() => { if (!ended) return; let dead = false; (async () => { const ok = x.done || (await mark(true)); if (!dead && ok && next) setLeft(5); })(); return () => { dead = true; }; }, [ended]);
+    useEffect(() => { if (left == null) return; if (left <= 0) { setLeft(null); if (next) onGo(next.id); return; } const t = setTimeout(() => setLeft(left - 1), 1000); return () => clearTimeout(t); }, [left]);
+    return html`<section class=${"cdone" + (x.done ? " ok" : "")} aria-label="Your progress">
+      <div class="cdrow">
+        <button class=${"cdmark" + (x.done ? " on" : "")} disabled=${busy} aria-pressed=${x.done ? "true" : "false"} onClick=${() => mark(!x.done)}><span class="ring">${x.done ? html`<${Ic.tick} size=${14} sw=${3}/>` : null}</span>${x.done ? "Completed" : "Mark as complete"}</button>
+        <span class="cdpct"><small>${doneN} of ${lessons.length} complete</small><span class="cbar"><i style=${"width:" + pct + "%"}></i></span></span>
+      </div>
+      ${next ? html`<button class="cdnext" disabled=${busy} onClick=${goNext}>
+          <span class="dcm"><small>${left != null ? "Next lesson in " + left + "…" : "Up next · lesson " + (idx + 2) + " of " + lessons.length}</small><b dir="auto">${next.title || "Lesson " + (idx + 2)}</b></span>
+          <span class="btn slim">${x.done ? "Continue" : "Complete and continue"}<${Ic.arrow} size=${16}/></span></button>
+        ${left != null ? html`<button class="linkbtn cdstay" onClick=${() => setLeft(null)}>Stay on this lesson</button>` : null}`
+        : x.done ? html`<div class="cdend"><${Ic.tick} size=${18} sw=${2.6}/><span>You've completed every lesson in this course.</span></div>` : null}
+    </section>`;
+  }
+  // a course class: every lesson, by module, with what's complete (the student's own list, beside the lesson)
+  function CourseOutline({ s, lessons, state, upto, vIdx, onPick }) {
+    const course = (lessons[0] && lessons[0].course) || "", units = (s.units || []).filter(u => u.course === course);
+    const groups = (units.length ? [{ id: null, title: "" }].concat(units) : [{ id: null, title: "" }])
+      .map(g => ({ g, ls: lessons.map((l, i) => [l, i]).filter(([l]) => (g.id === null ? !l.unit || !units.some(u => u.id === l.unit) : l.unit === g.id)) })).filter(x => x.ls.length);
+    return html`<section class="coutl" aria-label="Course content"><div class="lsech"><h2>Course content</h2></div>
+      ${groups.map(({ g, ls }) => html`<div class="olunit" key=${g.id || "x"}>${g.id ? html`<div class="oluh"><span class="oluht"><span class="dcm"><b dir="auto">${g.title}</b><small>${ls.filter(([l]) => (state.get(l.id) || {}).done).length} of ${ls.length} complete</small></span></span></div>` : null}
+        ${ls.map(([l, i]) => { const x = state.get(l.id) || {}, locked = i > upto, cur = i === vIdx;
+          return html`<button key=${l.id} class=${"slrow" + (x.done ? " done" : locked ? " locked" : "") + (cur ? " cur" : "")} disabled=${locked} aria-current=${cur ? "true" : null} onClick=${() => onPick(l.id)}>
+            <span class="slst">${x.done ? html`<${Ic.tick} size=${15} sw=${3}/>` : locked ? html`<${Ic.lock} size=${14}/>` : html`<b>${i + 1}</b>`}</span>
+            <span class="dcm"><b dir="auto">${l.title || "Lesson " + (i + 1)}</b><small>${cur ? "You're here" : x.done ? "Complete" : locked ? "Opens when the lesson before is complete" : x.pct ? "Watched " + x.pct + "%" : l.ytSecs ? fmtDur(l.ytSecs) : "Lesson " + (i + 1)}</small></span></button>`; })}</div>`)}
+    </section>`;
+  }
   function Room({ s, ix, student, mode, onBack, startEditing, focus, shell, uptoIdx }) {
     useBack(onBack, !!onBack);
     const teacher = mode === "teacher";
@@ -18937,6 +19175,10 @@ notify pgrst, 'reload schema';
     const endRef = useRef(null);
     const uploaded = useRef(new Map());
     const lid = lesson ? lesson.id : null;
+    const cf = courseFlow(student.course);   // a course class: complete and continue, no passing
+    const cst = useMemo(() => (cf ? lessonState(s, student.id, lessons) : null), [cf, s.views, lessons, student.id]);
+    const [ended, setEnded] = useState(0);
+    useEffect(() => { setEnded(0); }, [lid]);
 
     const mine = s.msgs.filter(m => m.student === student.id && m.kind !== "demo");
     const cids = new Set(mine.map(m => m.cid).filter(Boolean));
@@ -19105,7 +19347,7 @@ notify pgrst, 'reload schema';
       if (teacher && m.test) nodes.push(html`<div class="testtag" key=${"tt" + m.id}>🧪 From your test phone</div>`);
       nodes.push(html`<${Msg} key=${m.cid || m.id} m=${m} role=${role} teacher=${teacher} pst=${pst} lessons=${lessons}
         onGoto=${id => setViewId(id)} onRetry=${() => deliver(m)} onDel=${() => delMsg(m)} onPhoto=${setLightbox}
-        msgs=${mine} onHw=${openHw} onAns=${openAns}/>`);
+        msgs=${mine} onHw=${openHw} onAns=${openAns} course=${cf}/>`);
     }
 
     const hint = turn && turn.cue.tile && turn.tries >= 2 ? turn.cue : null;
@@ -19136,7 +19378,7 @@ notify pgrst, 'reload schema';
       ${teacher ? html`<header class="rhead">
         <button class="iconbtn" onClick=${onBack} aria-label="Back to students"><${Ic.back}/></button>
         <span class="av" style=${"background:" + (student.color || COLORS[0])}>${initial(student.name)}</span>
-        <div class="rtitle"><b>${student.name || "Student"}</b><small>On lesson ${uIdx + 1} of ${lessons.length}</small></div>
+        <div class="rtitle"><b>${student.name || "Student"}</b><small>${cf ? lessons.filter(l => (cst.get(l.id) || {}).done).length + " of " + lessons.length + " lessons complete" : "On lesson " + (uIdx + 1) + " of " + lessons.length}</small></div>
         <button class="iconbtn" onClick=${() => setActOpen(true)} aria-label="Activity" title="Activity"><${Ic.chart} size=${22}/></button>
         <button class="iconbtn" onClick=${() => setBookOpen(true)} aria-label="Their exercise book" title="Exercise book"><${Ic.book} size=${22}/></button>
         <button class="iconbtn" onClick=${() => setEditing(true)} aria-label="Student settings and join link" title="Settings and join link"><${Ic.edit} size=${22}/></button>
@@ -19150,12 +19392,14 @@ notify pgrst, 'reload schema';
         return html`<button class="answerbar" onClick=${() => { setViewId(m0.lesson); flashMsg(m0.id); }}>🔔 <b>${asked ? "Teacher answered" : "New from teacher"}</b><span>Lesson ${li + 1}</span><${Ic.down} size=${18}/></button>`;
       })() : null}
       ${shell && !teacher ? html`<header class="rhead slesh"><button class="iconbtn" onClick=${onBack} disabled=${!onBack} aria-label="Back"><${Ic.back}/></button>
-        <div class="rtitle"><b dir="auto">${lesson.title || "Lesson " + (vIdx + 1)}</b><small>Lesson ${vIdx + 1} of ${lessons.length}</small></div>
+        <div class="rtitle"><b dir="auto">${lesson.title || "Lesson " + (vIdx + 1)}</b><small>Lesson ${vIdx + 1} of ${lessons.length}${cf ? " · " + Math.round(lessons.filter(l => (cst.get(l.id) || {}).done).length / Math.max(1, lessons.length) * 100) + "% complete" : ""}</small></div>
         <button class="iconbtn" disabled=${vIdx <= 0} onClick=${() => setViewId(lessons[vIdx - 1].id)} aria-label="The lesson before"><${Ic.back} size=${20}/></button>
         <button class="iconbtn flip" disabled=${vIdx >= uIdx} onClick=${() => setViewId(lessons[vIdx + 1].id)} aria-label="The next lesson"><${Ic.back} size=${20}/></button></header>` : null}
       ${shell && !teacher ? null : html`<${Rail} lessons=${lessons} uIdx=${uIdx} vIdx=${vIdx} unreadBy=${unreadBy} teacher=${teacher} onPick=${setViewId} onBook=${teacher ? null : () => setBookOpen(true)} onNotebook=${teacher ? null : () => setNbBook(true)} onFight=${teacher || (ar && !lessons.some(l => (l.words || []).filter(w => w.en).length >= 1)) || !student.games || !gamesOn(store.s) ? null : () => setFight("hub")} onMushaf=${arabicCls && !teacher ? () => setArOpen("mushaf") : null} onWords=${arabicCls && !teacher ? () => setArOpen("words") : null} onBooks=${ar && !teacher && (s.books || []).some(b => b.shared && (b.kind || "book") === "book" && (b.course || "ar") === student.course) ? () => setArOpen("books") : null} bell=${teacher ? null : student.id}/>`}</div><div class="rs1">
       ${teacher ? html`<div class="tact">
-        ${vIdx === uIdx
+        ${cf ? (() => { const x = cst.get(lesson.id) || {};
+            return html`<span class=${"cdstat" + (x.done ? " ok" : "")}>${x.done ? html`<${Ic.tick} size=${16} sw=${2.8}/>Completed${x.at ? " " + new Date(x.at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""}` : x.pct ? "Not complete yet · watched " + x.pct + "%" : x.opened ? "Opened, not complete yet" : "Not started yet"}</span>`; })()
+          : vIdx === uIdx
           ? html`<button class="btn pass" onClick=${pass}><${Ic.tick} size=${20} sw=${2.8}/>Pass lesson ${vIdx + 1}</button>`
           : html`<button class="btn sec" onClick=${makeCurrent}>Make lesson ${vIdx + 1} the current one</button>`}
         <button class="btn quiet" onClick=${() => setHwEdit(true)}><${Ic.book} size=${18}/>Exercise</button>
@@ -19177,7 +19421,7 @@ notify pgrst, 'reload schema';
       ${teacher && L.on && L.mode !== "write" ? html`<${LiveTools} lesson=${lesson} tool=${ltool} setTool=${setLtool} pen=${lpen} setPen=${setLpen} stage=${liveStage}/>` : null}
       ${turn && !teacher ? html`<div class="turnbar" role="status"><span class="tbh">✋</span><div><b>Your turn!</b><span>${turn.cue.tile ? "Say the answer out loud, then tap it on the board." + (turn.tries >= 2 ? " Look — it's glowing." : "") : "Say it out loud: read it, or answer the teacher's question. Then tap ▶ Continue."}</span></div>${turn.cue.tile ? null : html`<button class="btn slim" onClick=${resume}>▶ Continue</button>`}</div>` : null}
       </div><div class="rmain">
-      ${media && !(L.on && L.mode === "write") ? html`<${MediaLesson} lesson=${lesson} teacher=${teacher} onAsk=${t => { setAskAt(t); setTimeout(() => { const el = document.querySelector(".composer textarea, .composer input"); if (el) el.focus(); scrollEnd(); }, 60); }}/>` : null}
+      ${media && !(L.on && L.mode === "write") ? html`<${MediaLesson} lesson=${lesson} teacher=${teacher} onEnd=${cf && !teacher ? () => setEnded(n => n + 1) : null} onAsk=${t => { setAskAt(t); setTimeout(() => { const el = document.querySelector(".composer textarea, .composer input"); if (el) el.focus(); scrollEnd(); }, 60); }}/>` : null}
       ${ar && showClass && nPages > 1 ? html`<div class="pgbar arpg"><button class="chip" disabled=${pgNow <= 0} onClick=${() => goPage(pgNow - 1)} aria-label="The concept before">‹</button><b><span dir="auto">${pageNow.title || "Concept " + (pgNow + 1)}</span><small dir="ltr">${pgNow + 1} of ${nPages}${following ? " · follows the explanation" : ""}</small></b><button class="chip" disabled=${pgNow >= nPages - 1} onClick=${() => goPage(pgNow + 1)} aria-label="The next concept">›</button></div>` : null}
       ${showClass ? html`<${ClassroomPlayer} lesson=${lesson} number=${vIdx + 1} k=${"explain:" + lid} src=${srcFor(lesson.explain)} secs=${lesson.explainSecs} cues=${lesson.cues || []} ix=${ix}
         onTile=${onTile} waiting=${!!turn} cheer=${flash && flash.ok ? flash : null} page=${ar ? pgNow : null}/>` : null}
@@ -19192,8 +19436,10 @@ notify pgrst, 'reload schema';
         stage=${(showClass ? null : explFx.stage) || liveStage} clip=${(showClass ? null : explFx.clip) || (L.on && L.clip) || null} onClipEnd=${explFx.clip && !showClass ? explFx.endClip : () => live.set({ clip: null })} strip=${!showClass && hasStrip(lesson.cues)}
         onPen=${teacher && L.on && ltool === "pen" ? d => live.fx({ k: "o", s: "pen", col: lpen, r: d.r, c: d.c, pts: d.pts, dur: round2(d.dur) }) : null} penCol=${lpen}
         voice=${!showClass && lesson.explain && pst.key === "explain:" + lid ? { src: srcFor(lesson.explain), secs: lesson.explainSecs, k: "explain:" + lid } : null}/>`}
+      ${cf && !teacher && !L.on ? html`<${CourseDone} key=${lid} lesson=${lesson} idx=${vIdx} lessons=${lessons} state=${cst} ended=${ended} onGo=${id => setViewId(id)}/>` : null}
       </div><div class="rs2">
       ${ar ? html`<${ArLessonExtras} s=${s} lesson=${lesson} student=${student} teacher=${teacher}/>` : null}
+      ${cf && !teacher && lessons.length > 1 ? html`<${CourseOutline} s=${s} lessons=${lessons} state=${cst} upto=${uIdx} vIdx=${vIdx} onPick=${setViewId}/>` : null}
       <section class="book" aria-label="Messages">
         <div class="thread">${nodes}</div>
         <div class="end" ref=${endRef}></div>
@@ -30167,26 +30413,30 @@ notify pgrst, 'reload schema';
       </div></div>
       ${poster ? html`<${PosterMaker} s=${s} onClose=${() => setPoster(false)} onUse=${f => { setPoster(false); setKind("photo"); setFile(f); }}/>` : null}</div>`;
   }
-  function FeedPage({ s, teacher, onClose }) {
-    useBack(onClose, !!onClose);
+  // the posts, newest first, one clean column: each post its own card, videos full width
+  function FeedList({ s, teacher }) {
     const F = useFeed(s), [cmp, setCmp] = useState(false), [cmt, setCmt] = useState(() => { const x = FEED_CM; FEED_CM = null; return x; });
     const list = (F.L || []).filter(p => teacher || Date.parse(p.publish_at) <= Date.now());
-    return html`<div class="full sheetpage" role="dialog" aria-label="Feed"><div class="fhead"><span class="bktitle"><${Ic.mega} size=${22}/>${teacher ? "Feed" : "From your teachers"}</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
-      <div class="sbody"><div class="ed feed">
+    return html`<div class="feed flist">
         ${teacher ? html`<button class="xcompose" onClick=${() => setCmp(true)}><span class="xav">${feedAcct(s).logo ? html`<img src=${feedAcct(s).logo} alt=""/>` : html`<b>${(feedAcct(s).name[0] || "A").toUpperCase()}</b>`}</span><span class="xph">What's new for your students?</span><span class="btn slim">Post</span></button>` : null}
         ${F.L == null ? html`<p class="help">Loading…</p>` : list.length ? list.map(p => html`<${PostCard} key=${p.id} s=${s} F=${F} p=${p} teacher=${teacher} onComments=${setCmt}/>`) : html`<div class="dempty"><p>${teacher ? "Nothing posted yet. A reminder, a benefit, a photo from class: it all goes here." : "Nothing here yet."}</p></div>`}
-      </div></div>
+      </div>
       ${cmp ? html`<${PostCompose} s=${s} onClose=${() => setCmp(false)} onDone=${() => { setCmp(false); F.load(); }}/>` : null}
-      ${cmt ? html`<${PostComments} s=${s} F=${F} p=${cmt} teacher=${teacher} onClose=${() => setCmt(null)}/>` : null}
+      ${cmt ? html`<${PostComments} s=${s} F=${F} p=${cmt} teacher=${teacher} onClose=${() => setCmt(null)}/>` : null}`;
+  }
+  function FeedPage({ s, teacher, onClose }) {
+    useBack(onClose, !!onClose);
+    return html`<div class="full sheetpage" role="dialog" aria-label="Feed"><div class="fhead"><span class="bktitle"><${Ic.mega} size=${22}/>${teacher ? "Feed" : "Updates"}</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
+      <div class="sbody"><div class="ed feedwrap"><${FeedList} s=${s} teacher=${teacher}/></div></div>
     </div>`;
   }
   let FEED_CM = null;   // comments to open when the feed page opens from home
   // the latest post or two, on the student's home
   function FeedPeek({ s, onAll }) {
-    const F = useFeed(s, 6), list = (F.L || []).filter(p => Date.parse(p.publish_at) <= Date.now()).slice(0, 2);
+    const F = useFeed(s, 6), list = (F.L || []).filter(p => Date.parse(p.publish_at) <= Date.now()).slice(0, 3);
     if (!list.length) return null;
-    return html`<div class="lsech"><h2>From your teachers</h2><button class="linkbtn" onClick=${onAll}>See all</button></div>
-      <div class="feed fpeek">${list.map(p => html`<${PostCard} key=${p.id} s=${s} F=${F} p=${p} teacher=${false} onComments=${x => { FEED_CM = x; onAll(); }}/>`)}</div>`;
+    return html`<div class="lsech"><h2>Latest updates</h2><button class="linkbtn" onClick=${onAll}>See all</button></div>
+      <div class="feed flist fpeek">${list.map(p => html`<${PostCard} key=${p.id} s=${s} F=${F} p=${p} teacher=${false} onComments=${x => { FEED_CM = x; onAll(); }}/>`)}</div>`;
   }
   function AcademyJoin({ s }) {
     const O = s.orgInfo || { id: s.org || "main", name: "", settings: {} }, S = O.settings || {}, head = can(s, "site"), boss = isHead(s);
@@ -31562,7 +31812,7 @@ notify pgrst, 'reload schema';
     const L = (staff || []).slice().sort((a, b) => (staffRoles(b).includes("head") ? 1 : 0) - (staffRoles(a).includes("head") ? 1 : 0) || nameOf(a).localeCompare(nameOf(b)));
     return html`<div class="card staffcard"><div class="cardh"><${DashIcon} name="users" tint="navy"/><span><b>${main ? "People helping you" : "Staff and roles"}</b><small>${staff ? staff.length + " " + (staff.length === 1 ? "person" : "people") : "Loading…"}${head ? " · tap someone to change their roles" : ""}</small></span></div>
       ${staff == null ? null : L.length ? html`<div class="stafflist">${L.map(u => { const R = staffRoles(u), mayEdit = head && v21 && (s.platform || !R.includes("head"));
-          return html`<button key=${u.user_id} class="staffrow" disabled=${!mayEdit} onClick=${() => setEdit(u)}><span class="av" style=${"background:" + COLORS[Math.abs([...String(u.user_id)].reduce((n, c) => n * 31 + c.charCodeAt(0), 7)) % COLORS.length]}>${initial(nameOf(u))}</span><span class="dcm"><b>${nameOf(u)}</b>${u.email && u.name ? html`<small>${u.email}</small>` : null}<${RoleChips} roles=${R}/></span>${mayEdit ? html`<${Ic.chev} size=${18}/>` : null}</button>`; })}</div>`
+          return html`<button key=${u.user_id} class="staffrow" disabled=${!mayEdit} onClick=${() => setEdit(u)}><span class="av" style=${"background:" + COLORS[Math.abs([...String(u.user_id)].reduce((n, c) => n * 31 + c.charCodeAt(0), 7)) % COLORS.length]}>${initial(nameOf(u))}</span><span class="dcm"><b>${roleName(R[0])}: ${nameOf(u)}</b>${u.email && u.name ? html`<small>${u.email}</small>` : null}${R.length > 1 ? html`<${RoleChips} roles=${R}/>` : null}</span>${mayEdit ? html`<${Ic.chev} size=${18}/>` : null}</button>`; })}</div>`
         : html`<p class="help">${main ? "Only you so far." : "No staff yet."}</p>`}
       ${head ? html`<button class="btn sec" onClick=${() => setInv(true)}><${Ic.plus} size=${18}/>Invite someone</button>` : null}
       ${head && (s.schemaVer || 0) >= 23 ? html`<button class="btn quiet" onClick=${() => setMg(true)}><${Ic.edit} size=${18}/>This academy's roles: rename, hide, make your own</button>` : null}
@@ -34812,6 +35062,19 @@ notify pgrst, 'reload schema';
   const arLessonCache = new WeakMap();
   const RTL_LANGS = ["ar", "ur", "fa", "he", "ps"];
   function classOf(course) { return (store.s.classes || []).find(c => c.id === course) || null; }
+  // a course class (like an online course): each lesson is marked complete and the next one follows; nobody passes anyone and nothing is marked.
+  // Workplace classes are course classes unless their settings choose School.
+  function courseFlow(course) { const C = classOf(course), k = C && C.look ? C.look.flow : null; return k === "course" || (k !== "school" && !!(C && C.look && C.look.work)); }
+  // the student marks a lesson complete (or not complete): a new record each time, and the latest one counts, on any phone
+  async function markLesson(lessonId, on) {
+    if (!sb || store.s.isOwner || !store.s.sid || !lessonId) return false;
+    const row = { id: uid(), student: store.s.sid, lesson: lessonId, kind: "done", ref: on ? null : "off", secs: 0, dur: 0, watched: [], jumps: [] };
+    const r = await sb.from("views").insert(row);
+    if (r && r.error) throw r.error;
+    const now = Date.now();
+    store.set({ views: (store.s.views || []).concat({ id: row.id, student: row.student, lesson: lessonId, kind: "done", ref: row.ref, test: !!store.s.testPhone, openedAt: now, updatedAt: now, secs: 0, dur: 0, watched: [], jumps: [] }) });
+    return true;
+  }
   // only the Arabic class (and an academy's classes taught in Arabic) get harakat, the Arabic keyboard, Arabic placeholders and the Mushaf
   function isArCourse(course) { if (!course || course === "ar") return true; const c = classOf(course); return !!(c && c.lang === "ar"); }
   function courseRtl(course) { if (!course || course === "ar") return true; const c = classOf(course); return !!(c && RTL_LANGS.includes(c.lang)); }
@@ -35367,7 +35630,7 @@ notify pgrst, 'reload schema';
       ${gap ? html`<small class="muted">You skipped ${fmtDur(gap[0])}–${fmtDur(gap[1])}. It counts as watched once you see it.</small>` : null}</div>`;
   }
   // a YouTube lesson (or a recorded video) for the student, and for the teacher looking at a student's page
-  function MediaLesson({ lesson, teacher, onAsk }) {
+  function MediaLesson({ lesson, teacher, onAsk, onEnd }) {
     const api = useRef(null), vref = useRef(null), [, tick] = useState(0), live = useRef([]);
     const mine = useMyWatched(teacher ? null : lesson.id);
     const yt = lesson.kind === "youtube" && lesson.yt;
@@ -35385,8 +35648,8 @@ notify pgrst, 'reload schema';
     const ask = () => { const g = getT(); try { api.current && api.current.pauseVideo && api.current.pauseVideo(); vref.current && vref.current.pause(); } catch (e) {} onAsk && onAsk(g ? Math.floor(g.t) : 0); };
     const g = getT();
     return html`<div class="medles">
-      ${yt ? html`<${YtPlayer} id=${lesson.yt} start=${teacher ? 0 : start} onApi=${p => { api.current = p; }}/>`
-        : vid ? html`<div class="ytwrap"><video ref=${vref} class="vidles" src=${srcFor(vid.a)} controls playsinline preload="metadata" onLoadedMetadata=${e => { if (!teacher && start) e.target.currentTime = start; }}></video></div>`
+      ${yt ? html`<${YtPlayer} id=${lesson.yt} start=${teacher ? 0 : start} onApi=${p => { api.current = p; }} onEnd=${onEnd ? () => { try { localStorage.removeItem(posKey); } catch (e) {} onEnd(); } : null}/>`
+        : vid ? html`<div class="ytwrap"><video ref=${vref} class="vidles" src=${srcFor(vid.a)} controls playsinline preload="metadata" onEnded=${onEnd ? () => { try { localStorage.removeItem(posKey); } catch (e) {} onEnd(); } : null} onLoadedMetadata=${e => { if (!teacher && start) e.target.currentTime = start; }}></video></div>`
         : html`<div class="ytwrap"><div class="yterr"><${Ic.film} size=${30}/><b>The video isn't added yet</b></div></div>`}
       ${!teacher ? html`<${WatchedBar} ranges=${mine.ranges} dur=${(g && g.dur) || mine.dur || lesson.ytSecs || 0} live=${live.current}/>` : null}
       ${!teacher && onAsk ? html`<button class="askmoment" onClick=${ask}><${Ic.qa} size=${20}/><span>Ask about this moment <i>(${fmtDur(g ? g.t : 0)})</i></span><${Ic.chev} size=${18}/></button>` : null}
@@ -35602,14 +35865,21 @@ notify pgrst, 'reload schema';
   }
   function ClassSettings({ s, course, onClose, onApp }) {
     useBack(onClose, true);
-    const C = classOf(course), board = course !== "read", pace = (C && C.look && C.look.pace) || "teacher", chat = !(C && C.look && C.look.chat === false);
+    const C = classOf(course), board = course !== "read", cf = !!C && courseFlow(course), pace0 = (C && C.look && C.look.pace) || "teacher", pace = cf && pace0 === "teacher" ? "next" : pace0, chat = !(C && C.look && C.look.chat === false);
     const setLook = async p => { if (!C) return; try { await update("classes/" + C.id, { look: Object.assign({}, C.look || {}, p) }); } catch (e) { toast(errText(e)); } };
+    const paces = cf ? [["next", "In order", "Each lesson opens when the one before is complete"], ["open", "Every lesson is open", "They choose their own order"]]
+      : [["teacher", "You pass each student", "Best for small classes you follow closely"], ["next", "The next lesson opens when one is watched", "Self-paced: good for big academies"], ["open", "Every lesson is open", "Students choose their own order"]];
     return html`<div class="full sheetpage" role="dialog" aria-label="Class settings"><div class="fhead"><span class="bktitle"><${Ic.gear} size=${22}/>Settings · <span dir="auto">${courseName(course)}</span></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="ed csets">
         ${C ? html`<${CoverPick} s=${s} C=${C}/>` : null}
         ${C ? html`<${WorkPick} C=${C} setLook=${setLook}/>` : null}
+        ${C && board ? html`<section class="card nowork"><b class="csh">How progress shows</b>
+          <div class="seg" role="radiogroup" aria-label="How progress shows">
+            <button role="radio" aria-checked=${!cf ? "true" : "false"} class=${!cf ? "on" : ""} onClick=${() => setLook({ flow: "school" })}>School</button>
+            <button role="radio" aria-checked=${cf ? "true" : "false"} class=${cf ? "on" : ""} onClick=${() => setLook({ flow: "course" })}>Course</button></div>
+          <p class="help">${cf ? "Like an online course: each lesson is marked complete and the next one follows straight away. No passing, marks or medals." : "Teacher-led: you pass each student, and marks and exams show."}</p></section>` : null}
         ${board ? html`<section class="card"><b class="csh">How students move on</b>
-          <div class="ovpace">${[["teacher", "You pass each student", "Best for small classes you follow closely"], ["next", "The next lesson opens when one is watched", "Self-paced: good for big academies"], ["open", "Every lesson is open", "Students choose their own order"]].map(([k, t, d]) => html`<button key=${k} class=${"kindrow" + (pace === k ? " on" : "")} disabled=${!C && k !== "teacher"} onClick=${() => setLook({ pace: k })} aria-pressed=${pace === k}><span class="dcm"><b>${t}</b><small>${d}</small></span>${pace === k ? html`<${Ic.tick} size=${18}/>` : null}</button>`)}</div>
+          <div class="ovpace">${paces.map(([k, t, d]) => html`<button key=${k} class=${"kindrow" + (pace === k ? " on" : "")} disabled=${!C && k !== "teacher"} onClick=${() => setLook({ pace: k })} aria-pressed=${pace === k}><span class="dcm"><b>${t}</b><small>${d}</small></span>${pace === k ? html`<${Ic.tick} size=${18}/>` : null}</button>`)}</div>
           ${!C ? html`<p class="help">Your own Arabic class always lets you pass each student yourself.</p>` : null}</section>` : null}
         ${C ? html`<section class="card"><div class="prow"><span class="dcm"><b>Students can message you</b><small>Text and voice messages on each lesson. Off: they can still use Q&A.</small></span><button class=${"swt" + (chat ? " on" : "")} role="switch" aria-checked=${chat ? "true" : "false"} onClick=${() => setLook({ chat: !chat })}><i></i></button></div></section>` : null}
         ${C ? html`<section class="card"><b class="csh">Students' cameras in live classes</b>
@@ -36572,24 +36842,32 @@ notify pgrst, 'reload schema';
   /* ================= the student's side: Home (today), Learn (the course), Library, Me ================= */
   // how far a student is through each lesson, from their own watching records (never a guess)
   function lessonState(s, sid, L) {
-    const by = new Map();
+    const by = new Map(), marks = new Map();
+    const st = (s.students || []).find(x => x.id === sid), cf = courseFlow((L[0] && L[0].course) || (st && st.course));
     for (const v of s.views || []) {
-      if (v.student !== sid || v.kind !== "lesson") continue;
+      if (v.student !== sid) continue;
       if (v.test && store.s.isOwner) continue;   // your test phone's visits never count in what you see
+      // "Mark as complete" in a course class: the latest mark for a lesson counts
+      if (v.kind === "done") { const m = marks.get(v.lesson); if (!m || (v.openedAt || 0) >= m.at) marks.set(v.lesson, { at: v.openedAt || 0, on: v.ref !== "off" }); continue; }
+      if (v.kind !== "lesson") continue;
       const o = by.get(v.lesson) || { ranges: [], dur: 0, opened: 0 };
       o.dur = Math.max(o.dur, v.dur || 0); o.opened = Math.max(o.opened, v.openedAt || 0); for (const r of v.watched || []) watchAdd(o.ranges, r[0], r[1]); by.set(v.lesson, o);
     }
     const out = new Map();
     for (const l of L) {
-      const o = by.get(l.id), dur = (o && o.dur) || l.ytSecs || l.explainSecs || 0;
+      const o = by.get(l.id), mk = marks.get(l.id), dur = (o && o.dur) || l.ytSecs || l.explainSecs || 0;
       const got = o ? Math.min(dur || 0, watchSum(o.ranges)) : 0, pct = dur ? Math.round(got / dur * 100) : 0;
-      out.set(l.id, { opened: !!o, pct, done: !!o && (dur ? pct >= 60 : true), at: o ? o.opened : 0 });
+      // school classes: watched 60% counts as done. Course classes: marked complete, or the video watched almost to the end
+      const auto = !!o && (dur ? pct >= (cf ? 90 : 60) : !cf);
+      out.set(l.id, { opened: !!o || !!mk, pct, done: mk ? mk.on : auto, marked: !!(mk && mk.on), at: mk && mk.on ? mk.at : o ? o.opened : 0 });
     }
     return out;
   }
   // which lessons a student may open: you pass them (the class's default), the next opens when one is watched, or all open
+  // (a course class never waits for a pass: the next lesson opens when the one before is complete)
   function studentUpto(st, L, state) {
-    const C = classOf(st.course), pace = (C && C.look && C.look.pace) || "teacher";
+    const C = classOf(st.course); let pace = (C && C.look && C.look.pace) || "teacher";
+    if (pace === "teacher" && courseFlow(st.course)) pace = "next";
     const u = Math.max(0, L.findIndex(l => l.id === st.unlocked));
     if (pace === "open") return L.length - 1;
     if (pace === "next") { let i = 0; while (i < L.length - 1 && (state.get(L[i].id) || {}).done) i++; return Math.max(u, i); }
@@ -36613,6 +36891,7 @@ notify pgrst, 'reload schema';
       done(); if (k === "book") { setLinkBook(id); setSheet("books"); } else setOpen({ lesson: id });
     }, [s.books, s.lessons, s.ar_lessons, course]);
     const Lv = useLive();
+    const roomsL = useRooms(s);   // the academy's rooms (only to know whether the Library has anything in it)
     const state = useMemo(() => lessonState(s, st.id, L), [s.views, L]);
     const upto = studentUpto(st, L, state);
     useBack(() => setTab("home"), tab !== "home" && !open);
@@ -36628,7 +36907,7 @@ notify pgrst, 'reload schema';
     const liveCard = liveRow && !Lv.on && liveNo !== liveRow.startedAt ? html`<div class="livecall" role="alert"><span class="lcdot"></span><span class="dcm"><b>Your class is live now</b><small dir="auto">${courseName(liveCourse(s, liveRow.lesson, st) || course)}</small></span>
       <button class="btn slim lcjoin" onClick=${joinLive}>Join</button><button class="btn slim quiet" onClick=${() => setLiveNo(liveRow.startedAt)}>Not now</button></div>` : null;
     if (Lv.on || open) return html`<${Room} key=${st.id + course + (open ? open.lesson + (open.msg || "") : "")} s=${v.s} ix=${v.ix} student=${st} mode="student" shell=${true} uptoIdx=${upto} focus=${open || null} onBack=${Lv.on ? null : () => setOpen(null)}/>`;
-    const cname = courseName(course);
+    const cname = courseName(course), cf = courseFlow(course);
     const org = s.orgInfo && s.org !== "main" ? s.orgInfo : null, brand = org ? org.name : "Al-Halaqa";
     const units = (s.units || []).filter(u => u.course === course);
     const doneN = L.filter(l => (state.get(l.id) || {}).done).length;
@@ -36651,19 +36930,25 @@ notify pgrst, 'reload schema';
       const df = (s.exam_deferrals || []).find(d => d.exam === e.id && d.student === st.id), now = Date.now();
       const opens = df ? df.opensAt : e.opensAt, closes = df ? df.closesAt : e.closesAt;
       const ready = !a || (a.status === "open" && now < a.dueAt) ? (e.afterLessons && !df ? doneN >= e.afterLessons : (!opens || now >= opens) && (!closes || now <= closes)) : false;
-      const lab = mk ? "Marked · " + mk.score + "/" + mk.outOf : a && (a.status === "submitted" || now >= a.dueAt) ? "Handed in · waiting for marks" : a ? "Writing now" : ready ? "Ready to sit · " + e.mins + " min" : e.afterLessons && !df ? "Opens after lesson " + e.afterLessons + " · you've done " + doneN : opens && now < opens ? "Opens " + new Date(opens).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Closed";
+      const lab = mk ? (cf ? "Reviewed" : "Marked · " + mk.score + "/" + mk.outOf) : a && (a.status === "submitted" || now >= a.dueAt) ? "Handed in · waiting for marks" : a ? "Writing now" : ready ? "Ready to sit · " + e.mins + " min" : e.afterLessons && !df ? "Opens after lesson " + e.afterLessons + " · you've done " + doneN : opens && now < opens ? "Opens " + new Date(opens).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Closed";
       return { e, a, mk, ready, lab, k: mk ? "marked" : ready ? "ready" : a ? "in" : "wait" };
     });
     const exTap = x => { if (x.mk) setExam({ e: x.e, review: x.a.id }); else if (x.ready) setExam({ e: x.e }); else toast(x.lab + "."); };
     const exRow = x => html`<button key=${x.e.id} class=${"exrowb " + x.k} onClick=${() => exTap(x)}><${DashIcon} name="file" tint=${x.k === "ready" ? "gold" : x.k === "marked" ? "green" : "navy"}/><span class="dcm"><b dir="auto">${x.e.title}</b><small>${x.lab}</small></span>${x.k === "ready" ? html`<span class="btn slim gold">Start</span>` : html`<${Ic.chev} size=${18}/>`}</button>`;
-    const nav = [["home", "home", "Home"], ["learn", "learn", "Learn"], ["library", "library", "Library"]].concat(qaOn(s) ? [["qa", "qa", "Q&A"]] : [], [["me", "users", "Me"]]);
+    // the Library only shows when something is in it: books, homework, things to memorise, the Mushaf, rooms or files to keep offline
+    const offlineN = classAssets(s, course, st).length;
+    const libHas = (s.books || []).some(b => b.shared && (b.course || "ar") === (board ? course : "read")) || mine.some(m => m.kind === "hw")
+      || L.slice(0, upto + 1).some(l => (l.nb || []).some(b => b.k === "mem" && String(b.v || "").trim()))
+      || (board && isArCourse(course) && (!s.orgOn || s.org === "main")) || !!(s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf)
+      || !!(roomsL && roomsL.length) || offlineN > 0;
+    const nav = [["home", "home", "Home"], ["learn", "learn", "Learn"]].concat(feedOn(s) ? [["feed", "mega", "Updates"]] : [], libHas ? [["library", "library", "Library"]] : [], qaOn(s) ? [["qa", "qa", "Q&A"]] : [], [["me", "users", "Me"]]);
     const subjCards = subjects.length > 1 ? html`<div class="lsech"><h2>My subjects</h2></div><div class="subjrow">${subjects.map((c, i) => { const Lc = courseSeq(s, c, true), stc = lessonState(s, st.id, Lc), dn = Lc.filter(l => (stc.get(l.id) || {}).done).length;
         return html`<button key=${c} class=${"subj" + (c === course ? " on" : "")} onClick=${() => { setSubj(c); setTab("learn"); }}><span class=${"sart art-" + ["green", "purple", "blue", "navy"][i % 4] + (classCover(s, c) ? " hascov" : "")} style=${coverStyle(s, c)}><b dir="auto">${courseName(c)}</b></span><span class="scb"><small>${c === "read" ? "Reading" : dn + " of " + Lc.length + " lessons"}</small><span class="sbar"><i style=${"width:" + (Lc.length ? Math.round(dn / Lc.length * 100) : 0) + "%"}></i></span></span></button>`; })}</div>` : null;
     let body;
-    if (tab === "home") body = html`
+    if (tab === "home" || (tab === "library" && !libHas)) body = html`
       <section class="shero pattern-bg"><small>${new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</small>
         <h1 dir="auto">${dashGreeting()}, ${String(st.name || "").split(" ")[0]}</h1>
-        <p>${L.length ? doneN + " of " + L.length + " lessons done" + (thisWeek ? " · " + thisWeek + " this week" : "") : "Your first lesson is on its way"}${(s.schemaVer || 0) >= 19 && termNow(s) ? " · " + termNow(s).name : ""}</p></section>
+        <p>${L.length ? doneN + " of " + L.length + (cf ? " lessons complete" : " lessons done") + (thisWeek ? " · " + thisWeek + " this week" : "") : "Your first lesson is on its way"}${(s.schemaVer || 0) >= 19 && termNow(s) ? " · " + termNow(s).name : ""}</p></section>
       ${s.testPhone ? html`<div class="testbar"><${Ic.flask} size=${16}/>Your test phone: nothing here counts, and your teacher isn't notified.</div>` : null}
       <${PushCard} studentId=${st.id}/>
       ${ps && ps.late ? html`<div class="snote behind"><${Ic.clock} size=${20}/><span class="dcm"><b>${cname}: ${ps.behind} lesson${ps.behind === 1 ? "" : "s"} behind the plan</b><small>Catch up: one extra lesson on each study day, and you're back on track in ${Math.ceil(ps.behind / Math.max(1, ps.days.length))} week${Math.ceil(ps.behind / Math.max(1, ps.days.length)) === 1 ? "" : "s"}.</small></span></div>` : null}
@@ -36671,6 +36956,7 @@ notify pgrst, 'reload schema';
         <${DashIcon} name=${next.kind === "youtube" ? "yt" : next.kind === "live" ? "live" : "bookOpen"} tint="blue"/>
         <span class="dcm"><small>${nst.opened ? "Continue" : "Next lesson"} · ${cname} · ${lessonNo(next.id)} of ${L.length}</small><b dir="auto">${next.title || "Lesson " + lessonNo(next.id)}</b>${nst.opened && nst.pct ? html`<span class="sbar"><i style=${"width:" + nst.pct + "%"}></i></span>` : null}</span>
         <span class="btn slim">${nst.opened ? "Resume" : "Start"}</span></button>` : html`<div class="dempty"><p>No lessons yet. Your teacher is getting them ready.</p></div>`}
+      ${feedOn(s) ? html`<${FeedPeek} s=${s} onAll=${() => setTab("feed")}/>` : null}
       ${!today.length && !hwTodo.length && !rest && !nx && !(plan && subjects.some(c => ((plan.days || {})[c] || []).includes(new Date().getDay()))) ? null : html`<div class="lsech"><h2>Today</h2><button class="btn slim sec" onClick=${() => setSheet("week")}><${Ic.cal} size=${15}/>Whole week</button></div>
       <div class="sday">
         ${rest ? html`<div class="sdrow"><span class="sdt"><${Ic.rest} size=${20}/></span><span class="dcm"><b>Rest day</b><small>Nothing is expected of you today</small></span></div>` : null}
@@ -36683,7 +36969,7 @@ notify pgrst, 'reload schema';
       ${exams.filter(x => x.k !== "marked" || Date.now() - (x.a ? x.a.startedAt : 0) < 14 * 864e5).length ? html`<div class="lsech"><h2>Exams</h2></div><div class="sday">${exams.map(exRow)}</div>` : null}
       ${(s.schemaVer || 0) >= 17 ? html`<${ReciteStudent} s=${s} st=${st} subjects=${subjects}/>` : null}
       ${(s.schemaVer || 0) >= 19 ? html`<${ComingUp} s=${s} courses=${subjects}/>` : null}
-      ${feedOn(s) ? html`<${FeedPeek} s=${s} onAll=${() => setSheet("feed")}/>` : null}
+
       ${(() => { const B = mine.filter(m => m.from === "teacher" && m.kind === "text" && String(m.text || "").indexOf(SENT_BOOK) === 0 && Date.now() - (m.at || 0) < 21 * 864e5).slice(-3).reverse();
         return B.length ? html`<div class="lsech"><h2>Sent to you</h2></div><div class="sday">${B.map(m => { const [t, ...rest] = String(m.text).slice(SENT_BOOK.length).split("\n");
           return html`<button class="sdrow" key=${m.id} onClick=${() => { if (!m.seen) update("msgs/" + m.id, { seen: true }).catch(() => {}); setTab("library"); }}><span class="sdt"><${Ic.library} size=${20}/></span><span class="dcm"><b dir="auto">${t}</b><small dir="auto">${rest.join(" ") || "A book from your teacher · in your Library"}</small></span>${!m.seen ? html`<i class="sdpill">New</i>` : html`<${Ic.chev} size=${18}/>`}</button>`; })}</div>` : null; })()}
@@ -36695,10 +36981,10 @@ notify pgrst, 'reload schema';
       <section class="scover pattern-bg"><small>${org ? org.name.toUpperCase() : "YOUR CLASS"}</small><h1 dir="auto">${cname}</h1><div class="scovbar"><span class="sbar"><i style=${"width:" + (L.length ? Math.round(doneN / L.length * 100) : 0) + "%"}></i></span><small>${doneN} / ${L.length}</small></div></section>
       ${(units.length ? [{ id: null, title: "" }].concat(units) : [{ id: null, title: "" }]).map(g => { const ls = L.map((l, i) => [l, i]).filter(([l]) => (g.id === null ? !l.unit || !units.some(u => u.id === l.unit) : l.unit === g.id)), ex = exams.filter(x => (x.e.unit || null) === g.id);
         if (!ls.length && !ex.length) return null;
-        return html`<div class="olunit" key=${g.id || "x"}>${g.id ? html`<div class="oluh"><span class="oluht"><span class="dcm"><b dir="auto">${g.title}</b><small>${ls.filter(([l]) => (state.get(l.id) || {}).done).length} of ${ls.length} done</small></span></span></div>` : null}
+        return html`<div class="olunit" key=${g.id || "x"}>${g.id ? html`<div class="oluh"><span class="oluht"><span class="dcm"><b dir="auto">${g.title}</b><small>${ls.filter(([l]) => (state.get(l.id) || {}).done).length} of ${ls.length} ${cf ? "complete" : "done"}</small></span></span></div>` : null}
           ${ls.map(([l, i]) => { const stt = status(l, i), x = state.get(l.id) || {}; return html`<button key=${l.id} class=${"slrow " + stt} disabled=${stt === "locked"} onClick=${() => openL(l.id)}>
             <span class="slst">${stt === "done" ? html`<${Ic.tick} size=${15} sw=${3}/>` : stt === "locked" ? html`<${Ic.lock} size=${14}/>` : stt === "going" ? html`<i style=${"--p:" + (x.pct || 5)}></i><b>${i + 1}</b>` : html`<b>${i + 1}</b>`}</span>
-            <span class="dcm"><b dir="auto">${l.title || "Lesson " + (i + 1)}</b><small>${stt === "locked" ? "Opens when you reach it" : stt === "done" ? "Done" + (x.pct ? " · watched " + x.pct + "%" : "") : stt === "going" ? "Watched " + x.pct + "%" : kindLabel(l)}</small></span>
+            <span class="dcm"><b dir="auto">${l.title || "Lesson " + (i + 1)}</b><small>${stt === "locked" ? (cf ? "Opens when the lesson before is complete" : "Opens when you reach it") : stt === "done" ? (cf ? "Complete" : "Done" + (x.pct ? " · watched " + x.pct + "%" : "")) : stt === "going" ? "Watched " + x.pct + "%" : kindLabel(l)}</small></span>
             ${stt === "locked" ? null : html`<span class="chip2">${kindLabel(l)}</span>`}</button>`; })}
           ${ex.map(exRow)}</div>`; })}
       ${st.games && gamesOn(s) && (!board || L.some(l => (l.words || []).filter(w => w.en).length)) ? html`<button class="ovneed" onClick=${() => setSheet("games")}><${DashIcon} name="game" tint="orange"/><span class="dcm"><b>Games</b><small>Fight with what you've learned</small></span><${Ic.chev} size=${18}/></button>` : null}`;
@@ -36709,19 +36995,21 @@ notify pgrst, 'reload schema';
         <button class="ovneed" onClick=${() => setSheet("nb")}><${DashIcon} name="book" tint="gold"/><span class="dcm"><b>My notebook</b><small>A page for each lesson: notes, words and tables</small></span><${Ic.chev} size=${18}/></button>
         ${L.slice(0, upto + 1).some(l => (l.nb || []).some(b => b.k === "mem" && String(b.v || "").trim())) ? html`<button class="ovneed" onClick=${() => setSheet("mem")}><${DashIcon} name="star" tint="orange"/><span class="dcm"><b>To memorise</b><small>${L.slice(0, upto + 1).reduce((n, l) => n + (l.nb || []).filter(b => b.k === "mem" && String(b.v || "").trim()).length, 0)} to know by heart · test yourself</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${roomsOn(s) ? html`<${StudentRooms} s=${s}/>` : null}
-        <${OfflineRow} s=${s} st=${st} course=${course}/>
+        ${offlineN ? html`<${OfflineRow} s=${s} st=${st} course=${course}/>` : null}
         ${mine.some(m => m.kind === "hw" && m.student === st.id) || (s.books || []).some(b => b.kind === "paper" && (b.course || "ar") === (board ? course : "read") && b.shared) ? html`<button class="ovneed" onClick=${() => setSheet("ex")}><${DashIcon} name="file" tint="blue"/><span class="dcm"><b>My exercise book</b><small>Your homework and exercises</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${(board && isArCourse(course) && (!s.orgOn || s.org === "main")) || (s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf) ? html`<button class="ovneed" onClick=${() => setSheet("mushaf")}><${DashIcon} name="bookOpen" tint="green"/><span class="dcm"><b>The Mushaf</b><small>Page by page, with recitation and bookmarks</small></span><${Ic.chev} size=${18}/></button>
           <button class="ovneed" onClick=${() => setSheet("words")}><${DashIcon} name="alif" tint="purple"/><span class="dcm"><b>Vocabulary</b><small>The words of your lessons, and what you've learned</small></span><${Ic.chev} size=${18}/></button>` : null}
       </div>`;
+    else if (tab === "feed") body = html`<div class="lsech"><h2>Updates</h2></div><${FeedList} s=${s} teacher=${false}/>`;
     else if (tab === "qa") body = html`<${QaTab} s=${s} st=${st}/>`;
     else body = html`
       <div class="sme"><span class="av big" style=${"background:" + (st.color || COLORS[0])}>${initial(st.name)}</span><b dir="auto">${st.name}</b><small dir="auto">${subjects.map(courseName).join(" · ")}${org ? " · " + org.name : ""}</small></div>
       <div class="ovneeds">
+        ${!libHas ? html`<button class="ovneed" onClick=${() => setSheet("nb")}><${DashIcon} name="book" tint="gold"/><span class="dcm"><b>My notebook</b><small>A page for each lesson: your own notes</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${String(st.comment || "").trim() || reportFor(s, st, subjects, true).rows.some(r => r.done || r.ex.length) ? html`<button class="ovneed" onClick=${() => setSheet("report")}><${DashIcon} name="chart" tint="blue"/><span class="dcm"><b>My report</b><small>Lessons, exams and your teacher's comment</small></span><${Ic.chev} size=${18}/></button>` : null}
         ${(s.schemaVer || 0) >= 19 ? (() => { const T = termNow(s), a = regStats(s, st.id, null, T ? T.startsOn : null, T ? T.endsOn : null), nr = (s.reports || []).filter(r => r.student === st.id && r.released).length; return html`
           ${a.n ? html`<button class="ovneed" onClick=${() => setSheet("att")}><${DashIcon} name="tick" tint="green"/><span class="dcm"><b>My attendance</b><small>${(a.pct == null ? "—" : a.pct + "%") + (T ? " this term" : "") + " · " + a.absent + " absent"}</small></span><${Ic.chev} size=${18}/></button>` : null}
-          ${subjects.some(c => gbCols(s, c, null).some(col => (col.k === "exam" || (col.a && col.a.released)) && gbCell(s, col, st.id, true))) ? html`<button class="ovneed" onClick=${() => setSheet("marks")}><${DashIcon} name="table" tint="purple"/><span class="dcm"><b>My marks</b><small>Every mark your teachers have released</small></span><${Ic.chev} size=${18}/></button>` : null}
+          ${!cf && subjects.some(c => gbCols(s, c, null).some(col => (col.k === "exam" || (col.a && col.a.released)) && gbCell(s, col, st.id, true))) ? html`<button class="ovneed" onClick=${() => setSheet("marks")}><${DashIcon} name="table" tint="purple"/><span class="dcm"><b>My marks</b><small>Every mark your teachers have released</small></span><${Ic.chev} size=${18}/></button>` : null}
           ${(s.schemaVer || 0) >= 20 && ((s.fee_items || []).length || (s.payments || []).some(p => p.student === st.id)) ? (() => { const F = feeOf(s, st); return html`<button class="ovneed" onClick=${() => setSheet("fees")}><${DashIcon} name="file" tint="orange"/><span class="dcm"><b>Fees and receipts</b><small>${F.balance > 0 ? money(s, F.balance) + " to pay" : "All paid"}</small></span><${Ic.chev} size=${18}/></button>`; })() : null}
           ${nr ? html`<button class="ovneed" onClick=${() => setSheet("treps")}><${DashIcon} name="file" tint="gold"/><span class="dcm"><b>My term reports</b><small>${nr + " ready to see and print"}</small></span><${Ic.chev} size=${18}/></button>` : null}`; })() : null}
         ${(s.certificates || []).filter(c => c.student === st.id).map(c => html`<button key=${c.id} class="ovneed" onClick=${() => setSheet({ cert: c })}><${DashIcon} name="award" tint="gold"/><span class="dcm"><b dir="auto">${c.title}</b><small>${courseName(c.course)} · ${c.issuedOn}</small></span><${Ic.chev} size=${18}/></button>`)}
@@ -38066,6 +38354,7 @@ notify pgrst, 'reload schema';
     else if (s.phase === "signin") body = html`<${SignIn} s=${s}/>`;
     else if (s.phase === "nolink") body = html`<${NoLink} hint=${s.hint}/>`;
     else if (s.phase === "notteacher") body = html`<${NotTeacher} email=${s.email}/>`;
+    else if (s.phase === "invother") body = html`<${InviteOther} s=${s}/>`;
     else if (s.phase === "offline") body = html`<${Offline}/>`;
     else if (s.phase === "error") body = html`<${ErrorScreen} err=${s.err}/>`;
     else if (s.isOwner) body = html`<${Teacher} s=${s} ix=${ix}/>`;
