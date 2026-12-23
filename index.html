@@ -6899,6 +6899,31 @@ revoke all on function public.claim_staff(text, text) from public;
 grant execute on function public.claim_staff(text, text) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- Al-Halaqa: the owner can hide parts of an academy (its page, Import a course, Backup, Trash, Rooms, Timetable, Register).
+-- settings.hide is the owner's alone: an academy's head can't change it. Safe to run again.
+create or replace function public.org_games_owner() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if not public.is_owner() then
+    foreach k in array array['games', 'qa_lock', 'media_paid', 'qa_off_all', 'hide'] loop
+      if coalesce(new.settings -> k, 'null'::jsonb) is distinct from coalesce(old.settings -> k, 'null'::jsonb) then
+        new.settings := case when old.settings ? k then jsonb_set(coalesce(new.settings, '{}'::jsonb), array[k], old.settings -> k) else coalesce(new.settings, '{}'::jsonb) - k end;
+      end if;
+    end loop;
+    foreach k in array array['mushaf', 'islamic', 'studio'] loop
+      if coalesce((new.settings ->> k)::boolean, false) and not coalesce((old.settings ->> k)::boolean, false) then
+        new.settings := coalesce(new.settings, '{}'::jsonb) - k;
+      end if;
+    end loop;
+    if coalesce((old.settings ->> 'qa_lock')::boolean, false) and coalesce((new.settings ->> 'qa_off')::boolean, false) is distinct from true then
+      new.settings := jsonb_set(new.settings, '{qa_off}', 'true'::jsonb);
+    end if;
+  end if;
+  return new;
+end
+$$;
 </script>
 <script type="text/plain" id="setup-sql">
 -- Al-Halaqa: database setup. Paste all of this into Supabase > SQL Editor and tap Run.
@@ -10732,6 +10757,31 @@ revoke all on function public.claim_staff(text, text) from public;
 grant execute on function public.claim_staff(text, text) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- Al-Halaqa: the owner can hide parts of an academy (its page, Import a course, Backup, Trash, Rooms, Timetable, Register).
+-- settings.hide is the owner's alone: an academy's head can't change it. Safe to run again.
+create or replace function public.org_games_owner() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if not public.is_owner() then
+    foreach k in array array['games', 'qa_lock', 'media_paid', 'qa_off_all', 'hide'] loop
+      if coalesce(new.settings -> k, 'null'::jsonb) is distinct from coalesce(old.settings -> k, 'null'::jsonb) then
+        new.settings := case when old.settings ? k then jsonb_set(coalesce(new.settings, '{}'::jsonb), array[k], old.settings -> k) else coalesce(new.settings, '{}'::jsonb) - k end;
+      end if;
+    end loop;
+    foreach k in array array['mushaf', 'islamic', 'studio'] loop
+      if coalesce((new.settings ->> k)::boolean, false) and not coalesce((old.settings ->> k)::boolean, false) then
+        new.settings := coalesce(new.settings, '{}'::jsonb) - k;
+      end if;
+    end loop;
+    if coalesce((old.settings ->> 'qa_lock')::boolean, false) and coalesce((new.settings ->> 'qa_off')::boolean, false) is distinct from true then
+      new.settings := jsonb_set(new.settings, '{qa_off}', 'true'::jsonb);
+    end if;
+  end if;
+  return new;
+end
+$$;
 </script>
 <script>
 (function () {
@@ -19962,7 +20012,7 @@ notify pgrst, 'reload schema';
     const slots = (s.timetable || []).filter(t => t.course === course), notes = (s.notices || []).filter(n => n.course === course);
     const [ns, setNs] = useState(() => ({ dow: 1, at: "16:00", mins: 60, note: "", kind: "class", host: "", link: ((s.timetable || []).find(t => t.course === course && t.link) || {}).link || "" })), [nt, setNt] = useState({ title: "", body: "" }), [busy, setBusy] = useState(false);
     const old = (s.schemaVer || 0) < 14, v26 = (s.schemaVer || 0) >= 26;
-    const secs = [["register", "Register", (s.schemaVer || 0) >= 19 && can(s, "teacher", "registrar")], ["times", "Timetable", true], ["notices", "Announcements", true],
+    const secs = [["register", "Register", (s.schemaVer || 0) >= 19 && can(s, "teacher", "registrar") && !partOff(s, "register")], ["times", "Timetable", !partOff(s, "timetable")], ["notices", "Announcements", true],
       ["plan", "Study plan", (s.schemaVer || 0) >= 15 && can(s, "teacher")], ["calendar", "Calendar", (s.schemaVer || 0) >= 19], ["recite", "Recitation", (s.schemaVer || 0) >= 17 && can(s, "teacher") && reciteFits(s, course)]].filter(x => x[2]);
     const [sec0, setSec0] = useState(() => { try { return localStorage.getItem("rc.schSec") || ""; } catch (e) { return ""; } });
     const sec = secs.some(x => x[0] === sec0) ? sec0 : secs[0][0], setSec = k => { setSec0(k); try { localStorage.setItem("rc.schSec", k); } catch (e) {} };
@@ -29989,6 +30039,13 @@ notify pgrst, 'reload schema';
       const next = Object.assign({}, cur, { [key]: val });
       try { await q(sb.from("orgs").update({ settings: next }).eq("id", a.id)); setSets(Object.assign({}, sets, { [a.id]: next })); toast(label + (val ? " is on for " : " is off for ") + a.name + "."); } catch (e) { toast(errText(e)); }
     }
+    // show or hide one part of the academy for its people; you still see it when you step inside
+    async function part(a, k, label) {
+      const cur = sets[a.id] || {}, hide = cur.hide || [], off = !hide.includes(k);
+      if (!(await askDelete({ plain: true, title: (off ? "Hide " : "Show ") + label + " for " + a.name + "?", lines: [off ? "Their head and teachers won't see it. Nothing is deleted, and you can show it again any time." : "It comes back for their head and teachers."] }))) return;
+      const next = Object.assign({}, cur, { hide: off ? hide.concat(k) : hide.filter(x => x !== k) });
+      try { await q(sb.from("orgs").update({ settings: next }).eq("id", a.id)); setSets(Object.assign({}, sets, { [a.id]: next })); toast(label + (off ? " is hidden for " : " is back for ") + a.name + "."); } catch (e) { toast(errText(e)); }
+    }
     async function games(a) { const cur = sets[a.id] || {}, next = Object.assign({}, cur, { games: !cur.games }); try { await q(sb.from("orgs").update({ settings: next }).eq("id", a.id)); setSets(Object.assign({}, sets, { [a.id]: next })); toast(next.games ? "Games are on for " + a.name + "." : "Games are off for " + a.name + "."); } catch (e) { toast(errText(e)); } }
     useEffect(() => { load(); }, []);
     async function make() {
@@ -30008,7 +30065,8 @@ notify pgrst, 'reload schema';
                 <button class=${"gamesw slim" + ((sets[a.id] || {}).mushaf ? " on" : "")} onClick=${() => feat(a, "mushaf", "the Mushaf", "The Mushaf goes in their library, and students can put ayat in their notes and questions.", "The Mushaf leaves their library.")} aria-pressed=${!!(sets[a.id] || {}).mushaf}><span class="knob"></span><span>Mushaf</span></button>
                 <button class=${"gamesw slim" + ((sets[a.id] || {}).studio ? " on" : "")} onClick=${() => feat(a, "studio", "the clips studio", "Their media team and teachers can make clips. Writing the words and translating use your OpenAI key.", "The clips studio leaves their tools.")} aria-pressed=${!!(sets[a.id] || {}).studio}><span class="knob"></span><span>Clips studio</span></button>
                 <button class=${"gamesw slim" + (!(sets[a.id] || {}).feed_off ? " on" : "")} onClick=${() => feat(a, "feed_off", "the feed", "Their posts and the feed are hidden.", "Their teachers can post to their students again.")} aria-pressed=${!(sets[a.id] || {}).feed_off}><span class="knob"></span><span>Feed</span></button>
-                <button class=${"gamesw slim" + (!(sets[a.id] || {}).fees_off ? " on" : "")} onClick=${() => feat(a, "fees_off", "fees", "Fees and payments are hidden: good for a free academy.", "Fees and payments come back.")} aria-pressed=${!(sets[a.id] || {}).fees_off}><span class="knob"></span><span>Fees</span></button>` : null}${(s.schemaVer || 0) >= 18 ? html`<button class=${"gamesw slim" + (!(sets[a.id] || {}).qa_off && !s.qaAllOff ? " on" : "")} disabled=${s.qaAllOff} onClick=${async () => { if (await askDelete({ plain: true, title: ((sets[a.id] || {}).qa_off ? "Turn on" : "Turn off") + " Q&A for " + a.name + "?" })) qaSw(a); }} aria-pressed=${!(sets[a.id] || {}).qa_off}><span class="knob"></span><span>Q&A</span></button>` : null}</span></span>
+                <button class=${"gamesw slim" + (!(sets[a.id] || {}).fees_off ? " on" : "")} onClick=${() => feat(a, "fees_off", "fees", "Fees and payments are hidden: good for a free academy.", "Fees and payments come back.")} aria-pressed=${!(sets[a.id] || {}).fees_off}><span class="knob"></span><span>Fees</span></button>${(s.schemaVer || 0) >= 28 ? ACAD_PARTS.map(([k, t]) => { const off = ((sets[a.id] || {}).hide || []).includes(k);
+                  return html`<button key=${k} class=${"gamesw slim" + (off ? "" : " on")} onClick=${() => part(a, k, t)} aria-pressed=${!off}><span class="knob"></span><span>${t}</span></button>`; }) : null}` : null}${(s.schemaVer || 0) >= 18 ? html`<button class=${"gamesw slim" + (!(sets[a.id] || {}).qa_off && !s.qaAllOff ? " on" : "")} disabled=${s.qaAllOff} onClick=${async () => { if (await askDelete({ plain: true, title: ((sets[a.id] || {}).qa_off ? "Turn on" : "Turn off") + " Q&A for " + a.name + "?" })) qaSw(a); }} aria-pressed=${!(sets[a.id] || {}).qa_off}><span class="knob"></span><span>Q&A</span></button>` : null}</span></span>
         </div>`) : html`<div class="empty"><p>No academies yet.</p></div>`}
       <div class="card"><div class="field"><label for="acn">A new academy</label><input id="acn" value=${name} placeholder="Its name, e.g. Bright Future Academy" onInput=${e => setName(e.target.value)} onKeyDown=${e => { if (e.key === "Enter") make(); }}/></div>
         <button class="btn" disabled=${!name.trim() || busy} onClick=${make}>🏫 Make it, and get its head's link</button></div>
@@ -30206,6 +30264,11 @@ notify pgrst, 'reload schema';
   }
   // ---- the feed ----
   const feedOn = s => (s.schemaVer || 0) >= 28 && !(s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.feed_off);
+  // the parts of an academy you (the owner) can switch off, so its people see only what they use.
+  // You still see everything when you step inside to help.
+  const ACAD_PARTS = [["page", "Their page", "Their own website and how to join"], ["import", "Import a course", "A whole course from a file"], ["backup", "Backup", "Everything in one file"],
+    ["trash", "Trash", "Deleted classes and lessons, for 3 days"], ["rooms", "Rooms", "Pages of their own"], ["timetable", "Timetable", "Class times and the week's timetable"], ["register", "Register", "Taking attendance"]];
+  const partOff = (s, k) => !s.isOwner && !!s.orgOn && !!s.org && s.org !== "main" && (((s.orgInfo || {}).settings || {}).hide || []).includes(k);
   const FEED_EMO = [["heart", "❤️"], ["mashallah", "✨"], ["dua", "🤲"], ["learned", "💡"], ["like", "👍"]];
   const feedAcct = s => { const O = s.orgInfo && s.org !== "main" ? s.orgInfo : null; return { name: O ? O.name : "Al-Halaqa", logo: O && O.logo ? publicUrl(O.logo) : null, handle: O && O.slug ? "@" + O.slug : "" }; };
   const feedWhen = t => { const d = new Date(t || Date.now()), m = (Date.now() - d) / 60000; if (isNaN(m) || m < 1) return "just now"; if (m < 60) return Math.floor(m) + " min"; if (m < 1440) return Math.floor(m / 60) + " h"; return d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
@@ -34766,7 +34829,7 @@ notify pgrst, 'reload schema';
     const main = !s.orgOn || s.org === "main", name = s.orgOn && !main && s.orgInfo ? s.orgInfo.name : "Al-Halaqa";
     const logo = s.orgOn && !main && s.orgInfo && s.orgInfo.logo ? publicUrl(s.orgInfo.logo) : "";
     const cls = dashClasses(s), waiting = dashWaiting(s), toMark = waiting.filter(m => m.kind === "hwans").length;
-    const tabs = DASH_TABS.filter(t => t[0] !== "classes" || seeClasses(s)), tab = tabs.some(t => t[0] === tab0) ? tab0 : "home";
+    const tabs = DASH_TABS.filter(t => (t[0] !== "classes" || seeClasses(s)) && (t[0] !== "week" || !partOff(s, "timetable"))), tab = tabs.some(t => t[0] === tab0) ? tab0 : "home";
     const go = k => { setTab0(k); try { localStorage.setItem("rc.dashTab", k); } catch (e) {} window.scrollTo(0, 0); };
     useEffect(() => { if (!s.platform) return; fetch("/.netlify/functions/config", { cache: "no-store" }).then(r => r.json()).then(j => setNoVapid(!j.vapid)).catch(() => {}); }, []);
     const count = id => s.students.filter(x => (x.course || "read") === id).length + (s.enrolments || []).filter(e => e.course === id && !s.students.some(x => x.id === e.student && x.course === id)).length;
@@ -34779,7 +34842,7 @@ notify pgrst, 'reload schema';
     const tap = k => (k === "games" ? onGames() : k === "settings" ? setSheet("set") : onPick(k));
     const v19 = (s.schemaVer || 0) >= 19, v20 = (s.schemaVer || 0) >= 20;
     const todayIso = isoDay(Date.now());
-    const regsDue = v19 && can(s, "teacher", "registrar") ? today.filter(x => x.t.at <= nowHM && !(s.register || []).some(r => r.course === x.c.id && r.day === todayIso)) : [];
+    const regsDue = v19 && can(s, "teacher", "registrar") && !partOff(s, "register") ? today.filter(x => x.t.at <= nowHM && !(s.register || []).some(r => r.course === x.c.id && r.day === todayIso)) : [];
     const apps = v20 && can(s, "registrar") ? (s.applications || []).filter(a => a.status === "new").length : 0;
     const owed = v20 && can(s, "bursar") && !(s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.fees_off) && (s.fee_items || []).length ? (s.students || []).filter(st => feeOf(s, st).balance > 0).length : 0;
     const qs = can(s, "teacher") ? waiting.length - toMark : 0, hw = can(s, "teacher") ? toMark : 0;
@@ -34895,7 +34958,7 @@ notify pgrst, 'reload schema';
       (s.schemaVer || 0) >= 27 && (s.isOwner || can(s, "site")) ? { k: "backup", icon: "download", t: "Backup", d: "Everything in one file; put back what's missing" } : null,
       (s.schemaVer || 0) >= 27 && can(s, "teacher", "site") ? { k: "trash", icon: "trash", t: "Trash", d: "Deleted classes and lessons, for 3 days" } : null,
       { k: "settings", icon: "gear", t: "Settings", d: "Look, notifications, your account" },
-    ].filter(Boolean);
+    ].filter(x => x && !partOff(s, x.k));
   }
   // the desktop sidebar: the same on the dashboard and inside every class, so you can jump anywhere
   function SideNav({ s, active, onNav }) {
@@ -35015,7 +35078,7 @@ notify pgrst, 'reload schema';
                 <div class="cht"><h1 class="clsh" dir="auto">${C ? C.name : "Your studio"}</h1><small dir="auto">${hSub}</small></div>
                 <button class="iconbtn dbell" onClick=${() => setTsheet("wait")} aria-label=${waitAll.length + " waiting for you"} title="Waiting for you"><${Ic.bell} size=${22}/>${waitAll.length ? html`<i class="dbadge">${waitAll.length > 99 ? "99+" : waitAll.length}</i>` : null}</button>
                 <button class="iconbtn" onClick=${() => setTsheet(special ? "set" : "cset")} aria-label=${special ? "Settings" : "This class's settings"} title=${special ? "Settings" : "This class's settings"}><${Ic.gear} size=${22}/></button></div>
-              ${special ? null : html`<div class="seg ctabs" role="tablist">${tabBtn("overview", "Overview")}${tabBtn("lessons", "Lessons")}${tabBtn("students", "Students", unread)}${EXAMS_ON && (s.schemaVer || 0) >= 16 ? tabBtn("exams", (s.schemaVer || 0) >= 19 ? "Marks" : "Exams") : null}${tabBtn("school", "Timetable")}${boardCls ? tabBtn("library", "Library") : tabBtn("recordings", "Recordings")}</div>`}`}
+              ${special ? null : html`<div class="seg ctabs" role="tablist">${tabBtn("overview", "Overview")}${tabBtn("lessons", "Lessons")}${tabBtn("students", "Students", unread)}${EXAMS_ON && (s.schemaVer || 0) >= 16 ? tabBtn("exams", (s.schemaVer || 0) >= 19 ? "Marks" : "Exams") : null}${tabBtn("school", partOff(s, "timetable") ? "Announcements" : "Timetable")}${boardCls ? tabBtn("library", "Library") : tabBtn("recordings", "Recordings")}</div>`}`}
         </header>
         ${s.platform && s.orgOn && s.org !== s.myOrg ? html`<div class="insidebar"><${Ic.school} size=${18}/><span>You're inside <b>${(s.orgInfo && s.orgInfo.name) || "an academy"}</b>, seeing what they see.</span><button class="chip" onClick=${() => enterOrg(s.myOrg)}>Back to my classes</button></div>` : null}
         ${s.needsUpdate ? html`<${UpdateBanner}/>` : null}
