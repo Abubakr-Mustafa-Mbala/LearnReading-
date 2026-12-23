@@ -34929,8 +34929,10 @@ notify pgrst, 'reload schema';
       <div class="acct"><span>${s.email ? "Signed in as " + s.email : ""}</span><${AcctBtn}/><${SignOutBtn}/></div>
     </section>`;
   }
+  const TEACHER_PAGES = ["feed", "page", "import", "backup", "trash", "lessonbooks", "clips", "rooms", "mediawork"];
   function Teacher({ s, ix }) {
-    const [cls, setClsS] = useState(() => { try { return localStorage.getItem("rc.class") || null; } catch (e) { return null; } });
+    // reopen the class you were in after a reload, but never a one-off page (the feed, backups, the bin…): opened that way it had no way back, and Back closed the app
+    const [cls, setClsS] = useState(() => { try { const k = localStorage.getItem("rc.class") || null; if (k && TEACHER_PAGES.includes(k)) { localStorage.removeItem("rc.class"); return null; } return k; } catch (e) { return null; } });
     const [games, setGames] = useState(false);
     const setCls = k => { setClsS(k); try { if (k) localStorage.setItem("rc.class", k); else localStorage.removeItem("rc.class"); if (k && k !== "studio" && k !== "academy" && k !== "academies" && k !== "qa" && k !== "media" && k !== "fees" && k !== "mediawork" && k !== "page") localStorage.setItem("rc.lastClass", k); } catch (e) {} };
     const [tab, setTabS] = useState(() => { try { return localStorage.getItem("rc.tab") || "overview"; } catch (e) { return "overview"; } });
