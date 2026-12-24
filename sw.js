@@ -37,15 +37,19 @@ self.addEventListener("fetch", e => {
   if (r.method === "GET" && u.pathname.indexOf("/storage/v1/object/public/") >= 0) { e.respondWith(media(e, r)); return; }
   if (u.pathname.indexOf("/rest/v1/") >= 0 && (r.method === "GET" || (r.method === "POST" && READ_RPC.test(u.pathname)))) { e.respondWith(data(r)); return; }
   if (r.method !== "GET") return;
-  if (r.mode === "navigate" && u.origin === self.location.origin) { e.respondWith(page(r)); return; }
+  if (r.mode === "navigate" && u.origin === self.location.origin) { e.respondWith(page(e, r)); return; }
   if ((u.origin === self.location.origin && u.pathname.indexOf("/.netlify/") < 0 && /\.(js|json|webmanifest|png|svg|glb|bin)$/.test(u.pathname)) || /(^|\.)(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.host)) { e.respondWith(fresh(r)); return; }
 });
-// the app's page: the newest when there's a connection, the kept one when there isn't
-async function page(r) {
-  const c = await caches.open(SHELL);
-  try { const res = await fetch(r); if (res.ok) c.put("/__page", res.clone()); return res; }
-  catch (x) { return (await c.match("/__page")) || Response.error(); }
+// the app's page: the copy kept on this phone opens at once, and the newest is fetched in the background for next time.
+// (Waiting for the whole app over a slow connection on every open is what made it slow to start.)
+async function page(e, r) {
+  const c = await caches.open(SHELL), hit = await c.match("/__page");
+  const net = fetch(r).then(res => { if (res.ok) { const changed = hit && (res.headers.get("etag") || res.headers.get("content-length")) !== (hit.headers.get("etag") || hit.headers.get("content-length")); c.put("/__page", res.clone()); if (changed) tellUpdated(); } return res; }).catch(() => null);
+  if (hit) { e.waitUntil(net); return hit; }
+  return (await net) || Response.error();
 }
+// a newer app arrived in the background: the open app can offer to use it
+async function tellUpdated() { try { for (const w of await self.clients.matchAll({ type: "window" })) w.postMessage({ rcUpdated: true }); } catch (x) {} }
 // scripts and fonts: straight from the phone, refreshed in the background
 async function fresh(r) {
   const c = await caches.open(SHELL), hit = await c.match(r);
