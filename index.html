@@ -23327,7 +23327,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${x.answer ? html`<p class=${"qaa" + (long && !more ? " clip" : "")} dir="auto">${x.answer}</p>${long && !more ? html`<button class="linkbtn" onClick=${() => setMore(true)}>Read the whole answer</button>` : null}` : null}
       ${x.answer_audio ? html`<${QaPlay} k=${"qaa:" + x.id} src=${srcFor(x.answer_audio)} secs=${x.answer_secs} label="Answer"/>` : null}
       ${x.refs ? html`<p class="qarefs" dir="auto"><${Ic.book} size=${14}/>${x.refs}</p>` : null}
-      ${has ? html`<small class="qaby">Answered by <span class="nowork">${x.by_name || (s.orgInfo && s.orgInfo.id !== "main" && s.orgInfo.name) || "your teacher"}</span>${mine ? (x.ident === "none" ? " · you asked anonymously" : "") : " · asked by a student"}</small>` : mine ? html`<small class="qaby">${x.ident === "none" ? "Anonymous: not even the Shaykh knows it's you" : "Only the Shaykh knows it's you"}</small>` : null}
+      ${has ? html`<small class="qaby">Answered by <span class="nowork">${x.by_name || (store.s.orgInfo && store.s.orgInfo.id !== "main" && store.s.orgInfo.name) || "your teacher"}</span>${mine ? (x.ident === "none" ? " · you asked anonymously" : "") : " · asked by a student"}</small>` : mine ? html`<small class="qaby">${x.ident === "none" ? "Anonymous: not even the Shaykh knows it's you" : "Only the Shaykh knows it's you"}</small>` : null}
     </article>`;
   }
   // "Asking opens at 17:00" (in the student's own time) or "Today's questions are full"
