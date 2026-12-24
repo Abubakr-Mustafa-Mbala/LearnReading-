@@ -12903,6 +12903,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     </div>`;
   }
 
+  // if something on a screen ever breaks, the phone isn't left stuck: a bar to reload straight away
+  try { window.addEventListener("error", ev => { if (!ev || !ev.error || document.getElementById("rcerr")) return; const d = document.createElement("div"); d.id = "rcerr"; d.className = "rcupd"; d.setAttribute("role", "alert"); d.innerHTML = '<span>Something didn\'t load properly</span><button type="button" class="rcupd-go">Reload</button>'; d.querySelector(".rcupd-go").onclick = () => location.reload(); (document.body || document.documentElement).appendChild(d); }); } catch (e) {}
   // a newer version of the app arrived in the background: a small note to use it now (or later, by just reopening)
   function updateNote() {
     try { if (!("serviceWorker" in navigator)) return; navigator.serviceWorker.addEventListener("message", ev => {
@@ -27445,7 +27447,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   const dashGreeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
   function DashIcon({ name, tint }) { const I = Ic[name] || Ic.bookOpen; return html`<span class=${"dico t-" + (tint || "blue")}><${I} size=${22}/></span>`; }
   // one tap between light and dark, at the top of the student's screen
-  function ThemeBtn() {
+  function ThemeFlip() {
     const dark = () => { const a = document.documentElement.getAttribute("data-theme"); return a ? a === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); };
     const [d, setD] = useState(dark);
     const flip = () => { const n = d ? "light" : "dark"; applyTheme(n); try { localStorage.setItem(THEME_KEY, n); } catch (e) {} setD(!d); };
@@ -29807,7 +29809,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       <section class="setsec"><h4>This phone</h4><div class="row2"><${AcctBtn} cls="btn quiet"/></div></section>`;
     return html`<div class="sshell">
       <header class="stop"><span class="dlogo">${org && org.logo ? html`<img src=${publicUrl(org.logo)} alt=""/>` : html`<${Ic.halaqa} size=${28}/>`}</span><span class="dcm"><b class="nowork" dir="auto">${brand}</b><small dir="auto">${kit && /zamarket/i.test(org.name || "") ? "zamarket.shop" : cname}</small></span>
-        <${PushBell} studentId=${st.id}/><${ThemeBtn}/>${kit ? html`<button class="kme" onClick=${() => setTab("me")} aria-label="Me">${initial(st.name)}</button>` : null}</header>
+        <${PushBell} studentId=${st.id}/><${ThemeFlip}/>${kit ? html`<button class="kme" onClick=${() => setTab("me")} aria-label="Me">${initial(st.name)}</button>` : null}</header>
       <main class="smain">${liveCard}${body}</main>
       <nav class="bnav" aria-label="Sections">${nav.map(([k, ic, t]) => html`<button key=${k} class=${tab === k ? "on" : ""} aria-current=${tab === k ? "page" : null} onClick=${() => setTab(k)}><${Ic[ic]} size=${22}/><span>${t}</span></button>`)}</nav>
       ${sheet === "week" ? html`<div class="full sheetpage" role="dialog" aria-label="This week"><div class="fhead"><span class="bktitle"><${Ic.cal} size=${22}/>This week</span><button class="iconbtn" onClick=${() => setSheet(null)} aria-label="Close"><${Ic.x}/></button></div><div class="sbody"><div class="ed">${(s.timetable || []).some(t => subjects.includes(t.course)) ? html`<${TimeTable} s=${s} courses=${subjects}/>` : null}<${WeekView} s=${s} courses=${subjects} teacher=${false}/></div></div></div>` : null}

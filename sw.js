@@ -45,7 +45,8 @@ self.addEventListener("fetch", e => {
 async function page(e, r) {
   const c = await caches.open(SHELL), hit = await c.match("/__page");
   const net = fetch(r).then(res => { if (res.ok) { const changed = hit && (res.headers.get("etag") || res.headers.get("content-length")) !== (hit.headers.get("etag") || hit.headers.get("content-length")); c.put("/__page", res.clone()); if (changed) tellUpdated(); } return res; }).catch(() => null);
-  if (hit) { e.waitUntil(net); return hit; }
+  // the newest app when it arrives quickly; the phone's copy only if the internet is slow (under 4 seconds) or off
+  if (hit) { e.waitUntil(net); const quick = await Promise.race([net, new Promise(ok => setTimeout(() => ok(null), 4000))]); return quick || hit; }
   return (await net) || Response.error();
 }
 // a newer app arrived in the background: the open app can offer to use it
