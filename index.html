@@ -1759,6 +1759,9 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .shero small{color:#B8C4D6;font-size:13px}.shero h1{margin:2px 0 4px;font-size:22px;letter-spacing:-.02em;line-height:1.2}.shero p{margin:0;color:#C9D4E3;font-size:13.5px}
 .scont{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:var(--r-card);border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;font:inherit;box-shadow:var(--lift)}
 .scont .dcm small{-webkit-line-clamp:1}.scont .btn{flex:0 0 auto;pointer-events:none}
+.scont.hasthumb{flex-wrap:wrap;padding:0;overflow:hidden;gap:0}.scont.hasthumb .dcm{flex:1 1 0;min-width:0;padding:14px 0 14px 16px}.scont.hasthumb>.btn{margin:0 16px 0 12px}
+.scthumb{position:relative;display:block;flex:0 0 100%;aspect-ratio:16/9;background:#000;overflow:hidden}.scthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.scplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:var(--blue);color:var(--on-blue);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}.scdur{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;font:600 12px var(--font);padding:3px 7px;border-radius:6px}
 .sbar{display:block;height:6px;border-radius:3px;background:var(--paper-2);overflow:hidden;margin-top:6px}.sbar i{display:block;height:100%;background:var(--blue);border-radius:3px}
 .sday{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);overflow:hidden;box-shadow:var(--lift)}
 .sdrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;width:100%;min-height:58px}
@@ -11151,12 +11154,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       try { await q(sb.rpc("switch_academy", { p_student: x.student })); try { localStorage.removeItem("rc.subj"); localStorage.removeItem("rc.tab"); } catch (e) {} toast("Opening " + x.org_name + "…"); setTimeout(() => location.reload(), 400); }
       catch (e) { toast(errText(e)); setBusy(null); }
     }
-    if (L == null) return null;
+    const lock = partOff(s, "academies");   // the owner keeps this academy's students to this academy
+    if (L == null || (lock && L.length <= 1)) return null;
     return html`<section class="setsec"><h4>My academies</h4>
       ${L.length > 1 ? html`<div class="sday">${L.map(x => html`<div class="sdrow" key=${x.student}><span class="dlogo sm">${x.logo ? html`<img src=${publicUrl(x.logo)} alt=""/>` : html`<${Ic.halaqa} size=${22}/>`}</span>
           <span class="dcm"><b dir="auto">${x.org_name}</b><small dir="auto">${x.name}${x.current ? " · you're here" : ""}</small></span>
           ${x.current ? html`<${Ic.tick} size=${18}/>` : html`<button class="btn slim" disabled=${!!busy} onClick=${() => go(x)}>${busy === x.student ? "Opening…" : "Open"}</button>`}</div>`)}</div>` : null}
-      ${join ? html`<div class="card"><p class="help">Type the code the other academy gave you. You stay in this one too, and switch here any time.</p><${JoinByCode}/></div>`
+      ${lock ? null : join ? html`<div class="card"><p class="help">Type the code the other academy gave you. You stay in this one too, and switch here any time.</p><${JoinByCode}/></div>`
         : html`<button class="btn quiet" onClick=${() => setJoin(true)}><${Ic.plus} size=${17}/>Join another academy</button>`}
     </section>`;
   }
@@ -12582,7 +12586,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const slots = (s.timetable || []).filter(t => t.course === course), notes = (s.notices || []).filter(n => n.course === course);
     const [ns, setNs] = useState(() => ({ dow: 1, at: "16:00", mins: 60, note: "", kind: "class", host: "", link: ((s.timetable || []).find(t => t.course === course && t.link) || {}).link || "" })), [nt, setNt] = useState({ title: "", body: "" }), [busy, setBusy] = useState(false);
     const old = (s.schemaVer || 0) < 14, v26 = (s.schemaVer || 0) >= 26;
-    const secs = [["register", "Register", (s.schemaVer || 0) >= 19 && can(s, "teacher", "registrar") && !partOff(s, "register")], ["times", "Timetable", !partOff(s, "timetable")], ["notices", "Announcements", true],
+    const secs = [["register", "Register", (s.schemaVer || 0) >= 19 && can(s, "teacher", "registrar") && !partOff(s, "register")], ["times", "Timetable", !partOff(s, "timetable")], ["notices", "Announcements", !partOff(s, "notices")],
       ["plan", "Study plan", (s.schemaVer || 0) >= 15 && can(s, "teacher")], ["calendar", "Calendar", (s.schemaVer || 0) >= 19], ["recite", "Recitation", (s.schemaVer || 0) >= 17 && can(s, "teacher") && reciteFits(s, course)]].filter(x => x[2]);
     const [sec0, setSec0] = useState(() => { try { return localStorage.getItem("rc.schSec") || ""; } catch (e) { return ""; } });
     const sec = secs.some(x => x[0] === sec0) ? sec0 : secs[0][0], setSec = k => { setSec0(k); try { localStorage.setItem("rc.schSec", k); } catch (e) {} };
@@ -12647,7 +12651,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   const JoinLink = ({ t }) => (t && t.link ? html`<a class=${"btn slim joinlk" + (slotLive(t) ? " live" : " sec")} href=${t.link} target="_blank" rel="noopener">${slotLive(t) ? "Join now" : "Class link"}</a>` : null);
   // the student's page: the next class, and what the teacher announced (until they've seen it)
   function StudentSchool({ s, student }) {
-    const course = student.course || "read", slots = (s.timetable || []).filter(t => t.course === course), notes = (s.notices || []).filter(n => n.course === course);
+    const course = student.course || "read", slots = (s.timetable || []).filter(t => t.course === course), notes = partOff(s, "notices") ? [] : (s.notices || []).filter(n => n.course === course);
     const [seen, setSeen] = useState(() => { try { return +localStorage.getItem("rc.noticeSeen") || 0; } catch (e) { return 0; } }), [all, setAll] = useState(false);
     const nx = nextClass(slots), fresh = notes.filter(n => n.at > seen);
     const ok = () => { const t = Date.now(); setSeen(t); try { localStorage.setItem("rc.noticeSeen", String(t)); } catch (e) {} };
@@ -22881,8 +22885,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   // the parts of an academy you (the owner) can switch off, so its people see only what they use.
   // When you step inside an academy you see it the way its people do; switch a part back on in Academies to use it.
   const ACAD_PARTS = [["page", "Their page", "Their own website and how to join"], ["import", "Import a course", "A whole course from a file"], ["backup", "Backup", "Everything in one file"],
-    ["trash", "Trash", "Deleted classes and lessons, for 3 days"], ["rooms", "Rooms", "Pages of their own"], ["timetable", "Timetable", "Class times and the week's timetable"], ["register", "Register", "Taking attendance"], ["media", "Media team", "Clips and posters handed in for approval"]];
-  const partOff = (s, k) => !!s.orgOn && !!s.org && s.org !== "main" && (((s.orgInfo || {}).settings || {}).hide || []).includes(k);
+    ["trash", "Trash", "Deleted classes and lessons, for 3 days"], ["rooms", "Rooms", "Pages of their own"], ["timetable", "Timetable", "Class times and the week's timetable"], ["register", "Register", "Taking attendance"], ["media", "Media team", "Clips and posters handed in for approval"], ["academies", "Other academies", "Students joining or switching to another academy"], ["notices", "Announcements", "One-way notices; the feed is for posts people can like and answer"]];
+  const partOff = (s, k) => { const O = s.orgInfo; return !!O && !!O.id && O.id !== "main" && ((O.settings || {}).hide || []).includes(k); };   // students too: theirs is orgInfo
   const FEED_EMO = [["heart", "❤️"], ["mashallah", "✨"], ["dua", "🤲"], ["learned", "💡"], ["like", "👍"]];
   const feedAcct = s => { const O = s.orgInfo && s.org !== "main" ? s.orgInfo : null; return { name: O ? O.name : "Al-Halaqa", logo: O && O.logo ? publicUrl(O.logo) : null, handle: O && O.slug ? "@" + O.slug : "" }; };
   const feedWhen = t => { const d = new Date(t || Date.now()), m = (Date.now() - d) / 60000; if (isNaN(m) || m < 1) return "just now"; if (m < 60) return Math.floor(m) + " min"; if (m < 1440) return Math.floor(m / 60) + " h"; return d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
@@ -22926,6 +22930,18 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     try { const b = await new Promise((res, rej) => cv.toBlob(z => (z ? res(z) : rej(new Error("x"))), "image/png")); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (A.name + " post").replace(/[^\w؀-ۿ ]+/g, "").trim().replace(/\s+/g, "-") + ".png"; document.body.appendChild(a); a.click(); a.remove(); }
     catch (e) { toast("Couldn't make the picture here. Try again."); }
   }
+  // share a post: a voice note, video or photo goes as the file itself (when the teacher allowed it); otherwise a picture of the post
+  async function sharePost(s, p) {
+    const media = (p.kind === "voice" || p.kind === "video" || p.kind === "photo") && p.asset;
+    if (!media || !p.allow_dl) return postImage(s, p);
+    try {
+      const r = await fetch(srcFor(p.asset)); if (!r.ok) throw new Error("gone");
+      const b = await r.blob(), ext = ((b.type || "").split("/")[1] || (p.kind === "photo" ? "jpg" : p.kind === "voice" ? "m4a" : "mp4")).split(";")[0].replace("mpeg", "mp3").replace("quicktime", "mov");
+      const f = new File([b], (p.kind === "voice" ? "voice-note" : p.kind) + "." + ext, { type: b.type || "application/octet-stream" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: String(p.body || "").slice(0, 300) }); return; }
+      const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+    } catch (e) { if (e && e.name === "AbortError") return; toast("Couldn't get that file. Try again."); }
+  }
   function PostCard({ s, F, p, teacher, onComments }) {
     const A = feedAcct(s), me = myUid(), mine = F.R.find(r => r.post === p.id && r.who === me), nC = F.C.filter(c => c.post === p.id).length, later = Date.parse(p.publish_at) > Date.now();
     const all = F.R.filter(r => r.post === p.id), counts = FEED_EMO.map(([k, e]) => [k, e, all.filter(r => r.emoji === k).length]).filter(z => z[2]).sort((x, y) => y[2] - x[2]);
@@ -22956,7 +22972,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
             <button class="xact xmoreemo" onClick=${() => setPick(!pick)} aria-label="More reactions">▾</button>
             ${pick ? html`<span class="reactpick" role="menu">${FEED_EMO.map(([k, e]) => html`<button key=${k} role="menuitem" class=${mine && mine.emoji === k ? "on" : ""} onClick=${() => { setPick(false); feedReact(F, p, k); }} aria-label=${k}>${e}</button>`)}</span>` : null}</span>
           ${counts.length ? html`<span class="xemos" aria-label="Reactions">${counts.slice(0, 3).map(([k, e]) => html`<i key=${k}>${e}</i>`)}</span>` : html`<span></span>`}
-          <button class="xact" onClick=${() => postImage(s, p)} aria-label="Save as a picture"><${Ic.share} size=${18}/></button>
+          <button class="xact" onClick=${() => sharePost(s, p)} aria-label=${p.allow_dl && p.asset && p.kind !== "yt" ? "Share" : "Save as a picture"}><${Ic.share} size=${18}/></button>
         </div>`}
       </div>
     </article>`;
@@ -23053,7 +23069,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     useBack(onClose, true);
     const v = useVoiceTake("take:post"), classes = dashClasses(s), ref = useRef(null);
     const [poster, setPoster] = useState(false);
-    const [kind, setKind] = useState("text"), [body, setBody] = useState(""), [file, setFile] = useState(null), [yt, setYt] = useState(""), [course, setCourse] = useState(""), [dl, setDl] = useState(false), [cm, setCm] = useState(true), [when, setWhen] = useState(""), [busy, setBusy] = useState(null);
+    const [kind, setKind] = useState("text"), [body, setBody] = useState(""), [file, setFile] = useState(null), [yt, setYt] = useState(""), [course, setCourse] = useState(""), [dl, setDl] = useState(true), [cm, setCm] = useState(true), [when, setWhen] = useState(""), [busy, setBusy] = useState(null);
     const ok = (kind === "text" ? body.trim().length > 0 : kind === "yt" ? !!ytId(yt) : kind === "voice" ? !!v.take : !!file) && !busy;
     async function post() {
       if (!ok) return; setBusy("…");
@@ -27692,7 +27708,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
                 <div class="cht"><h1 class="clsh" dir="auto">${C ? C.name : "Your studio"}</h1><small dir="auto">${hSub}</small></div>
                 <button class="iconbtn dbell" onClick=${() => setTsheet("wait")} aria-label=${waitAll.length + " waiting for you"} title="Waiting for you"><${Ic.bell} size=${22}/>${waitAll.length ? html`<i class="dbadge">${waitAll.length > 99 ? "99+" : waitAll.length}</i>` : null}</button>
                 <button class="iconbtn" onClick=${() => setTsheet(special ? "set" : "cset")} aria-label=${special ? "Settings" : "This class's settings"} title=${special ? "Settings" : "This class's settings"}><${Ic.gear} size=${22}/></button></div>
-              ${special ? null : html`<div class="seg ctabs" role="tablist">${tabBtn("overview", "Overview")}${tabBtn("lessons", "Lessons")}${tabBtn("students", "Students", unread)}${EXAMS_ON && (s.schemaVer || 0) >= 16 ? tabBtn("exams", (s.schemaVer || 0) >= 19 ? "Marks" : "Exams") : null}${tabBtn("school", partOff(s, "timetable") ? "Announcements" : "Timetable")}${boardCls ? tabBtn("library", "Library") : tabBtn("recordings", "Recordings")}</div>`}`}
+              ${special ? null : html`<div class="seg ctabs" role="tablist">${tabBtn("overview", "Overview")}${tabBtn("lessons", "Lessons")}${tabBtn("students", "Students", unread)}${EXAMS_ON && (s.schemaVer || 0) >= 16 ? tabBtn("exams", (s.schemaVer || 0) >= 19 ? "Marks" : "Exams") : null}${tabBtn("school", !partOff(s, "timetable") ? "Timetable" : !partOff(s, "notices") ? "Announcements" : "Class plan")}${boardCls ? tabBtn("library", "Library") : tabBtn("recordings", "Recordings")}</div>`}`}
         </header>
         ${s.platform && s.orgOn && s.org !== s.myOrg ? html`<div class="insidebar"><${Ic.school} size=${18}/><span>You're inside <b>${(s.orgInfo && s.orgInfo.name) || "an academy"}</b>, seeing what they see.</span><button class="chip" onClick=${() => enterOrg(s.myOrg)}>Back to my classes</button></div>` : null}
         ${s.needsUpdate ? html`<${UpdateBanner}/>` : null}
@@ -29631,8 +29647,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${s.testPhone ? html`<div class="testbar"><${Ic.flask} size=${16}/>Your test phone: nothing here counts, and your teacher isn't notified.</div>` : null}
       <${PushCard} studentId=${st.id}/>
       ${ps && ps.late ? html`<div class="snote behind"><${Ic.clock} size=${20}/><span class="dcm"><b>${cname}: ${ps.behind} lesson${ps.behind === 1 ? "" : "s"} behind the plan</b><small>Catch up: one extra lesson on each study day, and you're back on track in ${Math.ceil(ps.behind / Math.max(1, ps.days.length))} week${Math.ceil(ps.behind / Math.max(1, ps.days.length)) === 1 ? "" : "s"}.</small></span></div>` : null}
-      ${next ? html`<button class="scont" onClick=${() => openL(next.id)}>
-        <${DashIcon} name=${next.kind === "youtube" ? "yt" : next.kind === "live" ? "live" : "bookOpen"} tint="blue"/>
+      ${next ? html`<button class=${"scont" + (next.yt ? " hasthumb" : "")} onClick=${() => openL(next.id)}>
+        ${next.yt ? html`<span class="scthumb"><img src=${"https://i.ytimg.com/vi/" + encodeURIComponent(next.yt) + "/hqdefault.jpg"} alt="" loading="lazy"/><span class="scplay"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>${next.ytSecs ? html`<span class="scdur">${fmtDur(next.ytSecs)}</span>` : null}</span>`
+          : html`<${DashIcon} name=${next.kind === "live" ? "live" : "bookOpen"} tint="blue"/>`}
         <span class="dcm"><small>${nst.opened ? "Continue" : "Next lesson"} · ${cname} · ${lessonNo(next.id)} of ${L.length}</small><b dir="auto">${next.title || "Lesson " + lessonNo(next.id)}</b>${nst.opened && nst.pct ? html`<span class="sbar"><i style=${"width:" + nst.pct + "%"}></i></span>` : null}</span>
         <span class="btn slim">${nst.opened ? "Resume" : "Start"}</span></button>` : html`<div class="dempty"><p>No lessons yet. Your teacher is getting them ready.</p></div>`}
       ${feedOn(s) ? html`<${FeedPeek} s=${s} onAll=${() => setTab("feed")}/>` : null}
