@@ -3002,7 +3002,7 @@ button.tql{border:0;background:none;text-align:left;cursor:pointer;flex-directio
 .stmtick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid var(--ink-3);display:grid;place-items:center;color:#fff}.stmtick.on{background:#7C3AED;border-color:#7C3AED}
 .stmed{gap:10px}
 .zrow{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}.zthumb{flex:0 0 64px;width:64px;height:64px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#15181C;color:#FAF9F6;display:grid;place-items:center;cursor:pointer}.zthumb img{width:100%;height:100%;object-fit:cover}.zthumb span{width:56px;display:block}.zthumb svg{display:block;width:100%}
-.zmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.zmid input{width:100%;box-sizing:border-box;min-height:40px}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
+.zmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.zmid input{width:100%;box-sizing:border-box;min-height:40px}.sthear{border:1px solid var(--line);border-left:4px solid #E5484D;border-radius:12px;padding:12px 14px;margin:4px 0 12px}.sthear p{margin:4px 0 0}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
 .zpick{display:flex;flex-direction:column;gap:12px}.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.zgrid button{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.zgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--paper-2)}.zgrid small{font-size:12.5px;line-height:1.3;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.zdraw span{display:block;background:#15181C;color:#FAF9F6;border-radius:12px;padding:12px}.zdraw svg{display:block;width:100%}
 .stnudge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.stnudge span{font-weight:700;margin-left:4px}
 .strange{display:flex;justify-content:space-between;color:var(--ink-3)}
@@ -24795,27 +24795,46 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   async function stSpeechBlob(pcm, sr) {
     const R = 16000, k = sr / R, n = Math.max(1, Math.floor(pcm.length / k)), o = new Float32Array(n);
     for (let i = 0; i < n; i++) { const a = Math.floor(i * k), b = Math.max(a + 1, Math.min(pcm.length, Math.floor((i + 1) * k))); let s = 0; for (let j = a; j < b; j++) s += pcm[j] || 0; o[i] = s / (b - a); }
-    try {
-      const MB = await loadMux(), output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: "in-memory" }), target: new MB.BufferTarget() });
-      if (output.format.getSupportedAudioCodecs().includes("aac")) {
-        const codec = await MB.getFirstEncodableAudioCodec(["aac"], { numberOfChannels: 1, sampleRate: R });
-        if (codec) { const src = new MB.AudioBufferSource({ codec, bitrate: 32000 }); output.addAudioTrack(src); await output.start(); const buf = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: R }); buf.copyToChannel(o, 0); await src.add(buf); await output.finalize(); return new Blob([output.target.buffer], { type: "audio/mp4" }); }
-      }
-    } catch (e) {}
+    // small first (a minute is about 200 KB): Opus works on nearly every computer; AAC for the rest. Plain sound is ten times bigger, so it's the last resort.
+    for (const [codec, fmt, type, rate] of [["opus", "WebMOutputFormat", "audio/webm", 48000], ["aac", "Mp4OutputFormat", "audio/mp4", 48000]]) {
+      try {
+        const MB = await loadMux(); if (!(await MB.getFirstEncodableAudioCodec([codec], { numberOfChannels: 1, sampleRate: rate, bitrate: codec === "opus" ? 24000 : 64000 }))) continue;
+        const k2 = rate / R, up = new Float32Array(Math.round(n * k2)); for (let i = 0; i < up.length; i++) { const p = i / k2, a = Math.floor(p), f = p - a; up[i] = (o[a] || 0) * (1 - f) + (o[Math.min(n - 1, a + 1)] || 0) * f; }
+        const output = new MB.Output({ format: new MB[fmt](), target: new MB.BufferTarget() }), src = new MB.AudioBufferSource({ codec, bitrate: codec === "opus" ? 24000 : 64000 });
+        output.addAudioTrack(src); await output.start(); const buf = new AudioBuffer({ length: up.length, numberOfChannels: 1, sampleRate: rate }); buf.copyToChannel(up, 0); await src.add(buf); await output.finalize();
+        if (output.target.buffer && output.target.buffer.byteLength > 500) return new Blob([output.target.buffer], { type });
+      } catch (e) {}
+    }
     return vmWav(o, R);
   }
+  // Each piece is tried three times, and the pieces already heard are remembered, so "Try again" carries on from where it stopped.
+  const stHeard = new Map();
   async function stListen(file, a, b, onP) {
-    const PIECE = 100, pieces = []; for (let t = a; t < b - 0.3; t += PIECE) pieces.push([t, Math.min(b, t + PIECE)]);
-    const out = []; let done = 0;
-    const one = async ([x, y]) => {
-      const P = await vmPcmOf(file, x, y - x); if (!P || P.pcm.length < P.sr * 0.5) { done++; return; }
-      const au = await stSpeechBlob(P.pcm, P.sr), words = await transcribe({ audio: await blobB64(au), type: au.type });
-      for (const w of words || []) if (w[0] < y - x + 0.5) out.push([Math.round((w[0] + x) * 100) / 100, Math.round((w[1] + x) * 100) / 100, w[2]]);
+    const PIECE = 60, id = [file.name, file.size, file.lastModified].join("|"), pieces = []; for (let t = a; t < b - 0.3; t += PIECE) pieces.push([t, Math.min(b, t + PIECE)]);
+    const res = []; let done = 0, sound = 0, stop = null; onP && onP(0.01);
+    const one = async (i) => {
+      const [x, y] = pieces[i], key = id + "|" + x.toFixed(1) + "|" + y.toFixed(1); let words = stHeard.get(key);
+      if (words) sound++;
+      else {
+        const P = await vmPcmOf(file, x, Math.min(b, y + 1.2) - x);
+        if (P && P.pcm.length >= P.sr * 0.3) {
+          sound++; const au = await stSpeechBlob(P.pcm, P.sr), body = { audio: await blobB64(au), type: au.type };
+          for (let n = 1; ; n++) { try { words = await transcribe(body); break; } catch (e) { if ((e && (e.code === "nokey" || /quota|billing|api key/i.test(e.msg || ""))) || n >= 3 || stop) throw e; await new Promise(r => setTimeout(r, 1500 * n)); } }
+          if (id.length > 4) stHeard.set(key, words);
+        } else words = [];
+      }
+      res[i] = words.filter(w => w[0] < y - x).map(w => [Math.round((w[0] + x) * 100) / 100, Math.round((w[1] + x) * 100) / 100, w[2]]);
       done++; onP && onP(done / pieces.length);
     };
-    for (let i = 0; i < pieces.length; i += 3) await Promise.all(pieces.slice(i, i + 3).map(one));
-    return out.sort((p, q) => p[0] - q[0]);
+    let next = 0; const lane = async () => { while (next < pieces.length && !stop) { const i = next++; try { await one(i); } catch (e) { stop = stop || e || { code: "failed" }; } } };
+    await Promise.all([lane(), lane()]);
+    if (stop) throw stop;
+    if (pieces.length && !sound) throw { code: "nosound" };
+    const out = []; for (const L of res) for (const w of L || []) { const p = out[out.length - 1]; if (!p || w[0] > p[1] - 0.15) out.push(w); }   // a word cut by the join between two pieces is kept once
+    return out;
   }
+  // why it couldn't hear the video, in plain words
+  const stHearErr = e => (e && e.code === "nokey" ? stAiErr(e) : e && e.code === "nosound" ? "This browser can't read the sound in this video. Save the video again as MP4 (H.264 with AAC sound), then choose that copy." : e && e.code === "few" ? "It listened, but heard almost no talking in this video." : /quota|billing/i.test((e && e.msg) || "") ? "The OpenAI account has no credit left. Add credit at platform.openai.com, then try again." : /api key/i.test((e && e.msg) || "") ? "OpenAI doesn't accept the key in Netlify. Put a new OPENAI_API_KEY there." : "The sound didn't reach the AI. Check the internet, then try again. It carries on from where it stopped.");
   // sentences: [start, end, text] — where a thought begins and ends (so a Short never starts mid-sentence)
   function stSentences(words) {
     const S = []; let cur = [];
@@ -25201,7 +25220,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     useBack(onClose, true);
     const [src, setSrc] = useState(start || null), [step, setStep] = useState(start ? "set" : "pick"), [prog, setProg] = useState(0), [msg, setMsg] = useState("");
     const [want, setWant] = useState(() => stLs("rc.stWant", 4)), [maxLen, setMaxLen] = useState(() => stLs("rc.stMax", 55)), [mom, setMom] = useState([]), [words, setWords] = useState(null), [open, setOpen] = useState(0), [L, setL] = useStLook(), [safe, setSafe] = useState(true);
-    const [made, setMade] = useState([]), [recs, setRecs] = useState(null), [kit, setKit] = useState(null), tref = useRef(0), [seek, setSeek] = useState(null), zm = isZm(L);
+    const [made, setMade] = useState([]), [recs, setRecs] = useState(null), [kit, setKit] = useState(null), tref = useRef(0), [seek, setSeek] = useState(null), [bad, setBad] = useState(""), zm = isZm(L);
     const org = store.s.orgInfo, academy = org && org.name && org.name !== "My classes" ? org.name : "Al-Halaqa";
     useEffect(() => { if (step === "pick") classRec.all("recs").then(l => setRecs(l.filter(r => r.status !== "recording").sort((x, y) => y.startedAt - x.startedAt).slice(0, 30))).catch(() => setRecs([])); }, [step]);
     async function fromRec(r) {
@@ -25216,12 +25235,12 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       setSrc({ file: f, dur: d, title: String(title || f.name || "My video").replace(/\.[a-z0-9]+$/i, "").slice(0, 60) }); setStep("set");
     }
     function pickFile() { const i = document.createElement("input"); i.type = "file"; i.accept = "video/*,.mp4,.mov,.m4v,.webm"; i.onchange = () => { const f = i.files && i.files[0]; if (f) useFile(f); }; i.click(); }
-    async function find() {
-      stLsSet("rc.stWant", want); stLsSet("rc.stMax", maxLen);
+    async function find(plain) {
+      setBad(""); stLsSet("rc.stWant", want); stLsSet("rc.stMax", maxLen);
       setStep("listen"); setProg(0); let W = null, how = "";
       try {
         if (src.words && src.words.length) W = src.words;
-        else if (stCanAi()) { setMsg("Listening to every word…"); try { W = await stListen(src.file, 0, src.dur, setProg); } catch (e) { if (e && e.code === "nokey") toast(stAiErr(e)); W = null; } }
+        else if (stCanAi() && plain !== true) { setMsg("Listening to every word…"); try { W = await stListen(src.file, 0, src.dur, setProg); if (W.length <= 10) throw { code: "few" }; } catch (e) { setBad(stHearErr(e)); setMsg(""); setStep("set"); return; } }
         let M = [];
         if (W && W.length > 10) {
           setMsg("Finding the moments worth posting…"); setProg(1);
@@ -25269,8 +25288,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
           <span class="mjlbl">How many Shorts?</span><div class="seg">${[2, 3, 4, 6, 8].map(n => html`<button key=${n} class=${want === n ? "on" : ""} onClick=${() => setWant(n)}>${n}</button>`)}</div>
           <span class="mjlbl">How long each?</span><div class="seg">${[[30, "Up to 30s"], [55, "Up to 60s"], [90, "Up to 90s"], [170, "Up to 3 min"]].map(([n, t]) => html`<button key=${n} class=${maxLen === n ? "on" : ""} onClick=${() => setMaxLen(n)}>${t}</button>`)}</div>
           <p class="help">${stCanAi() ? "The AI reads what's said and picks the moments with a strong start, one clear idea and a good ending. It also writes a hook, a title and hashtags for each." : "Without the AI it picks by where the talking is. With your OpenAI key in Netlify it picks by what's said."}</p>
-          <button class="btn stbig" onClick=${find}>✨ Find the moments</button>
-          <button class="btn quiet" onClick=${() => { setSrc(null); setStep("pick"); }}>Choose another video</button>
+          ${bad ? html`<div class="sthear" role="alert"><b>No captions yet</b><p>${bad}</p></div>` : null}
+          <button class="btn stbig" onClick=${() => find()}>${bad ? "Try again" : "✨ Find the moments"}</button>
+          ${bad ? html`<button class="btn quiet" onClick=${() => find(true)}>Go on without captions</button>` : null}
+          <button class="btn quiet" onClick=${() => { setBad(""); setSrc(null); setStep("pick"); }}>Choose another video</button>
         </div>` : null}
         ${step === "listen" || step === "make" ? html`<div class="stwiz c">
           <div class="stspin"></div><h2>${msg || "Working…"}</h2>
@@ -25331,7 +25352,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     async function listenThen() {
       if (!k.file) { gen(); return; }
       setBusy("Listening to the video…"); try { const W = await stListen(k.file, 0, k.dur || 3600, p => setBusy("Listening to the video… " + Math.round(p * 100) + "%")); setWords(W); if (k.recId) { try { const r = await classRec.get("recs", k.recId); if (r) await classRec.put("recs", Object.assign(r, { words: W.slice(0, 20000) })); } catch (e) {} } await gen(W); }
-      catch (e) { toast(stAiErr(e)); setBusy(""); }
+      catch (e) { toast(stHearErr(e)); setBusy(""); }
     }
     useEffect(() => { if (stCanAi() && !k.desc) { if (long && !(words && words.length)) listenThen(); else gen(); } }, []);
     const v = d || base, copy = async (key, t) => { try { await navigator.clipboard.writeText(t); setCopied(key); setTimeout(() => setCopied(null), 1500); } catch (e) { toast("Couldn't copy. Press and hold to select it."); } };
@@ -25423,7 +25444,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       setProg(0); let W = [];
       try {
         const needWords = L.caps !== "off" || wide;
-        if (needWords && stCanAi()) { setMsg(wide ? "Listening (for captions, chapters and the post kit)…" : "Writing the captions from your voice…"); try { W = await stListen(take.file, 0, take.secs + 1, p => setProg(p * 0.3)); } catch (e) { if (e && e.code === "nokey") toast(stAiErr(e)); } }
+        if (needWords && stCanAi()) { setMsg(wide ? "Listening (for captions, chapters and the post kit)…" : "Writing the captions from your voice…"); try { W = await stListen(take.file, 0, take.secs + 1, p => setProg(p * 0.3)); } catch (e) { toast("No captions this time. " + stHearErr(e)); } }
         setMsg(wide ? "Polishing your video…" : "Making your Short…"); const logo = L.logo ? await postLogo(store.s.orgInfo).catch(() => null) : false, org = store.s.orgInfo;
         const blob = await studioRender(take.file, 0, take.secs + 1, Object.assign({}, L, { fmt, look: L.look === "band" ? "fill" : L.look, words: L.caps === "off" ? [] : W, hook: hook.trim(), logo: L.logo ? logo : false, academy: org && org.name }), (p, m) => { if (m) setMsg(m); setProg(0.3 + p * 0.7); });
         const title = hook.trim() || (idea && idea.title) || (wide ? "My video" : "My Short"), id = await stKeep(blob, title, { shape: fmt, kit: { title }, words: W.slice(0, 20000) });
