@@ -1837,6 +1837,13 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .kit .xtext p{font-size:16.5px;line-height:1.6;color:var(--ink)}.kit .xtext.xshort p{font-size:20px;line-height:1.45;font-weight:700;letter-spacing:-.01em}
 .xtext.xshort p{font-size:18px;line-height:1.45;font-weight:600}
 .themebtn{flex:0 0 auto}.stop .themebtn{margin-left:auto}.stop .bellbtn.top~.themebtn{margin-left:6px}.kit .stop .themebtn~.kme{margin-left:6px}
+.pgrid{margin:14px 0 18px;padding:0 12px}.pgrid .help{margin:4px 2px 10px}
+.pgwrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.pgt{border-collapse:collapse;width:100%;font-size:14px}.pgt th,.pgt td{padding:10px 8px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}
+.pgt thead th{border-top:0;color:var(--ink-3);font-weight:700;font-size:12.5px}.pgt tbody tr{cursor:pointer}
+.pgt .pgn{text-align:left;position:sticky;left:0;background:var(--card);max-width:150px;overflow:hidden;text-overflow:ellipsis;padding-left:14px}
+.pgt td.ok{color:var(--blue);font-weight:800}.pgt td.part{color:var(--ink-2)}.pgt td.no{color:var(--ink-3)}.pgt td.pgd{font-weight:700}
+.pgkey{display:flex;flex-direction:column;gap:2px;margin:8px 4px 0}.pgkey small{color:var(--ink-3)}.pgkey b{color:var(--ink-2)}
 .klh{padding:14px 18px 0}.klh small{display:block;color:var(--ink-3);font-size:14px}.klh h3{margin:2px 0 0;font-size:21px;font-weight:800;letter-spacing:-.015em;line-height:1.25}
 .testbar{display:flex;align-items:center;gap:8px}
 
@@ -28310,10 +28317,27 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   }
 
   // ---- the Arabic class: its students (and what's waiting)
+  // everyone in the class against every lesson, in one table: complete, how far they got, or not opened
+  function ProgressGrid({ s, L, studs, onStudent }) {
+    const [sort, setSort] = useState("most");
+    if (!L.length || !studs.length) return null;
+    const rows = studs.map(st => { const m = lessonState(s, st.id, L), cells = L.map(l => m.get(l.id) || {}); return { st, cells, n: cells.filter(c => c.done).length, last: Math.max(0, ...cells.map(c => c.at || 0)) }; })
+      .sort((a, b) => (sort === "most" ? b.n - a.n || b.last - a.last : sort === "least" ? a.n - b.n || a.last - b.last : String(a.st.name).localeCompare(String(b.st.name))));
+    const full = rows.filter(r => r.n === L.length).length, none = rows.filter(r => !r.cells.some(c => c.opened)).length;
+    return html`<section class="pgrid" aria-label="Who has watched what">
+      <div class="lsech"><h2>Who has watched what</h2><select class="chipsel" value=${sort} aria-label="Order" onChange=${e => setSort(e.target.value)}><option value="most">Most done first</option><option value="least">Least done first</option><option value="name">By name</option></select></div>
+      <p class="help">${full} of ${rows.length} finished every lesson${none ? " · " + none + " haven't opened any yet" : ""}.<br/>✓ complete · 61% how far they got · – not opened. Tap a name to open them.</p>
+      <div class="pgwrap"><table class="pgt"><thead><tr><th class="pgn">Name</th>${L.map((l, i) => html`<th key=${l.id} title=${l.title || ""}>${i + 1}</th>`)}<th>Done</th></tr></thead>
+        <tbody>${rows.map(r => html`<tr key=${r.st.id} onClick=${() => onStudent && onStudent(r.st.id)}><td class="pgn"><b dir="auto">${r.st.name || "Student"}</b></td>
+          ${r.cells.map((c, i) => html`<td key=${i} class=${c.done ? "ok" : c.opened ? "part" : "no"}>${c.done ? "✓" : c.opened ? (c.pct || 0) + "%" : "–"}</td>`)}
+          <td class="pgd">${r.n}/${L.length}</td></tr>`)}</tbody></table></div>
+      <div class="pgkey">${L.map((l, i) => html`<small key=${l.id}><b>${i + 1}</b> <span dir="auto">${l.title || "Lesson " + (i + 1)}</span></small>`)}</div>
+    </section>`;
+  }
   function ArStudents({ s, onStudent }) {
     const v = arView(s).s, studs = classStudents(s, CUR_COURSE), C = classOf(CUR_COURSE), arabic = CUR_COURSE === "ar";
     const [adding, setAdding] = useState(false);
-    return html`<div><${Questions} s=${v} onOpen=${(id, f) => onStudent(id, false, f)}/><section class="list">
+    return html`<div><${Questions} s=${v} onOpen=${(id, f) => onStudent(id, false, f)}/>${CUR_COURSE !== "ar" ? html`<${ProgressGrid} s=${s} L=${v.lessons.filter(l => !l.draft)} studs=${studs} onStudent=${id => onStudent(id)}/>` : null}<section class="list">
         ${adding ? html`<${AddStudent} n=${s.students.length} first=${v.lessons[0]} course=${CUR_COURSE} onClose=${() => setAdding(false)} onAdded=${id => { setAdding(false); onStudent(id, true); }}/>` : null}
         <div class="lsech"><h2>Students <span>${studs.length}</span></h2><button class="btn slim" onClick=${() => setAdding(true)}><${Ic.plus} size=${16}/>Add a student</button></div>
         ${studs.length ? studs.map(st => { const f = v.lessons.findIndex(l => l.id === st.unlocked), i = f >= 0 ? f : 0, l = v.lessons[i];

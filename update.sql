@@ -3570,3 +3570,5 @@ begin
   return new;
 end
 $$;
+
+do $$ begin create policy "student reads own progress" on public.views for select using (student = public.my_student() and (not test or dev = auth.uid())); exception when duplicate_object then null; end $$;
