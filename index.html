@@ -1834,6 +1834,9 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .scont.kcont .scthumb{flex:none;width:100%}
 .kit .xav{background:var(--paper-2)}.kit .xav img{object-fit:contain;width:78%;height:78%}.kit .xav b{color:var(--blue)}
 .kit .xhead>b{flex:0 1 auto}.kit .xhead .xhandle{display:none}.kit .xhead .xmuted{margin-left:4px}.kit .xhead svg{color:var(--blue)}
+.kit .xtext p{font-size:16.5px;line-height:1.6;color:var(--ink)}.kit .xtext.xshort p{font-size:20px;line-height:1.45;font-weight:700;letter-spacing:-.01em}
+.xtext.xshort p{font-size:18px;line-height:1.45;font-weight:600}
+.themebtn{flex:0 0 auto}.stop .themebtn{margin-left:auto}.stop .bellbtn.top~.themebtn{margin-left:6px}.kit .stop .themebtn~.kme{margin-left:6px}
 .klh{padding:14px 18px 0}.klh small{display:block;color:var(--ink-3);font-size:14px}.klh h3{margin:2px 0 0;font-size:21px;font-weight:800;letter-spacing:-.015em;line-height:1.25}
 .testbar{display:flex;align-items:center;gap:8px}
 
@@ -12055,7 +12058,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         const m0 = news[0], li = lessons.findIndex(l => l.id === m0.lesson);
         if (li < 0 || (li > uIdx)) return null;
         const asked = mine.some(m => m.from === "student" && m.lesson === m0.lesson && m.at < m0.at);
-        return html`<button class="answerbar" onClick=${() => { setViewId(m0.lesson); flashMsg(m0.id); }}>🔔 <b>${asked ? "Teacher answered" : "New from teacher"}</b><span>Lesson ${li + 1}</span><${Ic.down} size=${18}/></button>`;
+        return html`<button class="answerbar" onClick=${() => { setViewId(m0.lesson); flashMsg(m0.id); }}>🔔 <b>${asked ? "New answer" : "New message"}</b><span>Lesson ${li + 1}</span><${Ic.down} size=${18}/></button>`;
       })() : null}
       ${kitL ? html`<header class="rhead slesh kslesh"><button class="iconbtn kback" onClick=${onBack} disabled=${!onBack} aria-label="Back"><${Ic.back}/></button>
         <div class="rtitle"><b>Lesson ${vIdx + 1} of ${lessons.length}</b><small>${pctAll}% complete</small></div>
@@ -22959,22 +22962,36 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   }
   // a post, saved as a picture: the academy's name and logo, the words, the photo, the date
   async function postImage(s, p) {
-    const A = feedAcct(s), W = 1080, pad = 72, cv = document.createElement("canvas"), x = cv.getContext("2d");
-    const isAr = t => { const m = /[A-Za-z؀-ۿ]/.exec(t || ""); return !!m && /[؀-ۿ]/.test(m[0]); }, fontOf = t => (isAr(t) ? "44px Amiri, 'Noto Naskh Arabic', serif" : "40px Inter, -apple-system, Segoe UI, sans-serif");
+    const A = feedAcct(s), O = s.orgInfo && s.orgInfo.id !== "main" ? s.orgInfo : null, kit = O && O.theme && O.theme.kit, K = (kit && kit.dark) || {}, acc = (O && O.theme && O.theme.accent) || "#10233F";
+    const FONT = (kit && /^[A-Za-z0-9 ]{2,40}$/.test(kit.font || "") ? "'" + kit.font + "', " : "") + "Inter, -apple-system, Segoe UI, sans-serif";
+    try { await Promise.all(["400", "600", "800"].map(w => document.fonts.load(w + " 40px " + FONT))); } catch (e) {}
+    const C = kit ? { bg: K.paper || "#0E1013", card: K.card || "#15181C", ink: K.ink || "#EDEFF2", ink3: K.ink3 || "#8C949E", line: K.line || "#272C33" } : { bg: "#fff", card: "#fff", ink: "#0f1419", ink3: "#536471", line: "#eff3f4" };
+    const W = 1080, pad = 84, cv = document.createElement("canvas"), x = cv.getContext("2d");
+    const body = String(p.body || "").trim(), short = body.length <= 140 && !(p.kind === "photo" && p.asset);
+    const isAr = t => { const m = /[A-Za-z\u0600-\u06FF]/.exec(t || ""); return !!m && /[\u0600-\u06FF]/.test(m[0]); };
+    const fontOf = t => (isAr(t) ? (short ? "60px" : "46px") + " Amiri, 'Noto Naskh Arabic', serif" : (short ? "700 60px " : "400 42px ") + FONT), lh = short ? 84 : 64;
     const loadImg = u => new Promise(res => { if (!u) return res(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = u; });
     const [logo, pic] = await Promise.all([loadImg(A.logo), p.kind === "photo" && p.asset ? loadImg(srcFor(p.asset)) : p.kind === "yt" && ytId(p.yt || "") ? loadImg("https://i.ytimg.com/vi/" + ytId(p.yt) + "/hqdefault.jpg") : null]);
-    const lines = []; String(p.body || "").split("\n").forEach(par => { const rtl = isAr(par); x.font = fontOf(par); let ln = ""; par.split(" ").forEach(w => { const t = ln ? ln + " " + w : w; if (x.measureText(t).width > W - pad * 2 && ln) { lines.push([ln, rtl]); ln = w; } else ln = t; }); lines.push([ln, rtl]); });
-    const lh = 66, ph = pic ? Math.round((W - pad * 2) * Math.min(1.1, pic.height / pic.width)) : 0, H = pad + 110 + 30 + lines.length * lh + (pic ? ph + 36 : 0) + 120;
-    cv.width = W; cv.height = H; x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-    x.save(); x.beginPath(); x.arc(pad + 44, pad + 44, 44, 0, 7); x.closePath(); x.fillStyle = "#10233F"; x.fill(); x.clip(); if (logo) { try { x.drawImage(logo, pad, pad, 88, 88); } catch (e) {} } else { x.fillStyle = "#D9A441"; x.font = "700 40px Inter, sans-serif"; x.textAlign = "center"; x.fillText((A.name[0] || "A").toUpperCase(), pad + 44, pad + 58); x.textAlign = "left"; } x.restore();
-    x.fillStyle = "#0f1419"; x.font = "700 38px Inter, sans-serif"; x.textAlign = "left"; x.fillText(A.name, pad + 108, pad + 38);
-    x.fillStyle = "#536471"; x.font = "32px Inter, sans-serif"; x.fillText((A.handle ? A.handle + " · " : "") + new Date(p.publish_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }), pad + 108, pad + 82);
-    let y = pad + 150; x.fillStyle = "#0f1419";
-    lines.forEach(([l, rtl]) => { x.font = fontOf(rtl ? "ا" : "a"); x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; x.fillText(rtl ? l : l.replace(/\uFD3F/g, "\u2067\uFD3F").replace(/\uFD3E/g, "\uFD3E\u2069"), rtl ? W - pad : pad, y + lh * 0.7); y += lh; });
+    const lines = []; body.split("\n").forEach(par => { const rtl = isAr(par); x.font = fontOf(par); let ln = ""; par.split(" ").forEach(w => { const t = ln ? ln + " " + w : w; if (x.measureText(t).width > W - pad * 2 && ln) { lines.push([ln, rtl]); ln = w; } else ln = t; }); lines.push([ln, rtl]); });
+    const ph = pic ? Math.round((W - pad * 2) * Math.min(1.1, pic.height / pic.width)) : 0, top = pad + 150, foot = 150;
+    const need = top + lines.length * lh + (pic ? ph + 40 : 0) + foot, H = Math.max(need, 1080);
+    cv.width = W; cv.height = H; x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
+    x.fillStyle = acc; x.fillRect(0, 0, W, 10);
+    // who posted
+    x.save(); x.beginPath(); x.arc(pad + 46, pad + 46, 46, 0, 7); x.closePath(); x.fillStyle = kit ? C.card : "#10233F"; x.fill(); x.clip(); if (logo) { try { x.drawImage(logo, pad + 10, pad + 10, 72, 72); } catch (e) {} } else { x.fillStyle = kit ? acc : "#D9A441"; x.font = "800 42px " + FONT; x.textAlign = "center"; x.fillText((A.name[0] || "A").toUpperCase(), pad + 46, pad + 61); x.textAlign = "left"; } x.restore();
+    x.fillStyle = C.ink; x.font = "800 38px " + FONT; x.textAlign = "left"; x.fillText(A.name, pad + 116, pad + 40);
+    x.fillStyle = C.ink3; x.font = "400 30px " + FONT; x.fillText(new Date(p.publish_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }), pad + 116, pad + 84);
+    // the words, in the middle of the space when the post is short
+    const blockH = lines.length * lh + (pic ? ph + 40 : 0);
+    let y = short && !pic ? Math.max(top, top + (H - top - foot - blockH) / 2) : top; x.fillStyle = C.ink;
+    lines.forEach(([l, rtl]) => { x.font = fontOf(rtl ? "ا" : "a"); x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; x.fillText(rtl ? l : l.replace(/\uFD3F/g, "\u2067\uFD3F").replace(/\uFD3E/g, "\uFD3E\u2069"), rtl ? W - pad : pad, y + lh * 0.72); y += lh; });
     x.direction = "ltr"; x.textAlign = "left";
-    if (pic) { y += 24; x.save(); const r = 28, w = W - pad * 2; x.beginPath(); x.moveTo(pad + r, y); x.arcTo(pad + w, y, pad + w, y + ph, r); x.arcTo(pad + w, y + ph, pad, y + ph, r); x.arcTo(pad, y + ph, pad, y, r); x.arcTo(pad, y, pad + w, y, r); x.closePath(); x.clip(); try { x.drawImage(pic, pad, y, w, ph); } catch (e) {} x.restore(); y += ph; }
-    x.fillStyle = "#eff3f4"; x.fillRect(pad, H - 96, W - pad * 2, 2); x.fillStyle = "#536471"; x.font = "28px Inter, sans-serif"; x.fillText("Al-Halaqa", pad, H - 46);
-    try { const b = await new Promise((res, rej) => cv.toBlob(z => (z ? res(z) : rej(new Error("x"))), "image/png")); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (A.name + " post").replace(/[^\w؀-ۿ ]+/g, "").trim().replace(/\s+/g, "-") + ".png"; document.body.appendChild(a); a.click(); a.remove(); }
+    if (pic) { y += 30; x.save(); const r = 28, w = W - pad * 2; x.beginPath(); x.moveTo(pad + r, y); x.arcTo(pad + w, y, pad + w, y + ph, r); x.arcTo(pad + w, y + ph, pad, y + ph, r); x.arcTo(pad, y + ph, pad, y, r); x.arcTo(pad, y, pad + w, y, r); x.closePath(); x.clip(); try { x.drawImage(pic, pad, y, w, ph); } catch (e) {} x.restore(); }
+    // signed with the academy's own name
+    x.fillStyle = C.line; x.fillRect(pad, H - 112, W - pad * 2, 2);
+    x.fillStyle = C.ink; x.font = "700 30px " + FONT; x.fillText(O ? O.name : "Al-Halaqa", pad, H - 56);
+    if (O && /zamarket/i.test(O.name || "")) { x.fillStyle = acc; x.font = "600 30px " + FONT; x.textAlign = "right"; x.fillText("zamarket.shop", W - pad, H - 56); x.textAlign = "left"; }
+    try { const b = await new Promise((res, rej) => cv.toBlob(z => (z ? res(z) : rej(new Error("x"))), "image/png")); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (A.name + " post").replace(/[^\w\u0600-\u06FF ]+/g, "").trim().replace(/\s+/g, "-") + ".png"; document.body.appendChild(a); a.click(); a.remove(); }
     catch (e) { toast("Couldn't make the picture here. Try again."); }
   }
   // share a post: a voice note, video or photo goes as the file itself (when the teacher allowed it); otherwise a picture of the post
@@ -23007,7 +23024,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         ${menu ? html`<div class="xmenu" role="menu"><button role="menuitem" onClick=${() => { setMenu(false); postImage(s, p); }}><${Ic.img} size=${17}/>Save as a picture</button>
           ${p.allow_dl && p.asset ? html`<a role="menuitem" href=${srcFor(p.asset)} download target="_blank" rel="noopener" onClick=${() => setMenu(false)}><${Ic.download} size=${17}/>Download the ${p.kind === "video" ? "video" : p.kind === "voice" ? "recording" : "photo"}</a>` : null}
           ${teacher ? html`<button role="menuitem" class="danger" onClick=${() => { setMenu(false); del(); }}><${Ic.trash} size=${17}/>Delete</button>` : null}</div>` : null}
-        ${p.body ? html`<div class="xtext" dir="auto">${String(p.body).split("\n").map((l, i) => html`<p key=${i} dir="auto">${l ? withAyat(l) : " "}</p>`)}</div>` : null}
+        ${p.body ? html`<div class=${"xtext" + (String(p.body).length <= 140 && !p.asset && p.kind !== "yt" ? " xshort" : "")} dir="auto">${String(p.body).split("\n").map((l, i) => html`<p key=${i} dir="auto">${l ? withAyat(l) : " "}</p>`)}</div>` : null}
         ${p.kind === "photo" && p.asset ? html`<div class="xmedia"><img src=${srcFor(p.asset)} alt="" loading="lazy"/></div>` : null}
         ${p.kind === "video" && p.asset ? html`<div class="xmedia"><video src=${srcFor(p.asset)} controls playsinline preload="metadata" controlsList=${p.allow_dl ? null : "nodownload"}></video></div>` : null}
         ${p.kind === "voice" && p.asset ? html`<div class="xvoice"><${QaPlay} k=${"post" + p.id} src=${srcFor(p.asset)} secs=${p.secs} label="Voice note"/></div>` : null}
@@ -23303,7 +23320,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${x.answer ? html`<p class=${"qaa" + (long && !more ? " clip" : "")} dir="auto">${x.answer}</p>${long && !more ? html`<button class="linkbtn" onClick=${() => setMore(true)}>Read the whole answer</button>` : null}` : null}
       ${x.answer_audio ? html`<${QaPlay} k=${"qaa:" + x.id} src=${srcFor(x.answer_audio)} secs=${x.answer_secs} label="Answer"/>` : null}
       ${x.refs ? html`<p class="qarefs" dir="auto"><${Ic.book} size=${14}/>${x.refs}</p>` : null}
-      ${has ? html`<small class="qaby">Answered by ${x.by_name || "your teacher"}${mine ? (x.ident === "none" ? " · you asked anonymously" : "") : " · asked by a student"}</small>` : mine ? html`<small class="qaby">${x.ident === "none" ? "Anonymous: not even the Shaykh knows it's you" : "Only the Shaykh knows it's you"}</small>` : null}
+      ${has ? html`<small class="qaby">Answered by <span class="nowork">${x.by_name || (s.orgInfo && s.orgInfo.id !== "main" && s.orgInfo.name) || "your teacher"}</span>${mine ? (x.ident === "none" ? " · you asked anonymously" : "") : " · asked by a student"}</small>` : mine ? html`<small class="qaby">${x.ident === "none" ? "Anonymous: not even the Shaykh knows it's you" : "Only the Shaykh knows it's you"}</small>` : null}
     </article>`;
   }
   // "Asking opens at 17:00" (in the student's own time) or "Today's questions are full"
@@ -23507,6 +23524,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   }
   function QaQueue({ s }) {
     const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false);
+    // nothing typed yet: answers carry your name and title from the academy's team list (never just "your teacher")
+    useEffect(() => { if (byName || !s.org || s.org === "main") return; (async () => { try { const u = (await sb.auth.getUser()).data.user; if (!u) return; const r = await q(sb.from("staff").select("name,role,roles").eq("org", s.org).eq("user_id", u.id)); const m = (r || [])[0]; if (!m || !m.name) return; const k = (m.roles && m.roles[0]) || m.role; const t = k ? roleName(k, s) : ""; setByName(m.name + (t && t !== k ? " · " + t : "")); } catch (e) {} })(); }, []);
     if ((s.schemaVer || 0) < 15) return html`<section class="list"><div class="empty"><p>Run the database update first (the box above). Then the Q&A opens here.</p></div></section>`;
     const Q = s.qa_questions || [], ans = id => (s.qa_answers || []).find(a => a.question === id);
     const lists = { new: Q.filter(x => x.status === "new").slice().reverse(), answered: Q.filter(x => x.status === "answered" && ans(x.id)), private: Q.filter(x => x.status === "private" && ans(x.id)), hidden: Q.filter(x => x.status === "hidden") };
@@ -27418,6 +27437,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   }
   const dashGreeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
   function DashIcon({ name, tint }) { const I = Ic[name] || Ic.bookOpen; return html`<span class=${"dico t-" + (tint || "blue")}><${I} size=${22}/></span>`; }
+  // one tap between light and dark, at the top of the student's screen
+  function ThemeBtn() {
+    const dark = () => { const a = document.documentElement.getAttribute("data-theme"); return a ? a === "dark" : !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); };
+    const [d, setD] = useState(dark);
+    const flip = () => { const n = d ? "light" : "dark"; applyTheme(n); try { localStorage.setItem(THEME_KEY, n); } catch (e) {} setD(!d); };
+    return html`<button class="iconbtn themebtn" onClick=${flip} aria-label=${d ? "Light mode" : "Dark mode"} title=${d ? "Light mode" : "Dark mode"}>${d ? html`<${Ic.sun} size=${20}/>` : html`<${Ic.moon} size=${20}/>`}</button>`;
+  }
   function ThemeSeg() {
     const [t, setT] = useState(() => { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; } });
     const pick = n => { setT(n); applyTheme(n); try { localStorage.setItem(THEME_KEY, n); } catch (e) {} };
@@ -28698,7 +28724,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const learned = rows ? W.filter(w => rows.get(w.ar) && rows.get(w.ar).learned_at).length : 0;
     const tog = k => setOpen(open === k ? null : k);
     return html`<section class="arextras">
-      <button class="nbcard" onClick=${() => setNbOpen(true)}><span class="nbcardic">📒</span><span class="nbcardm"><b>${teacher ? (student.name || "Their") + "'s notebook" : "This lesson in my notebook"}</b><small dir="auto">${lesson.summary ? String(lesson.summary).split("\n")[0] : teacher ? "Your notes for this lesson, and what they wrote" : "Your teacher's notes, the words and pictures, and your own notes"}</small></span><span class="nbcardgo">›</span></button>
+      <button class="nbcard" onClick=${() => setNbOpen(true)}><span class="nbcardic">📒</span><span class="nbcardm"><b>${teacher ? (student.name || "Their") + "'s notebook" : "My notes for this lesson"}</b><small dir="auto">${teacher ? (lesson.summary ? String(lesson.summary).split("\n")[0] : "Your notes for this lesson, and what they wrote") : "Tap to write your own notes. Your teacher's notes for this lesson are here too."}</small></span><span class="nbcardgo">›</span></button>
       ${!teacher && P.length ? html`<button class="btn arpractise" onClick=${() => setPractise(true)}>🧩 Practise this lesson<small>${P.length} quick exercises from this lesson · marked straight away</small></button>` : null}
       ${nbOpen ? html`<${Notebook} s=${s} student=${student} lessons=${s.lessons} upto=${teacher ? null : s.lessons.findIndex(x => x.id === student.unlocked)} start=${Math.max(0, s.lessons.findIndex(x => x.id === lesson.id))} teacher=${teacher} ar=${true} onClose=${() => setNbOpen(false)}/>` : null}
       ${W.length ? html`<button class="lacthead" onClick=${() => tog("words")}><span>📗 ${teacher ? (student.name || "They") + " learned " + learned + " of " + W.length + " words" : "Vocabulary: " + learned + " of " + W.length + " learned"}<small>${teacher ? "Learned = right in your exercises, tests or the practice." : "Tap ▶ to hear your teacher say it."}</small></span><${Ic.down} size=${18}/></button>
@@ -29047,7 +29073,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   function noBasmala(t) { const w = String(t).split(/\s+/), bare = x => x.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/ٱ/g, "ا"); return w.length > 4 && w.slice(0, 4).map(bare).join(" ") === "بسم الله الرحمن الرحيم" ? w.slice(4).join(" ") : t; }
   const arNum = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
   // ---- finding an ayah from any clue ----
-  const quranOn = s => !s.orgOn || s.org === "main" || !!(s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf);
+  const quranOn = s => { const O = s.orgInfo; if (O && O.id && O.id !== "main") return !!(O.settings && (O.settings.mushaf || O.settings.islamic)); return !s.orgOn || s.org === "main"; };
   const qBare = t => String(t || "").normalize("NFC").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[ٱأإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/\s+/g, " ").trim();
   const qLat = t => String(t || "").toLowerCase().replace(/\b(surah|surat|sura|soorah|chapter)\b/g, "").replace(/\b(al|an|ar|as|at|ash|az|adh|ad|aal|ali|alu|el)[\s'-]+/g, "").replace(/[^a-z]/g, "").replace(/aa+/g, "a").replace(/(ee|ii|ie)/g, "i").replace(/(oo|uu|ou)/g, "u").replace(/(.)\1+/g, "$1").replace(/h$/, "");
   function qLev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
@@ -29661,7 +29687,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const mine = s.msgs.filter(m => m.student === st.id);
     const hwTodo = mine.filter(m => m.kind === "hw" && !answersFor(m.id, mine) && L.some(l => l.id === m.lesson)).sort((a, b) => (Date.parse(hwData(a).due) || 9e15) - (Date.parse(hwData(b).due) || 9e15));
     const slots = (s.timetable || []).filter(t => subjects.includes(t.course)), today = slots.filter(t => t.dow === new Date().getDay()).sort((a, b) => String(a.at).localeCompare(String(b.at)));
-    const nx = nextClass(slots.filter(t => t.course === course)), notes = (s.notices || []).filter(n => subjects.includes(n.course)).slice(0, 2);
+    const nx = nextClass(slots.filter(t => t.course === course)), notes = partOff(s, "notices") ? [] : (s.notices || []).filter(n => subjects.includes(n.course)).slice(0, kit ? 30 : 2);
     const plan = planOf(s), ps = planStatus(s, plan, st, course, L, state), rest = plan && (plan.rest || []).includes(new Date().getDay());
     const lessonNo = id => L.findIndex(l => l.id === id) + 1;
     const openL = (id, msg) => setOpen({ lesson: id, msg });
@@ -29685,7 +29711,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       || L.slice(0, upto + 1).some(l => (l.nb || []).some(b => b.k === "mem" && String(b.v || "").trim()))
       || (board && isArCourse(course) && (!s.orgOn || s.org === "main")) || !!(s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf)
       || !!(roomsL && roomsL.length) || offlineN > 0;
-    const nav = [["home", "home", "Home"], ["learn", "learn", "Learn"]].concat(feedOn(s) ? [["feed", "mega", "Updates"]] : [], libHas ? [["library", "library", "Library"]] : [], qaOn(s) ? [["qa", "qa", "Q&A"]] : [], [["me", "users", "Me"]]);
+    const nav = [["home", "home", "Home"], ["learn", "learn", "Learn"]].concat(feedOn(s) || (kit && notes.length) ? [["feed", "mega", "Updates"]] : [], libHas ? [["library", "library", "Library"]] : [], qaOn(s) ? [["qa", "qa", "Q&A"]] : [], [["me", "users", "Me"]]);
     const subjCards = subjects.length > 1 ? html`<div class="lsech"><h2>My subjects</h2></div><div class="subjrow">${subjects.map((c, i) => { const Lc = courseSeq(s, c, true), stc = lessonState(s, st.id, Lc), dn = Lc.filter(l => (stc.get(l.id) || {}).done).length;
         return html`<button key=${c} class=${"subj" + (c === course ? " on" : "")} onClick=${() => { setSubj(c); setTab("learn"); }}><span class=${"sart art-" + ["green", "purple", "blue", "navy"][i % 4] + (classCover(s, c) ? " hascov" : "")} style=${coverStyle(s, c)}><b dir="auto">${courseName(c)}</b></span><span class="scb"><small>${c === "read" ? "Reading" : dn + " of " + Lc.length + " lessons"}</small><span class="sbar"><i style=${"width:" + (Lc.length ? Math.round(dn / Lc.length * 100) : 0) + "%"}></i></span></span></button>`; })}</div>` : null;
     let body;
@@ -29704,7 +29730,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
           <span class="btn kgo">${nst.opened ? "Resume" : "Start"}<${Ic.arrow} size=${17}/></span><span class="kbar"><i style=${"width:" + (L.length ? Math.round(doneN / L.length * 100) : 0) + "%"}></i></span></span>`
         : html`<span class="dcm"><small>${nst.opened ? "Continue" : "Next lesson"} · ${cname} · ${lessonNo(next.id)} of ${L.length}</small><b dir="auto">${next.title || "Lesson " + lessonNo(next.id)}</b>${nst.opened && nst.pct ? html`<span class="sbar"><i style=${"width:" + nst.pct + "%"}></i></span>` : null}</span>
         <span class="btn slim">${nst.opened ? "Resume" : "Start"}</span>`}</button>` : html`<div class="dempty"><p>No lessons yet. Your teacher is getting them ready.</p></div>`}
-      ${feedOn(s) ? html`<${FeedPeek} s=${s} onAll=${() => setTab("feed")}/>` : null}
+      ${feedOn(s) && !kit ? html`<${FeedPeek} s=${s} onAll=${() => setTab("feed")}/>` : null}
       ${!today.length && !hwTodo.length && !rest && !nx && !(plan && subjects.some(c => ((plan.days || {})[c] || []).includes(new Date().getDay()))) ? null : html`<div class="lsech"><h2>Today</h2><button class="btn slim sec" onClick=${() => setSheet("week")}><${Ic.cal} size=${15}/>Whole week</button></div>
       <div class="sday">
         ${rest ? html`<div class="sdrow"><span class="sdt"><${Ic.rest} size=${20}/></span><span class="dcm"><b>Rest day</b><small>Nothing is expected of you today</small></span></div>` : null}
@@ -29721,7 +29747,6 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${(() => { const B = mine.filter(m => m.from === "teacher" && m.kind === "text" && String(m.text || "").indexOf(SENT_BOOK) === 0 && Date.now() - (m.at || 0) < 21 * 864e5).slice(-3).reverse();
         return B.length ? html`<div class="lsech"><h2>Sent to you</h2></div><div class="sday">${B.map(m => { const [t, ...rest] = String(m.text).slice(SENT_BOOK.length).split("\n");
           return html`<button class="sdrow" key=${m.id} onClick=${() => { if (!m.seen) update("msgs/" + m.id, { seen: true }).catch(() => {}); setTab("library"); }}><span class="sdt"><${Ic.library} size=${20}/></span><span class="dcm"><b dir="auto">${t}</b><small dir="auto">${rest.join(" ") || "A book from your teacher · in your Library"}</small></span>${!m.seen ? html`<i class="sdpill">New</i>` : html`<${Ic.chev} size=${18}/>`}</button>`; })}</div>` : null; })()}
-      ${kit && notes.length ? html`${feedOn(s) ? null : html`<div class="lsech"><h2>Latest updates</h2></div>`}${notes.map(n => html`<article class="kpost" key=${n.id}><div class="kph"><span class="kpav">${org.logo ? html`<img src=${publicUrl(org.logo)} alt=""/>` : html`<b>${(org.name || "A")[0]}</b>`}</span><span class="dcm"><b class="nowork" dir="auto">${org.name}</b><small>${fmtWhen(n.at)}</small></span></div>${n.title ? html`<b class="kpt" dir="auto">${n.title}</b>` : null}${n.body ? html`<div class="kpb" dir="auto">${String(n.body).split("\n").filter(Boolean).map((l, i) => html`<p key=${i}>${l}</p>`)}</div>` : null}</article>`)}` : null}
       ${!kit && notes.length ? html`<div class="lsech"><h2>From your teacher</h2></div>${notes.map(n => html`<div class="snote" key=${n.id}><${Ic.mega} size=${20}/><span class="dcm"><b dir="auto">${n.title}</b>${n.body ? html`<small dir="auto">${n.body}</small>` : null}<small>${courseName(n.course)} · ${fmtWhen(n.at)}</small></span></div>`)}` : null}
       ${kit && !subjCards && L.length ? html`<div class="lsech"><h2>Your lessons</h2><button class="linkbtn" onClick=${() => setTab("learn")}>Learn</button></div>
         <div class="olunit klist">${L.map((l, i) => { const stt = status(l, i), x = state.get(l.id) || {}; return html`<button key=${l.id} class=${"slrow " + stt + (next && l.id === next.id ? " cur" : "")} disabled=${stt === "locked"} onClick=${() => openL(l.id)}>
@@ -29753,7 +29778,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         ${(board && isArCourse(course) && (!s.orgOn || s.org === "main")) || (s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf) ? html`<button class="ovneed" onClick=${() => setSheet("mushaf")}><${DashIcon} name="bookOpen" tint="green"/><span class="dcm"><b>The Mushaf</b><small>Page by page, with recitation and bookmarks</small></span><${Ic.chev} size=${18}/></button>
           <button class="ovneed" onClick=${() => setSheet("words")}><${DashIcon} name="alif" tint="purple"/><span class="dcm"><b>Vocabulary</b><small>The words of your lessons, and what you've learned</small></span><${Ic.chev} size=${18}/></button>` : null}
       </div>`;
-    else if (tab === "feed") body = html`<div class="lsech"><h2>Updates</h2></div><${FeedList} s=${s} teacher=${false}/>`;
+    else if (tab === "feed") body = html`<div class="lsech"><h2>Updates</h2></div>${kit ? notes.map(n => html`<article class="kpost" key=${n.id}><div class="kph"><span class="kpav">${org.logo ? html`<img src=${publicUrl(org.logo)} alt=""/>` : html`<b>${(org.name || "A")[0]}</b>`}</span><span class="dcm"><b class="nowork" dir="auto">${org.name}</b><small>${new Date(n.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</small></span></div>${n.title ? html`<b class="kpt" dir="auto">${n.title}</b>` : null}${n.body ? html`<div class="kpb" dir="auto">${String(n.body).split("\n").filter(Boolean).map((l, i) => html`<p key=${i}>${l}</p>`)}</div>` : null}</article>`) : null}${feedOn(s) ? html`<${FeedList} s=${s} teacher=${false}/>` : null}`;
     else if (tab === "qa") body = html`<${QaTab} s=${s} st=${st}/>`;
     else body = html`
       <div class="sme"><span class="av big" style=${"background:" + (st.color || COLORS[0])}>${initial(st.name)}</span><b dir="auto">${st.name}</b><small dir="auto">${subjects.map(courseName).join(" · ")}${org ? " · " + org.name : ""}</small></div>
@@ -29775,7 +29800,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       <section class="setsec"><h4>This phone</h4><div class="row2"><${AcctBtn} cls="btn quiet"/></div></section>`;
     return html`<div class="sshell">
       <header class="stop"><span class="dlogo">${org && org.logo ? html`<img src=${publicUrl(org.logo)} alt=""/>` : html`<${Ic.halaqa} size=${28}/>`}</span><span class="dcm"><b class="nowork" dir="auto">${brand}</b><small dir="auto">${kit && /zamarket/i.test(org.name || "") ? "zamarket.shop" : cname}</small></span>
-        <${PushBell} studentId=${st.id}/>${kit ? html`<button class="kme" onClick=${() => setTab("me")} aria-label="Me">${initial(st.name)}</button>` : null}</header>
+        <${PushBell} studentId=${st.id}/><${ThemeBtn}/>${kit ? html`<button class="kme" onClick=${() => setTab("me")} aria-label="Me">${initial(st.name)}</button>` : null}</header>
       <main class="smain">${liveCard}${body}</main>
       <nav class="bnav" aria-label="Sections">${nav.map(([k, ic, t]) => html`<button key=${k} class=${tab === k ? "on" : ""} aria-current=${tab === k ? "page" : null} onClick=${() => setTab(k)}><${Ic[ic]} size=${22}/><span>${t}</span></button>`)}</nav>
       ${sheet === "week" ? html`<div class="full sheetpage" role="dialog" aria-label="This week"><div class="fhead"><span class="bktitle"><${Ic.cal} size=${22}/>This week</span><button class="iconbtn" onClick=${() => setSheet(null)} aria-label="Close"><${Ic.x}/></button></div><div class="sbody"><div class="ed">${(s.timetable || []).some(t => subjects.includes(t.course)) ? html`<${TimeTable} s=${s} courses=${subjects}/>` : null}<${WeekView} s=${s} courses=${subjects} teacher=${false}/></div></div></div>` : null}
