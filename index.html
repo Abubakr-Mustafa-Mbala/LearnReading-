@@ -1835,6 +1835,14 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .kit .xav{background:var(--paper-2)}.kit .xav img{object-fit:contain;width:78%;height:78%}.kit .xav b{color:var(--blue)}
 .kit .xhead>b{flex:0 1 auto}.kit .xhead .xhandle{display:none}.kit .xhead .xmuted{margin-left:4px}.kit .xhead svg{color:var(--blue)}
 .kit .xtext p{font-size:16.5px;line-height:1.6;color:var(--ink)}.kit .xtext.xshort p{font-size:20px;line-height:1.45;font-weight:700;letter-spacing:-.01em}
+.xquote{position:relative;display:flex;gap:10px;margin:10px 0 4px;padding:13px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper-2);color:var(--ink)}.xmain .xquote{cursor:default}
+.xquote .qmk{flex:0 0 auto;color:var(--blue);margin-top:1px}.xqb{flex:1;min-width:0}.xqb p{margin:0;font-size:15.5px;line-height:1.55;overflow-wrap:anywhere;color:var(--ink)}
+.xqb footer{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:8px;font-size:13.5px;color:var(--ink-3)}.xqb footer b{color:var(--ink-2)}
+.xquote>img{flex:0 0 72px;width:72px;height:72px;border-radius:10px;object-fit:cover}.xquote>.iconbtn{flex:0 0 auto;margin:-6px -6px 0 0}
+.xquote.solo{flex-direction:column;gap:8px;padding:0;border:0;background:none}.xquote.solo .xqb p{font-size:20px;line-height:1.45;font-weight:700;letter-spacing:-.01em}.xquote.solo .xqb footer{font-size:15px;margin-top:10px}.xquote.solo .xqb footer b{color:var(--blue)}
+.xpost.xfound{background:var(--blue-soft);transition:background .3s}
+.qform{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--paper-2)}.qfh{display:flex;align-items:center;gap:8px}.qfh .qmk{color:var(--blue)}.qfh .iconbtn{margin-left:auto}
+.cmq{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;border:0;background:transparent;color:var(--blue);font:600 13px var(--font);min-height:36px;padding:0 8px;border-radius:99px}
 .xtext.xshort p{font-size:18px;line-height:1.45;font-weight:600}
 .themebtn{flex:0 0 auto}.stop .themebtn{margin-left:auto}.stop .bellbtn.top~.themebtn{margin-left:6px}.kit .stop .themebtn~.kme{margin-left:6px}
 .pgrid{margin:14px 0 0;padding:0 12px}
@@ -22974,6 +22982,23 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     try { if (cur && cur.emoji === emo) await q(sb.from("post_reacts").delete().eq("post", p.id).eq("who", me)); else await q(sb.from("post_reacts").upsert({ post: p.id, who: me, emoji: emo })); }
     catch (e) { toast(errText(e)); F.load(); }
   }
+  // ---- quoting: someone's words, another post, or a comment. A copy is kept, so the quote stays even if the original is deleted ----
+  const QMark = ({ size }) => html`<svg class="qmk" width=${size || 18} height=${size || 18} viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 6.2C6.6 7.6 4.5 10.4 4.5 14v4H11v-6.500H8c.1-1.700 1.100-3 2.900-3.900L10 6.200Zm9.500 0c-3.400 1.400-5.500 4.200-5.500 7.800v4h6.500v-6.500h-3c.1-1.700 1.100-3 2.900-3.900l-.9-1.400Z"/></svg>`;
+  const quoteOfPost = (s, p) => ({ t: "post", id: p.id, by: p.author_name || feedAcct(s).name, text: String(p.body || (p.quote && p.quote.text) || "").slice(0, 3000), kind: p.kind, asset: p.kind === "photo" ? p.asset : null, yt: p.yt || null, at: p.publish_at });
+  const quoteOfComment = c => ({ t: "comment", id: c.id, by: c.name || "Someone", text: String(c.body || "").slice(0, 3000), at: c.created_at });
+  const quoteLabel = Q => (Q.kind === "video" ? "🎬 A video" : Q.kind === "voice" ? "🎤 A voice note" : Q.kind === "photo" ? "📷 A photo" : Q.kind === "yt" ? "▶ A YouTube video" : "");
+  function QuoteCard({ Q, onDrop, solo }) {
+    if (!Q) return null;
+    const pic = Q.kind === "photo" && Q.asset ? srcFor(Q.asset) : Q.kind === "yt" && ytId(Q.yt || "") ? "https://i.ytimg.com/vi/" + ytId(Q.yt) + "/hqdefault.jpg" : null;
+    const go = () => { const el = Q.t === "post" && document.getElementById("post-" + Q.id); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("xfound"); setTimeout(() => el.classList.remove("xfound"), 1600); } };
+    return html`<blockquote class=${"xquote nowork" + (pic ? " haspic" : "") + (solo ? " solo" : "")} onClick=${onDrop ? null : go}><${QMark} size=${20}/>
+      <div class="xqb">${Q.text ? String(Q.text).split("\n").map((l, i) => html`<p key=${i} dir="auto">${l ? withAyat(l) : " "}</p>`) : html`<p>${quoteLabel(Q)}</p>`}
+        <footer dir="auto"><b dir="auto">${Q.by}</b>${Q.src ? html`<span dir="auto">${Q.src}</span>` : Q.at ? html`<span>${Q.t === "comment" ? "In a comment, " : ""}${new Date(Q.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>` : null}</footer></div>
+      ${pic ? html`<img src=${pic} alt="" loading="lazy"/>` : null}
+      ${onDrop ? html`<button class="iconbtn" onClick=${onDrop} aria-label="Take the quote out"><${Ic.x} size=${17}/></button>` : null}</blockquote>`;
+  }
+  // the words of a post with its quote, for the saved picture and the notification
+  const postWords = p => { const b = String(p.body || "").trim(), Q = p.quote; if (!Q) return b; return (b ? b + "\n\n" : "") + (Q.text ? "“" + String(Q.text).trim() + "”" : quoteLabel(Q)) + "\n— " + Q.by + (Q.src ? ", " + Q.src : ""); };
   // a post, saved as a picture: the academy's name and logo, the words, the photo, the date
   async function postImage(s, p) {
     const A = feedAcct(s), O = s.orgInfo && s.orgInfo.id !== "main" ? s.orgInfo : null, kit = O && O.theme && O.theme.kit, K = (kit && kit.dark) || {}, acc = (O && O.theme && O.theme.accent) || "#10233F";
@@ -22981,7 +23006,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     try { await Promise.all(["400", "600", "800"].map(w => document.fonts.load(w + " 40px " + FONT))); } catch (e) {}
     const C = kit ? { bg: K.paper || "#0E1013", card: K.card || "#15181C", ink: K.ink || "#EDEFF2", ink3: K.ink3 || "#8C949E", line: K.line || "#272C33" } : { bg: "#fff", card: "#fff", ink: "#0f1419", ink3: "#536471", line: "#eff3f4" };
     const W = 1080, pad = 84, cv = document.createElement("canvas"), x = cv.getContext("2d");
-    const body = String(p.body || "").trim(), short = body.length <= 140 && !(p.kind === "photo" && p.asset);
+    const body = postWords(p), short = body.length <= 140 && !(p.kind === "photo" && p.asset);
     const isAr = t => { const m = /[A-Za-z\u0600-\u06FF]/.exec(t || ""); return !!m && /[\u0600-\u06FF]/.test(m[0]); };
     // a short post fills the square: the biggest type that still fits
     let fs = short ? 120 : 42;
@@ -23005,7 +23030,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     // the words, in the middle of the space when the post is short
     const blockH = lines.length * lh + (pic ? ph + 40 : 0);
     let y = short && !pic ? Math.max(top, top + (H - top - foot - blockH) / 2) : top; x.fillStyle = C.ink;
-    lines.forEach(([l, rtl]) => { x.font = fontOf(rtl ? "ا" : "a"); x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; x.fillText(rtl ? l : l.replace(/\uFD3F/g, "\u2067\uFD3F").replace(/\uFD3E/g, "\uFD3E\u2069"), rtl ? W - pad : pad, y + lh * 0.72); y += lh; });
+    lines.forEach(([l, rtl]) => { x.font = fontOf(rtl ? "ا" : "a"); x.fillStyle = l.startsWith("— ") ? (kit ? acc : C.ink3) : C.ink; x.direction = rtl ? "rtl" : "ltr"; x.textAlign = rtl ? "right" : "left"; x.fillText(rtl ? l : l.replace(/\uFD3F/g, "\u2067\uFD3F").replace(/\uFD3E/g, "\uFD3E\u2069"), rtl ? W - pad : pad, y + lh * 0.72); y += lh; });
     x.direction = "ltr"; x.textAlign = "left";
     if (pic) { y += 30; x.save(); const r = 28, w = W - pad * 2; x.beginPath(); x.moveTo(pad + r, y); x.arcTo(pad + w, y, pad + w, y + ph, r); x.arcTo(pad + w, y + ph, pad, y + ph, r); x.arcTo(pad, y + ph, pad, y, r); x.arcTo(pad, y, pad + w, y, r); x.closePath(); x.clip(); try { x.drawImage(pic, pad, y, w, ph); } catch (e) {} x.restore(); }
     // signed with the academy's own name
@@ -23027,7 +23052,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
     } catch (e) { if (e && e.name === "AbortError") return; toast("Couldn't get that file. Try again."); }
   }
-  function PostCard({ s, F, p, teacher, onComments }) {
+  function PostCard({ s, F, p, teacher, onComments, onQuote }) {
     const A = feedAcct(s), me = myUid(), mine = F.R.find(r => r.post === p.id && r.who === me), nC = F.C.filter(c => c.post === p.id).length, later = Date.parse(p.publish_at) > Date.now();
     const all = F.R.filter(r => r.post === p.id), counts = FEED_EMO.map(([k, e]) => [k, e, all.filter(r => r.emoji === k).length]).filter(z => z[2]).sort((x, y) => y[2] - x[2]);
     const [menu, setMenu] = useState(false), [pick, setPick] = useState(false), hold = useRef(0);
@@ -23036,16 +23061,17 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const press = () => { hold.current = setTimeout(() => { hold.current = 0; setPick(true); }, 420); };
     const release = () => { if (hold.current) { clearTimeout(hold.current); hold.current = 0; feedReact(F, p, mine ? mine.emoji : "heart"); } };
     const when = later ? "Scheduled" : feedWhen(p.publish_at), goes = new Date(p.publish_at).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    return html`<article class=${"xpost" + (later ? " later" : "")}>
+    return html`<article id=${"post-" + p.id} class=${"xpost" + (later ? " later" : "")}>
       <span class="xav">${A.logo ? html`<img src=${A.logo} alt=""/>` : html`<b>${(A.name[0] || "A").toUpperCase()}</b>`}</span>
       <div class="xmain">
         <div class="xhead"><b class="nowork" dir="auto">${A.name}</b><${Ic.verified} size=${17}/>${A.handle ? html`<span class="xmuted xhandle">${A.handle}</span><span class="xmuted xhandle">·</span>` : null}<span class="xmuted">${when}</span>
           <button class="xmore" onClick=${() => setMenu(!menu)} aria-label="More"><${Ic.dots} size=${18}/></button></div>
         ${p.course ? html`<span class="xto">To <span dir="auto">${courseName(p.course)}</span></span>` : null}
-        ${menu ? html`<div class="xmenu" role="menu"><button role="menuitem" onClick=${() => { setMenu(false); postImage(s, p); }}><${Ic.img} size=${17}/>Save as a picture</button>
+        ${menu ? html`<div class="xmenu" role="menu">${teacher && onQuote ? html`<button role="menuitem" onClick=${() => { setMenu(false); onQuote(quoteOfPost(s, p), p.course); }}><${QMark} size=${17}/>Quote this post</button>` : null}<button role="menuitem" onClick=${() => { setMenu(false); postImage(s, p); }}><${Ic.img} size=${17}/>Save as a picture</button>
           ${p.allow_dl && p.asset ? html`<a role="menuitem" href=${srcFor(p.asset)} download target="_blank" rel="noopener" onClick=${() => setMenu(false)}><${Ic.download} size=${17}/>Download the ${p.kind === "video" ? "video" : p.kind === "voice" ? "recording" : "photo"}</a>` : null}
           ${teacher ? html`<button role="menuitem" class="danger" onClick=${() => { setMenu(false); del(); }}><${Ic.trash} size=${17}/>Delete</button>` : null}</div>` : null}
         ${p.body ? html`<div class=${"xtext" + (String(p.body).length <= 140 && !p.asset && p.kind !== "yt" ? " xshort" : "")} dir="auto">${String(p.body).split("\n").map((l, i) => html`<p key=${i} dir="auto">${l ? withAyat(l) : " "}</p>`)}</div>` : null}
+        ${p.quote ? html`<${QuoteCard} Q=${p.quote} solo=${p.quote.t === "words" && !p.body && p.kind === "text" && String(p.quote.text || "").length <= 240}/>` : null}
         ${p.kind === "photo" && p.asset ? html`<div class="xmedia"><img src=${srcFor(p.asset)} alt="" loading="lazy"/></div>` : null}
         ${p.kind === "video" && p.asset ? html`<div class="xmedia"><video src=${srcFor(p.asset)} controls playsinline preload="metadata" controlsList=${p.allow_dl ? null : "nodownload"}></video></div>` : null}
         ${p.kind === "voice" && p.asset ? html`<div class="xvoice"><${QaPlay} k=${"post" + p.id} src=${srcFor(p.asset)} secs=${p.secs} label="Voice note"/></div>` : null}
@@ -23062,7 +23088,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       </div>
     </article>`;
   }
-  function PostComments({ s, F, p, teacher, onClose }) {
+  function PostComments({ s, F, p, teacher, onClose, onQuote }) {
     useBack(onClose, true);
     const me = myUid(), list = F.C.filter(c => c.post === p.id), [t, setT] = useState(""), [busy, setBusy] = useState(false);
     async function send() { const b = t.trim(); if (!b || busy) return; setBusy(true); try { const r = await q(sb.from("post_comments").insert({ post: p.id, body: b }).select()); F.setC(F.C.concat(r || [])); setT(""); } catch (e) { toast(errText(e)); } setBusy(false); }
@@ -23070,6 +23096,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     return html`<div class="scrim" onClick=${e => { if (e.target === e.currentTarget) onClose(); }}><div class="sheet postcm" role="dialog" aria-label="Comments">
       <div class="sethead"><b>Comments</b><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x} size=${20}/></button></div>
       <div class="cmlist">${list.length ? list.map(c => html`<div key=${c.id} class="cmrow"><span class="av" style=${"background:" + COLORS[Math.abs([...String(c.name || "?")].reduce((n, ch) => n * 31 + ch.charCodeAt(0), 7)) % COLORS.length]}>${initial(c.name || "?")}</span><span class="dcm"><b dir="auto">${c.name || "Someone"}</b><span dir="auto">${c.body}</span><small>${feedWhen(c.created_at)}</small></span>
+          ${teacher && onQuote ? html`<button class="cmq" onClick=${() => onQuote(quoteOfComment(c), p.course)}><${QMark} size=${15}/>Quote</button>` : null}
           ${c.who === me || teacher ? html`<button class="iconbtn" onClick=${() => del(c)} aria-label="Delete the comment"><${Ic.x} size=${15}/></button>` : null}</div>`) : html`<p class="help">No comments yet.</p>`}</div>
       ${p.comments_on ? html`<div class="cmin"><input dir="auto" maxlength="1000" value=${t} placeholder="Write a comment…" onInput=${e => setT(e.target.value)} onKeyDown=${e => { if (e.key === "Enter") send(); }}/><button class="btn slim" disabled=${!t.trim() || busy} onClick=${send}><${Ic.send} size=${16}/></button></div>` : html`<p class="help">Comments are off for this post.</p>`}
     </div></div>`;
@@ -23150,12 +23177,15 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       </div></div></div>`;
   }
   // the teacher writes a post
-  function PostCompose({ s, onDone, onClose }) {
+  function PostCompose({ s, start, startCourse, onDone, onClose }) {
     useBack(onClose, true);
     const v = useVoiceTake("take:post"), classes = dashClasses(s), ref = useRef(null);
     const [poster, setPoster] = useState(false);
-    const [kind, setKind] = useState("text"), [body, setBody] = useState(""), [file, setFile] = useState(null), [yt, setYt] = useState(""), [course, setCourse] = useState(""), [dl, setDl] = useState(true), [cm, setCm] = useState(true), [when, setWhen] = useState(""), [busy, setBusy] = useState(null);
-    const ok = (kind === "text" ? body.trim().length > 0 : kind === "yt" ? !!ytId(yt) : kind === "voice" ? !!v.take : !!file) && !busy;
+    const [kind, setKind] = useState("text"), [body, setBody] = useState(""), [file, setFile] = useState(null), [yt, setYt] = useState(""), [course, setCourse] = useState(startCourse || ""), [dl, setDl] = useState(true), [cm, setCm] = useState(true), [when, setWhen] = useState(""), [busy, setBusy] = useState(null);
+    // a quote: picked from the feed (start), or someone's words typed in here
+    const [picked, setPicked] = useState(start || null), [qOpen, setQOpen] = useState(false), [qt, setQt] = useState(""), [qb, setQb] = useState(""), [qs, setQs] = useState("");
+    const typed = qOpen && qt.trim() && qb.trim() ? { t: "words", text: qt.trim(), by: qb.trim(), src: qs.trim() || null } : null, Q = picked || typed, half = !picked && qOpen && !!(qt.trim() || qb.trim()) && !typed;
+    const ok = !half && (kind === "text" ? body.trim().length > 0 || !!Q : kind === "yt" ? !!ytId(yt) : kind === "voice" ? !!v.take : !!file) && !busy;
     async function post() {
       if (!ok) return; setBusy("…");
       try {
@@ -23165,8 +23195,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         if (kind === "video") { let b = file; try { b = await shrinkVideo(file, x => setBusy(Math.round(x * 100) + "%"), 1800); secs = b.secs || 0; } catch (e) { if (e && e.message === "toolong") throw { message: "That video is longer than 30 minutes. Share it as a YouTube link instead." }; } if (b.size > 48 * 1048576) throw { message: "That video is too big (over 48 MB). Share it as a YouTube link instead." }; setBusy("…"); asset = await uploadBlob(b); }
         const at = when ? new Date(when) : new Date();
         const row = { org: s.org || "main", course: course || null, kind, body: body.trim(), asset, yt: kind === "yt" ? yt.trim() : null, secs, allow_dl: dl, comments_on: cm, publish_at: at.toISOString(), author_name: feedAcct(s).name };
+        if (Q) row.quote = Q;
         await q(sb.from("posts").insert(row));
-        if (!when || at <= new Date()) (course ? [course] : classes.map(c => c.id)).forEach(c => pushSend({ topic: "notice", to: "class", course: c, title: "📣 " + feedAcct(s).name, body: (body.trim() || (kind === "photo" ? "📷 A photo" : kind === "video" ? "🎬 A video" : kind === "voice" ? "🎤 A voice note" : "▶ A video")).slice(0, 140), url: "./", tag: "post" }));
+        if (!when || at <= new Date()) (course ? [course] : classes.map(c => c.id)).forEach(c => pushSend({ topic: "notice", to: "class", course: c, title: "📣 " + feedAcct(s).name, body: (postWords({ body, quote: Q }) || (kind === "photo" ? "📷 A photo" : kind === "video" ? "🎬 A video" : kind === "voice" ? "🎤 A voice note" : "▶ A video")).slice(0, 140), url: "./", tag: "post" }));
         toast(when && at > new Date() ? "Scheduled. It goes out " + at.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }) + "." : "Posted.");
         onDone();
       } catch (e) { toast((e && e.message && !e.code) ? e.message : errText(e)); setBusy(null); }
@@ -23178,6 +23209,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         <div class="seg pkinds" role="tablist">${kinds.map(([k, ic, l]) => html`<button key=${k} role="tab" aria-selected=${kind === k ? "true" : "false"} class=${kind === k ? "on" : ""} onClick=${() => { setKind(k); setFile(null); }}><${Ic[ic] || Ic.text} size=${16}/>${l}</button>`)}</div>
         <textarea class="qain" dir="auto" rows=${kind === "text" ? 6 : 3} maxlength="5000" value=${body} placeholder=${kind === "text" ? "Write to your students…" : "A few words with it (optional)"} onInput=${e => setBody(e.target.value)}></textarea>
         ${quranOn(s) ? html`<${AyahBtn} onInsert=${t => setBody((body ? body.replace(/\n*$/, "") + "\n" : "") + t + "\n")}/>` : null}
+        ${picked ? html`<${QuoteCard} Q=${picked} onDrop=${() => setPicked(null)}/>`
+          : qOpen ? html`<div class="qform"><div class="qfh"><${QMark} size=${18}/><b>Quote someone</b><button class="iconbtn" onClick=${() => { setQOpen(false); setQt(""); setQb(""); setQs(""); }} aria-label="Take the quote out"><${Ic.x} size=${17}/></button></div>
+            <textarea class="qain" dir="auto" rows="3" maxlength="3000" value=${qt} placeholder="Their words, exactly as they said them" aria-label="Their words" onInput=${e => setQt(e.target.value)}></textarea>
+            <input class="qain" dir="auto" maxlength="80" value=${qb} placeholder="Who said it, e.g. Alex Hormozi" aria-label="Who said it" onInput=${e => setQb(e.target.value)}/>
+            <input class="qain" dir="auto" maxlength="120" value=${qs} placeholder="Where it's from (optional): a book, a talk, a page" aria-label="Where it's from" onInput=${e => setQs(e.target.value)}/>
+            ${half ? html`<small class="help">${qt.trim() ? "Add who said it." : "Add their words."}</small>` : null}</div>`
+          : html`<button class="btn sec qadd" onClick=${() => setQOpen(true)}><${QMark} size=${17}/>Quote someone</button>`}
         ${kind === "photo" || kind === "video" ? html`<button class="btn sec" onClick=${() => ref.current && ref.current.click()}><${Ic[kind === "photo" ? "img" : "video"]} size=${17}/>${file ? file.name : kind === "photo" ? "Choose a photo" : "Choose a video"}</button>
           ${file && kind === "photo" ? html`<img class="postmedia" src=${URL.createObjectURL(file)} alt=""/>` : null}
           <input ref=${ref} type="file" accept=${kind === "photo" ? "image/*" : "video/*"} style="display:none" onChange=${e => { setFile((e.target.files || [])[0] || null); e.target.value = ""; }}/>` : null}
@@ -23193,14 +23231,14 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   }
   // the posts, newest first, one clean column: each post its own card, videos full width
   function FeedList({ s, teacher }) {
-    const F = useFeed(s), [cmp, setCmp] = useState(false), [cmt, setCmt] = useState(() => { const x = FEED_CM; FEED_CM = null; return x; });
+    const F = useFeed(s), [cmp, setCmp] = useState(null), [cmt, setCmt] = useState(() => { const x = FEED_CM; FEED_CM = null; return x; });
     const list = (F.L || []).filter(p => teacher || Date.parse(p.publish_at) <= Date.now());
     return html`<div class="feed flist">
-        ${teacher ? html`<button class="xcompose" onClick=${() => setCmp(true)}><span class="xav">${feedAcct(s).logo ? html`<img src=${feedAcct(s).logo} alt=""/>` : html`<b>${(feedAcct(s).name[0] || "A").toUpperCase()}</b>`}</span><span class="xph">What's new for your students?</span><span class="btn slim">Post</span></button>` : null}
-        ${F.L == null ? html`<p class="help">Loading…</p>` : list.length ? list.map(p => html`<${PostCard} key=${p.id} s=${s} F=${F} p=${p} teacher=${teacher} onComments=${setCmt}/>`) : html`<div class="dempty"><p>${teacher ? "Nothing posted yet. A reminder, a benefit, a photo from class: it all goes here." : "Nothing here yet."}</p></div>`}
+        ${teacher ? html`<button class="xcompose" onClick=${() => setCmp({})}><span class="xav">${feedAcct(s).logo ? html`<img src=${feedAcct(s).logo} alt=""/>` : html`<b>${(feedAcct(s).name[0] || "A").toUpperCase()}</b>`}</span><span class="xph">What's new for your students?</span><span class="btn slim">Post</span></button>` : null}
+        ${F.L == null ? html`<p class="help">Loading…</p>` : list.length ? list.map(p => html`<${PostCard} key=${p.id} s=${s} F=${F} p=${p} teacher=${teacher} onComments=${setCmt} onQuote=${(Q, c) => setCmp({ Q, c })}/>`) : html`<div class="dempty"><p>${teacher ? "Nothing posted yet. A reminder, a benefit, a photo from class: it all goes here." : "Nothing here yet."}</p></div>`}
       </div>
-      ${cmp ? html`<${PostCompose} s=${s} onClose=${() => setCmp(false)} onDone=${() => { setCmp(false); F.load(); }}/>` : null}
-      ${cmt ? html`<${PostComments} s=${s} F=${F} p=${cmt} teacher=${teacher} onClose=${() => setCmt(null)}/>` : null}`;
+      ${cmp ? html`<${PostCompose} s=${s} start=${cmp.Q} startCourse=${cmp.c} onClose=${() => setCmp(null)} onDone=${() => { setCmp(null); setCmt(null); F.load(); }}/>` : null}
+      ${cmt ? html`<${PostComments} s=${s} F=${F} p=${cmt} teacher=${teacher} onClose=${() => setCmt(null)} onQuote=${(Q, c) => setCmp({ Q, c })}/>` : null}`;
   }
   function FeedPage({ s, teacher, onClose }) {
     useBack(onClose, !!onClose);
@@ -23546,7 +23584,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   function QaQueue({ s }) {
     const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false);
     // nothing typed yet: answers carry your name and title from the academy's team list (never just "your teacher")
-    useEffect(() => { if (byName || !s.org || s.org === "main") return; (async () => { try { const u = (await sb.auth.getUser()).data.user; if (!u) return; const r = await q(sb.from("staff").select("name,role,roles").eq("org", s.org).eq("user_id", u.id)); const m = (r || [])[0]; if (!m || !m.name) return; const k = (m.roles && m.roles[0]) || m.role; const t = k && k !== "head" ? roleName(k, s) : ""; setByName(m.name + (t && t !== k ? " · " + t : "")); } catch (e) {} })(); }, []);
+    useEffect(() => { if (byName || !s.org || s.org === "main") return; (async () => { try { const u = (await sb.auth.getUser()).data.user; if (!u) return; const r = await q(sb.from("staff").select("name,role,roles").eq("org", s.org).eq("user_id", u.id)); const m = (r || [])[0]; if (!m || !m.name) return; const k = (m.roles && m.roles[0]) || m.role; const named = (s.orgRoles || []).find(r => r.org === s.org && r.key === k && r.name), t = k && (k !== "head" || named) ? (named ? named.name : roleName(k, s)) : ""; setByName(m.name + (t && t !== k ? " · " + t : "")); } catch (e) {} })(); }, []);
     if ((s.schemaVer || 0) < 15) return html`<section class="list"><div class="empty"><p>Run the database update first (the box above). Then the Q&A opens here.</p></div></section>`;
     const Q = s.qa_questions || [], ans = id => (s.qa_answers || []).find(a => a.question === id);
     const lists = { new: Q.filter(x => x.status === "new").slice().reverse(), answered: Q.filter(x => x.status === "answered" && ans(x.id)), private: Q.filter(x => x.status === "private" && ans(x.id)), hidden: Q.filter(x => x.status === "hidden") };
