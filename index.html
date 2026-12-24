@@ -1837,7 +1837,12 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .kit .xtext p{font-size:16.5px;line-height:1.6;color:var(--ink)}.kit .xtext.xshort p{font-size:20px;line-height:1.45;font-weight:700;letter-spacing:-.01em}
 .xtext.xshort p{font-size:18px;line-height:1.45;font-weight:600}
 .themebtn{flex:0 0 auto}.stop .themebtn{margin-left:auto}.stop .bellbtn.top~.themebtn{margin-left:6px}.kit .stop .themebtn~.kme{margin-left:6px}
-.pgrid{margin:14px 0 18px;padding:0 12px}.pgrid .help{margin:4px 2px 10px}
+.pgrid{margin:14px 0 0;padding:0 12px}
+.pgsum{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.pgsum .dcm{flex:1;min-width:0}.pgsum .dcm small{color:var(--ink-3)}.pgchev{color:var(--ink-3);font-size:14px}.pgsum.on{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.pgbody{border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;padding:10px;background:var(--card)}
+.pgbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.pgbar small{color:var(--ink-3)}
+.pgbody .pgwrap{border-radius:12px}
 .pgwrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .pgt{border-collapse:collapse;width:100%;font-size:14px}.pgt th,.pgt td{padding:10px 8px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}
 .pgt thead th{border-top:0;color:var(--ink-3);font-weight:700;font-size:12.5px}.pgt tbody tr{cursor:pointer}
@@ -28319,19 +28324,19 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   // ---- the Arabic class: its students (and what's waiting)
   // everyone in the class against every lesson, in one table: complete, how far they got, or not opened
   function ProgressGrid({ s, L, studs, onStudent }) {
-    const [sort, setSort] = useState("most");
+    const [sort, setSort] = useState("most"), [open, setOpen] = useState(false);
     if (!L.length || !studs.length) return null;
     const rows = studs.map(st => { const m = lessonState(s, st.id, L), cells = L.map(l => m.get(l.id) || {}); return { st, cells, n: cells.filter(c => c.done).length, last: Math.max(0, ...cells.map(c => c.at || 0)) }; })
       .sort((a, b) => (sort === "most" ? b.n - a.n || b.last - a.last : sort === "least" ? a.n - b.n || a.last - b.last : String(a.st.name).localeCompare(String(b.st.name))));
     const full = rows.filter(r => r.n === L.length).length, none = rows.filter(r => !r.cells.some(c => c.opened)).length;
     return html`<section class="pgrid" aria-label="Who has watched what">
-      <div class="lsech"><h2>Who has watched what</h2><select class="chipsel" value=${sort} aria-label="Order" onChange=${e => setSort(e.target.value)}><option value="most">Most done first</option><option value="least">Least done first</option><option value="name">By name</option></select></div>
-      <p class="help">${full} of ${rows.length} finished every lesson${none ? " · " + none + " haven't opened any yet" : ""}.<br/>✓ complete · 61% how far they got · – not opened. Tap a name to open them.</p>
+      <button class=${"pgsum" + (open ? " on" : "")} aria-expanded=${open ? "true" : "false"} onClick=${() => setOpen(!open)}><${DashIcon} name="chart" tint="blue"/><span class="dcm"><b>Who has watched what</b><small>${full} of ${rows.length} finished every lesson${none ? " · " + none + " not started" : ""}</small></span><span class="pgchev">${open ? "▴" : "▾"}</span></button>
+      ${open ? html`<div class="pgbody"><div class="pgbar"><select class="chipsel" value=${sort} aria-label="Order" onChange=${e => setSort(e.target.value)}><option value="most">Most done first</option><option value="least">Least done first</option><option value="name">By name</option></select><small>✓ complete · % how far · – not opened</small></div>
       <div class="pgwrap"><table class="pgt"><thead><tr><th class="pgn">Name</th>${L.map((l, i) => html`<th key=${l.id} title=${l.title || ""}>${i + 1}</th>`)}<th>Done</th></tr></thead>
         <tbody>${rows.map(r => html`<tr key=${r.st.id} onClick=${() => onStudent && onStudent(r.st.id)}><td class="pgn"><b dir="auto">${r.st.name || "Student"}</b></td>
           ${r.cells.map((c, i) => html`<td key=${i} class=${c.done ? "ok" : c.opened ? "part" : "no"}>${c.done ? "✓" : c.opened ? (c.pct || 0) + "%" : "–"}</td>`)}
           <td class="pgd">${r.n}/${L.length}</td></tr>`)}</tbody></table></div>
-      <div class="pgkey">${L.map((l, i) => html`<small key=${l.id}><b>${i + 1}</b> <span dir="auto">${l.title || "Lesson " + (i + 1)}</span></small>`)}</div>
+      <div class="pgkey">${L.map((l, i) => html`<small key=${l.id}><b>${i + 1}</b> <span dir="auto">${l.title || "Lesson " + (i + 1)}</span></small>`)}</div></div>` : null}
     </section>`;
   }
   function ArStudents({ s, onStudent }) {
