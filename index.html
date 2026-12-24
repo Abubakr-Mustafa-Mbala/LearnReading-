@@ -22969,14 +22969,21 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const W = 1080, pad = 84, cv = document.createElement("canvas"), x = cv.getContext("2d");
     const body = String(p.body || "").trim(), short = body.length <= 140 && !(p.kind === "photo" && p.asset);
     const isAr = t => { const m = /[A-Za-z\u0600-\u06FF]/.exec(t || ""); return !!m && /[\u0600-\u06FF]/.test(m[0]); };
-    const fontOf = t => (isAr(t) ? (short ? "60px" : "46px") + " Amiri, 'Noto Naskh Arabic', serif" : (short ? "700 60px " : "400 42px ") + FONT), lh = short ? 84 : 64;
+    // a short post fills the square: the biggest type that still fits
+    let fs = short ? 120 : 42;
+    const fontOf = t => (isAr(t) ? Math.round(fs * 1.1) + "px Amiri, 'Noto Naskh Arabic', serif" : (short ? "800 " : "400 ") + fs + "px " + FONT);
     const loadImg = u => new Promise(res => { if (!u) return res(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = u; });
     const [logo, pic] = await Promise.all([loadImg(A.logo), p.kind === "photo" && p.asset ? loadImg(srcFor(p.asset)) : p.kind === "yt" && ytId(p.yt || "") ? loadImg("https://i.ytimg.com/vi/" + ytId(p.yt) + "/hqdefault.jpg") : null]);
+    const wrap = () => { const out = []; body.split("\n").forEach(par => { const rtl = isAr(par); x.font = fontOf(par); let ln = ""; par.split(" ").forEach(w => { const t = ln ? ln + " " + w : w; if (x.measureText(t).width > W - pad * 2 && ln) { out.push([ln, rtl]); ln = w; } else ln = t; }); out.push([ln, rtl]); }); return out; };
+    if (short && !pic) { for (; fs > 52; fs -= 4) { x.font = fontOf("a"); const L = wrap(), wide = L.every(([l]) => { x.font = fontOf(l); return x.measureText(l).width <= W - pad * 2; }); if (wide && L.length * fs * 1.25 <= 1080 - (pad + 150) - 150 - 40) break; } }
+    const lh = Math.round(fs * (short ? 1.25 : 1.52));
     const lines = []; body.split("\n").forEach(par => { const rtl = isAr(par); x.font = fontOf(par); let ln = ""; par.split(" ").forEach(w => { const t = ln ? ln + " " + w : w; if (x.measureText(t).width > W - pad * 2 && ln) { lines.push([ln, rtl]); ln = w; } else ln = t; }); lines.push([ln, rtl]); });
     const ph = pic ? Math.round((W - pad * 2) * Math.min(1.1, pic.height / pic.width)) : 0, top = pad + 150, foot = 150;
     const need = top + lines.length * lh + (pic ? ph + 40 : 0) + foot, H = Math.max(need, 1080);
     cv.width = W; cv.height = H; x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
     x.fillStyle = acc; x.fillRect(0, 0, W, 10);
+    // the brand, faded, behind the words: the logo if there is one, otherwise a large quote mark
+    x.save(); x.globalAlpha = kit ? 0.07 : 0.05; if (logo) { try { const z = Math.round(W * 0.78); x.drawImage(logo, W - z * 0.78, H - z * 0.9, z, z); } catch (e) {} } else { x.fillStyle = acc; x.font = "800 720px Georgia, serif"; x.textAlign = "right"; x.fillText("\u201D", W + 40, H + 260); x.textAlign = "left"; } x.restore();
     // who posted
     x.save(); x.beginPath(); x.arc(pad + 46, pad + 46, 46, 0, 7); x.closePath(); x.fillStyle = kit ? C.card : "#10233F"; x.fill(); x.clip(); if (logo) { try { x.drawImage(logo, pad + 10, pad + 10, 72, 72); } catch (e) {} } else { x.fillStyle = kit ? acc : "#D9A441"; x.font = "800 42px " + FONT; x.textAlign = "center"; x.fillText((A.name[0] || "A").toUpperCase(), pad + 46, pad + 61); x.textAlign = "left"; } x.restore();
     x.fillStyle = C.ink; x.font = "800 38px " + FONT; x.textAlign = "left"; x.fillText(A.name, pad + 116, pad + 40);
