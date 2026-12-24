@@ -3001,6 +3001,9 @@ button.tql{border:0;background:none;text-align:left;cursor:pointer;flex-directio
 .stm .dcm{flex:1 1 auto;min-width:0}.stm .dcm b{display:block;white-space:normal;line-height:1.3}.stm .dcm small{color:var(--ink-3);font-size:12.5px}
 .stmtick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid var(--ink-3);display:grid;place-items:center;color:#fff}.stmtick.on{background:#7C3AED;border-color:#7C3AED}
 .stmed{gap:10px}
+.zrow{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}.zthumb{flex:0 0 64px;width:64px;height:64px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#15181C;color:#FAF9F6;display:grid;place-items:center;cursor:pointer}.zthumb img{width:100%;height:100%;object-fit:cover}.zthumb span{width:56px;display:block}.zthumb svg{display:block;width:100%}
+.zmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.zmid input{width:100%;box-sizing:border-box;min-height:40px}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
+.zpick{display:flex;flex-direction:column;gap:12px}.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.zgrid button{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.zgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--paper-2)}.zgrid small{font-size:12.5px;line-height:1.3;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.zdraw span{display:block;background:#15181C;color:#FAF9F6;border-radius:12px;padding:12px}.zdraw svg{display:block;width:100%}
 .stnudge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.stnudge span{font-weight:700;margin-left:4px}
 .strange{display:flex;justify-content:space-between;color:var(--ink-3)}
 .stdet{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
@@ -24761,10 +24764,16 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     { k: "off", t: "None", d: "No captions" },
   ];
   const ST_LOOKS = [
+    { k: "zamarket", t: "ZaMarket", d: "Your brand, photos, drawings, an ending" },
     { k: "fill", t: "Full screen", d: "Your video fills the phone" },
     { k: "blur", t: "Blurred edges", d: "Wide video, blurred copy behind" },
     { k: "band", t: "Lesson band", d: "Board video in the middle, title above" },
   ];
+  // the ZaMarket look lives in its own file, fetched the first time it's needed
+  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=1"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
+  const ST_ZM_TAGS = "#shorts #zambia #lusaka #affiliatemarketing #sellonline #zamarket";
+  const zmMine = () => !!(store.s.platform || /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || ""));   // the ZaMarket look is offered only to you and ZaMarket's own academy
+  const isZm = L => !!L && L.look === "zamarket";
   const ST_KIT_TAGS = "#shorts #islam #learnarabic #muslim #quran #deen";
   const stLs = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const stLsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -24837,13 +24846,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     for (let t = 0; t + L <= dur + 0.01; t += 5) { const i0 = Math.floor(t * 50), i1 = Math.min(n, Math.floor((t + L) * 50)); let v = 0; for (let i = i0; i < i1; i++) if (env[i] > th) v++; C.push({ a: t, b: t + L, score: v / Math.max(1, i1 - i0), title: "", why: "The most talking" }); }
     return stPick(C, want).map((m, i) => Object.assign(m, { title: "Moment " + (i + 1) }));
   }
-  async function stMomentsAi(words, dur, want, maxLen, lang) {
+  async function stMomentsAi(words, dur, want, maxLen, lang, brand) {
     const S = stSentences(words), lines = S.map(s => "[" + s[0].toFixed(1) + "-" + s[1].toFixed(1) + "] " + s[2]);
     const wins = []; let cur = [], size = 0;
     for (const l of lines) { if (size + l.length > 9000 && cur.length) { wins.push(cur); cur = []; size = 0; } cur.push(l); size += l.length + 1; }
     if (cur.length) wins.push(cur);
     const per = Math.max(2, Math.ceil(want / wins.length) + 1);
-    const res = await Promise.all(wins.map(w => stAi({ mode: "moments", lines: w, count: per, maxLen, lang }).catch(e => { if (e && e.code === "nokey") throw e; return { moments: [] }; })));
+    const res = await Promise.all(wins.map(w => stAi({ mode: "moments", brand, lines: w, count: per, maxLen, lang }).catch(e => { if (e && e.code === "nokey") throw e; return { moments: [] }; })));
     const C = [];
     for (const r of res) for (const m of r.moments || []) {
       let a = +m.start, b = +m.end; if (!(b > a)) continue;
@@ -24960,6 +24969,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     if (!(b - a > 0.3)) throw new Error("short");
     await Promise.all(["900 88px Inter", "800 76px Inter", "800 54px Inter", "900 62px Inter", "700 34px Inter", "900 80px Cairo", "700 54px Amiri"].map(f => document.fonts.load(f).catch(() => {})));
     const U = stUnits(o.fmt), wide = o.fmt === "wide", recId = o.recId || "tmp" + uid();
+    const zm = isZm(o) && !wide ? await loadZS() : null; if (zm) { await zm.fonts(); await Promise.all((o.vis || []).filter(v => v.kind === "photo").map(v => zm.pic(v.url))); }
     // written to storage a piece at a time
     let seq = 0, pos = 0, inOrder = true;
     const ws = new WritableStream({ write(ch) { if (ch.type !== "write") return; if (ch.position !== pos) inOrder = false; pos = ch.position + ch.data.byteLength; return classRec.put("chunks", { rec: recId, seq: seq++, blob: new Blob([ch.data.slice()]), pos: ch.position }); } });
@@ -24978,6 +24988,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const total = acc, map = t => { for (const g of segs) if (t >= g.x - 0.001 && t <= g.y + 0.001) return t - g.x + g.o; return null; };
     const words = []; for (const w of rel) { const s = map(Math.max(w[0], 0)), e = map(Math.min(w[1], len0)); if (s != null) words.push([s, e != null ? e : s + 0.3, w[2]]); }
     const oo = Object.assign({}, o, { sz: U.sz, groups: o.caps === "off" ? null : stGroups(words, o.caps === "pop" ? 3 : 4), lines: capLines(words) });
+    // where a photo or drawing lands once the pauses are gone
+    const mapNear = t => { const m = map(t); if (m != null) return m; const g = segs.find(q => q.x >= t); return g ? g.o : total; };
+    const zo = zm ? { hook: o.hook, all: o.hookAll, academy: /zamarket/i.test(o.academy || "") ? o.academy : "ZaMarket Academy", focus: o.focus, fit: o.fit, end: o.end !== false, total, groups: oo.groups ? stGroups(words, 4) : null, vis: o.pics === false ? [] : zm.plan((o.vis || []).filter(v => v.kind !== "photo" || zm.pics[v.url]).map(v => Object.assign({}, v, { t: mapNear(Math.max(0, v.at - a)) })), total, o.hook) } : null;
     // the punch-ins: every cut (or every new sentence) swaps between normal and a little closer
     const sents = stSentences(words).map(s => s[0]), zin = wide ? 1.06 : 1.09;
     const zoomAt = t => { if (!o.zoom) return 1; let k = 0; if (segs.length > 1) { for (let i = 0; i < segs.length; i++) if (t >= segs[i].o) k = i; } else { for (let i = 0; i < sents.length; i++) if (t >= sents[i]) k = i; } return k % 2 ? zin : 1; };
@@ -24998,6 +25011,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     let last = -1, n = 0, aOut = 0;
     const band = o.look === "band" && !wide, hookY = wide ? 56 : band ? 300 : 230;
     const draw = (fc, ts) => {
+      if (zm) { c.setTransform(K, 0, 0, K, 0, 0); zo.zoom = zoomAt(ts); zm.frame(c, fc, zo, ts); return; }
       c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
       const at = stFrame(c, fc, o, W, H, zoomAt(ts), bg);
       c.setTransform(K, 0, 0, K, 0, 0);
@@ -25027,6 +25041,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       }
     }
     if (!n) { try { await output.cancel(); } catch (e) {} await classRec.delRec(recId).catch(() => {}); throw new Error("noframes"); }
+    if (zm && zo.end) {   // the ending: where to join
+      if (asrc) { const E = Math.max(1, Math.round((total + zm.END) * sr) - aOut), ab = new AudioBuffer({ length: E, numberOfChannels: 1, sampleRate: sr }); await asrc.add(ab); }
+      for (let i = 0, F = Math.round(zm.END * 30), t1 = Math.max(total, last + 1 / 30); i < F; i++) { c.setTransform(K, 0, 0, K, 0, 0); zm.ending(c, i / 30, zo); await vsrc.add(t1 + i / 30, 1 / 30, { keyFrame: i === 0 }); if (i % 10 === 0) await yieldUi(); }
+    }
     await output.finalize(); onP && onP(1);
     let parts = await classRec.chunks(recId);
     if (!inOrder) {   // (never expected) put the pieces where they belong
@@ -25035,7 +25053,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       for (const r of rows.sort((p, q) => p.seq - q.seq)) buf.set(new Uint8Array(await r.blob.arrayBuffer()), r.pos);
       parts = [new Blob([buf])];
     }
-    const out = new Blob(parts, { type: "video/mp4" }); out.secs = total; out.recId = recId; out.cutFrom = len0; return out;
+    const out = new Blob(parts, { type: "video/mp4" }); out.secs = total + (zm && zo.end ? zm.END : 0); out.recId = recId; out.cutFrom = len0; return out;
   }
   // keep a finished video in the studio (its pieces are already stored under its id)
   async function stKeep(blob, title, extra) {
@@ -25053,14 +25071,24 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 
   // ---- the look you choose: kept for every Short ----
   function useStLook() {
-    const [L, setL] = useState(() => Object.assign({ look: "fill", caps: "pop", hl: ST_HL[0], cut: true, zoom: true, bar: false, logo: true, hookAll: false, focus: 0.5 }, stLs("rc.stLook", {})));
-    return [L, p => { const n = Object.assign({}, L, p); setL(n); stLsSet("rc.stLook", n); }];
+    const [L, setL] = useState(() => Object.assign({ look: "fill", caps: "pop", hl: ST_HL[0], cut: true, zoom: true, bar: false, logo: true, hookAll: false, focus: 0.5 }, stLs("rc.stLook", {}), store.s.platform && !stLs("rc.stBrand", null) ? { look: "zamarket" } : {}));
+    return [L, p => { if (p.look) stLsSet("rc.stBrand", 1); const n = Object.assign({}, L, p); setL(n); stLsSet("rc.stLook", n); }];
   }
-  const stSummary = L => [L.caps !== "off" ? "✓ Captions (" + (ST_CAPS.find(x => x.k === L.caps) || {}).t + ")" : "No captions", L.cut ? "✓ Pauses cut" : null, L.zoom ? "✓ Zoom-ins" : null, L.logo ? "✓ Your logo" : null, L.bar ? "✓ Progress bar" : null].filter(Boolean).join("   ");
+  const stSummary = L => isZm(L) ? ["✓ ZaMarket look", L.caps !== "off" ? "✓ Captions" : "No captions", L.pics !== false ? "✓ Photos and drawings" : null, L.cut ? "✓ Pauses cut" : null, L.end !== false ? "✓ Ending" : null].filter(Boolean).join("   ") : [L.caps !== "off" ? "✓ Captions (" + (ST_CAPS.find(x => x.k === L.caps) || {}).t + ")" : "No captions", L.cut ? "✓ Pauses cut" : null, L.zoom ? "✓ Zoom-ins" : null, L.logo ? "✓ Your logo" : null, L.bar ? "✓ Progress bar" : null].filter(Boolean).join("   ");
   function StLookPanel({ L, set, noLook, wide }) {
     const sw = (k, label, sub) => html`<div class="prow"><span class="dcm"><b>${label}</b><small>${sub}</small></span><button class=${"swt" + (L[k] ? " on" : "")} role="switch" aria-checked=${!!L[k]} aria-label=${label} onClick=${() => set({ [k]: !L[k] })}><i></i></button></div>`;
+    const on = (k, label, sub) => html`<div class="prow"><span class="dcm"><b>${label}</b><small>${sub}</small></span><button class=${"swt" + (L[k] !== false ? " on" : "")} role="switch" aria-checked=${L[k] !== false} aria-label=${label} onClick=${() => set({ [k]: L[k] === false })}><i></i></button></div>`;
+    if (isZm(L) && !wide) return html`<div class="stlook">
+      ${noLook ? null : html`<span class="mjlbl">Layout</span><div class="stchips">${ST_LOOKS.map(x => html`<button key=${x.k} class=${"stchip" + (L.look === x.k ? " on" : "")} onClick=${() => set({ look: x.k })}><b>${x.t}</b><small>${x.d}</small></button>`)}</div>`}
+      <div class="prow"><span class="dcm"><b>Captions</b><small>Word by word, in ZaMarket's colours</small></span><button class=${"swt" + (L.caps !== "off" ? " on" : "")} role="switch" aria-checked=${L.caps !== "off"} aria-label="Captions" onClick=${() => set({ caps: L.caps === "off" ? "pop" : "off" })}><i></i></button></div>
+      ${on("pics", "Photos and drawings", "Shown when a point needs one")}
+      ${on("end", "The ending", "3 seconds: join free at zamarket.shop/affiliates")}
+      ${sw("cut", "Cut the silences", "Jump cuts: the pauses and ums between sentences are taken out")}
+      ${sw("zoom", "Punch-in zooms", "Moves a little closer at every cut, so it never feels still")}
+      ${sw("hookAll", "Keep the hook on screen", "Off: it shows for the first 3 seconds, then gets out of the way")}
+    </div>`;
     return html`<div class="stlook">
-      ${noLook ? null : html`<span class="mjlbl">Layout</span><div class="stchips">${ST_LOOKS.filter(x => !wide || x.k !== "band").map(x => html`<button key=${x.k} class=${"stchip" + (L.look === x.k ? " on" : "")} onClick=${() => set({ look: x.k })}><b>${x.t}</b><small>${x.d}</small></button>`)}</div>`}
+      ${noLook ? null : html`<span class="mjlbl">Layout</span><div class="stchips">${ST_LOOKS.filter(x => (x.k !== "zamarket" || (!wide && zmMine())) && (!wide || x.k !== "band")).map(x => html`<button key=${x.k} class=${"stchip" + (L.look === x.k ? " on" : "")} onClick=${() => set({ look: x.k })}><b>${x.t}</b><small>${x.d}</small></button>`)}</div>`}
       <span class="mjlbl">Captions</span><div class="stchips">${ST_CAPS.map(x => html`<button key=${x.k} class=${"stchip cap-" + x.k + (L.caps === x.k ? " on" : "")} onClick=${() => set({ caps: x.k })}><b>${x.t}</b><small>${x.d}</small></button>`)}</div>
       ${L.caps !== "off" ? html`<div class="sthl" role="radiogroup" aria-label="Caption colour">${ST_HL.map(c => html`<button key=${c} role="radio" aria-checked=${L.hl === c ? "true" : "false"} aria-label="This colour" class=${L.hl === c ? "on" : ""} style=${"background:" + c} onClick=${() => set({ hl: c })}></button>`)}</div>` : null}
       ${sw("cut", "Cut the silences", "Jump cuts: the pauses and ums between sentences are taken out")}
@@ -25071,15 +25099,30 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     </div>`;
   }
   // a live preview: the video, cropped as it will be, with the captions and the hook drawn on top
-  function StPreview({ file, a, b, L, hook, words, safe, fmt }) {
+  function StPreview({ file, a, b, L, hook, words, safe, fmt, vis, tref, seek }) {
     const vref = useRef(null), cref = useRef(null), url = useMemo(() => URL.createObjectURL(file), [file]), [play, setPlay] = useState(false), U = stUnits(fmt), wide = fmt === "wide";
     useEffect(() => () => URL.revokeObjectURL(url), [url]);
     const groups = useMemo(() => { const rel = (words || []).filter(w => w[1] > a && w[0] < b).map(w => [w[0] - a, w[1] - a, w[2]]); return { groups: stGroups(rel, L.caps === "pop" ? 3 : 4), lines: capLines(rel) }; }, [words, a, b, L.caps]);
     useEffect(() => { const v = vref.current; if (v) { v.currentTime = a; } }, [a]);
+    useEffect(() => { const v = vref.current; if (v && seek && seek.t != null) { v.pause(); v.currentTime = Math.max(a, Math.min(b - 0.1, seek.t)); } }, [seek]);
+    const zmOn = isZm(L) && !wide, [zs, setZs] = useState(window.ZS || null), endAt = useRef(0);
+    useEffect(() => { if (zmOn) loadZS().then(z => z.fonts().then(() => setZs(z))).catch(() => {}); }, [zmOn]);
+    useEffect(() => { if (zmOn && zs) (vis || []).forEach(x => x.kind === "photo" && zs.pic(x.url)); }, [zmOn, zs, vis]);
+    const zplan = useMemo(() => { if (!zmOn || !zs) return null; const rel = (words || []).filter(w => w[1] > a && w[0] < b).map(w => [w[0] - a, w[1] - a, w[2]]); return { groups: rel.length ? stGroups(rel, 4) : null, vis: L.pics === false ? [] : zs.plan((vis || []).map(x => Object.assign({}, x, { t: Math.max(0, x.at - a) })), b - a, hook) }; }, [zmOn, zs, words, a, b, vis, hook, L.pics]);
     useEffect(() => {
       let raf = 0; const tick = () => {
         const v = vref.current, cv = cref.current; if (v && cv && v.readyState >= 2) {
-          const c = cv.getContext("2d"), W = cv.width, H = cv.height, t = v.currentTime - a; if (t > b - a) { v.currentTime = a; }
+          const c = cv.getContext("2d"), W = cv.width, H = cv.height, t = v.currentTime - a; if (tref) tref.current = v.currentTime;
+          if (zmOn) {
+            if (zs && zplan) {
+              const k = W / 1080; c.setTransform(k, 0, 0, k, 0, 0); const now = performance.now();
+              if (t >= b - a - 0.03 && L.end !== false && !v.paused && !endAt.current) { endAt.current = now; v.pause(); }
+              if (endAt.current) { const e = (now - endAt.current) / 1000; zs.ending(c, e, {}); if (e > zs.END) { endAt.current = 0; v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } }
+              else { if (t > b - a) v.currentTime = a; zs.frame(c, v, { hook, all: L.hookAll, focus: L.focus, fit: L.fit, total: b - a, end: L.end !== false, groups: zplan.groups, vis: zplan.vis }, Math.max(0, t)); }
+            }
+            raf = requestAnimationFrame(tick); return;
+          }
+          if (t > b - a) { v.currentTime = a; }
           c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
           const bg = { tiny: cref.tiny || (cref.tiny = Object.assign(document.createElement("canvas"), { width: wide ? 48 : 27, height: wide ? 27 : 48 })), band: cref.band || (cref.band = (() => { const x = document.createElement("canvas"); x.width = W; x.height = H; const g = x.getContext("2d"); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#132B4E"); gr.addColorStop(1, "#0B1728"); g.fillStyle = gr; g.fillRect(0, 0, W, H); return x; })()) };
           const band = L.look === "band" && !wide, at = stFrame(c, v, L, W, H, 1, bg), k = W / U.UW; c.setTransform(k, 0, 0, k, 0, 0);
@@ -25090,14 +25133,67 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         }
         raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
-    }, [L, hook, groups, a, b]);
-    const toggle = () => { const v = vref.current; if (!v) return; if (v.paused) { if (v.currentTime < a || v.currentTime > b) v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } else { v.pause(); setPlay(false); } };
+    }, [L, hook, groups, a, b, zs, zplan]);
+    const toggle = () => { const v = vref.current; if (!v) return; if (endAt.current) { endAt.current = 0; v.currentTime = a; setPlay(false); return; } if (v.paused) { if (v.currentTime < a || v.currentTime > b) v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } else { v.pause(); setPlay(false); } };
     return html`<div class=${"stprev" + (wide ? " wide" : "")} onClick=${toggle}>
-      <video ref=${vref} src=${url} playsinline preload="auto" onLoadedData=${e => { e.target.currentTime = a; }} onPause=${() => setPlay(false)}></video>
-      <canvas ref=${cref} width=${wide ? 640 : 360} height=${wide ? 360 : 640}></canvas>
+      <video ref=${vref} src=${url} playsinline preload="auto" onLoadedData=${e => { e.target.currentTime = a; }} onPause=${() => { if (!endAt.current) setPlay(false); }}></video>
+      <canvas ref=${cref} width=${wide ? 640 : zmOn ? 540 : 360} height=${wide ? 360 : zmOn ? 960 : 640}></canvas>
       ${safe && !wide ? html`<div class="stsafe" aria-hidden="true"><i class="r"></i><i class="b"></i></div>` : null}
       ${play ? null : html`<span class="stplay"><${Ic.play} size=${30}/></span>`}
     </div>`;
+  }
+
+  // ---- ZaMarket Shorts: the photo or drawing for each point ----
+  async function zmVisuals(list, words, onMsg) {
+    const Z = await loadZS(), P = await Z.products().catch(() => []), names = P.map(p => p.name), safe = stLs("rc.zmSafe", {}); let ai = stCanAi();
+    const raw = await Promise.all(list.map(async m => {
+      if (!ai) return Z.guess(words, m.a, m.b);
+      const lines = stSentences((words || []).filter(w => w[1] > m.a && w[0] < m.b)).map(x => "[" + x[0].toFixed(1) + "-" + x[1].toFixed(1) + "] " + x[2]);
+      if (!lines.length) return [];
+      try { const r = await stAi({ mode: "visuals", brand: "zamarket", lines, products: names, draws: Object.keys(Z.DRAW).map(k => k + " (" + Z.DRAW[k][0] + ")") }); return (r.visuals || []).filter(v => v.at >= m.a && v.at <= m.b); }
+      catch (e) { return Z.guess(words, m.a, m.b); }
+    }));
+    // a product photo is used by itself only when it was checked and shows no people
+    const need = []; raw.flat().forEach(v => { const p = v.product && P.find(x => x.name === v.product); if (p) p.images.slice(0, 5).forEach(u => { if (safe[u] == null && !need.includes(u)) need.push(u); }); });
+    if (need.length) { onMsg && onMsg("Checking the photos…"); for (let i = 0; i < need.length; i += 8) { const part = need.slice(i, i + 8); try { const r = await stAi({ mode: "people", brand: "zamarket", urls: part }); if (Array.isArray(r.people)) part.forEach((u, j) => { safe[u] = r.people.includes(j + 1) ? 0 : 1; }); } catch (e) {} } stLsSet("rc.zmSafe", safe); }
+    let n = 0;
+    return raw.map(L => L.map(v => {
+      const p = v.product && P.find(x => x.name === v.product), u = p && p.images.find(x => safe[x] === 1), id = "v" + (n++) + uid(), base = { id, at: v.at, secs: v.secs || 4, text: v.text || "" };
+      if (u) return Object.assign(base, { kind: "photo", url: u, text: base.text || p.name });
+      const name = Z.DRAW[v.name] ? v.name : p ? "order" : null; return name ? Object.assign(base, { kind: "draw", name }) : null;
+    }).filter(Boolean));
+  }
+  function ZmPicker({ onPick, onClose }) {
+    useBack(onClose, true);
+    const [tab, setTab] = useState("photos"), [P, setP] = useState(null), [q0, setQ0] = useState(""), [one, setOne] = useState(null), [Z, setZ] = useState(window.ZS || null), fref = useRef(null);
+    useEffect(() => { loadZS().then(z => { setZ(z); return z.products(); }).then(setP).catch(() => setP([])); }, []);
+    const L = (P || []).filter(p => (p.name + " " + p.category).toLowerCase().includes(q0.trim().toLowerCase()));
+    const own = f => { if (!f) return; onPick({ kind: "photo", url: URL.createObjectURL(f) }); };
+    return html`<div class="scrim" onClick=${e => { if (e.target === e.currentTarget) onClose(); }}><div class="sheet zpick" role="dialog" aria-label="Choose a photo or drawing">
+      <div class="sethead"><b>${one ? one.name : "Choose a photo or drawing"}</b><button class="iconbtn" onClick=${() => (one ? setOne(null) : onClose())} aria-label=${one ? "Back" : "Close"}>${one ? html`<${Ic.back} size=${20}/>` : html`<${Ic.x} size=${20}/>`}</button></div>
+      ${one ? html`<p class="help">Choose one without people in it.</p><div class="zgrid">${one.images.map(u => html`<button key=${u} onClick=${() => onPick({ kind: "photo", url: u, name0: one.name })}><img src=${u} alt="" loading="lazy"/></button>`)}</div>` : html`
+      <div class="seg" role="tablist">${[["photos", "ZaMarket photos"], ["draw", "Drawings"], ["own", "My photo"]].map(([k, t]) => html`<button key=${k} role="tab" aria-selected=${tab === k ? "true" : "false"} class=${tab === k ? "on" : ""} onClick=${() => setTab(k)}>${t}</button>`)}</div>
+      ${tab === "photos" ? html`<input class="qain" value=${q0} placeholder="Search your products" aria-label="Search your products" onInput=${e => setQ0(e.target.value)}/>
+        ${P == null ? html`<p class="help">Loading your products…</p>` : !P.length ? html`<p class="help">Couldn't load the products. Check the internet and open this again.</p>` : !L.length ? html`<p class="help">No product by that name.</p>` : html`<div class="zgrid">${L.map(p => html`<button key=${p.slug} onClick=${() => (p.images.length > 1 ? setOne(p) : onPick({ kind: "photo", url: p.images[0], name0: p.name }))}><img src=${p.images[0]} alt="" loading="lazy"/><small>${p.name}</small></button>`)}</div>`}`
+        : tab === "draw" ? html`<div class="zgrid">${Z ? Object.keys(Z.DRAW).map(k => html`<button key=${k} class="zdraw" onClick=${() => onPick({ kind: "draw", name: k })}><span dangerouslySetInnerHTML=${{ __html: Z.svg(k) }}></span><small>${Z.DRAW[k][0]}</small></button>`) : null}</div>`
+        : html`<button class="btn" onClick=${() => fref.current && fref.current.click()}><${Ic.img} size=${18}/>Choose a photo from this device</button><p class="help">Products, places or screens are best. No people.</p><input ref=${fref} type="file" accept="image/*" style="display:none" onChange=${e => { own((e.target.files || [])[0]); e.target.value = ""; }}/>`}`}
+    </div></div>`;
+  }
+  // the photos and drawings of one Short, and its captions
+  function ZmEdit({ m, words, setWords, upd, tref, onSeek }) {
+    const [pick, setPick] = useState(null), V = m.vis || [], put = v => upd({ vis: v.slice().sort((x, y) => x.at - y.at) }), one = (id, p) => put(V.map(v => (v.id === id ? Object.assign({}, v, p) : v)));
+    const mine = (words || []).filter(w => w[1] > m.a && w[0] < m.b), said = mine.map(w => w[2]).join(" "), [txt, setTxt] = useState(said); useEffect(() => setTxt(said), [said]);
+    const Z = window.ZS, saveTxt = () => { if (!Z || txt.trim() === said || !txt.trim()) { setTxt(txt.trim() ? txt : said); return; } const N = Z.realign(mine, txt), a0 = mine[0]; setWords((words || []).filter(w => !mine.includes(w)).concat(a0 ? N : []).sort((x, y) => x[0] - y[0])); };
+    const chosen = c => { const id = pick; setPick(null); const p = { kind: c.kind, url: c.url || null, name: c.name || null }; if (id === "new") { const at = Math.max(m.a + (m.hook ? 3.8 : 0.4), Math.min(m.b - 2, tref.current || m.a)); put(V.concat([Object.assign({ id: "v" + uid(), at, secs: 4, text: c.name0 || "" }, p)])); onSeek(at + 1); } else { const v = V.find(x => x.id === id); one(id, Object.assign(p, v && !v.text && c.name0 ? { text: c.name0 } : {})); if (v) onSeek(v.at + 1); } };
+    return html`<div class="field"><label>Photos and drawings</label>
+        ${V.length ? null : html`<p class="help">None in this one. Play to a point that needs one, then tap Add.</p>`}
+        ${V.map(v => html`<div key=${v.id} class="zrow"><button class="zthumb" onClick=${() => setPick(v.id)} aria-label="Change the picture">${v.kind === "photo" ? html`<img src=${v.url} alt=""/>` : html`<span dangerouslySetInnerHTML=${{ __html: Z ? Z.svg(v.name) : "" }}></span>`}</button>
+          <span class="zmid"><input dir="auto" maxlength="60" value=${v.text} placeholder="A few words under it (optional)" aria-label="Words under the picture" onInput=${e => one(v.id, { text: e.target.value })}/>
+            <span class="zbtns"><button class="chip2" onClick=${() => onSeek(v.at + 1)}>▶ ${fmtDur(Math.max(0, v.at - m.a))}</button><button class="chip2" aria-label="One second earlier" onClick=${() => { one(v.id, { at: Math.max(m.a, v.at - 1) }); onSeek(v.at); }}>−1s</button><button class="chip2" aria-label="One second later" onClick=${() => { one(v.id, { at: Math.min(m.b - 2, v.at + 1) }); onSeek(v.at + 2); }}>+1s</button><button class="chip2" onClick=${() => setPick(v.id)}>Change</button></span></span>
+          <button class="iconbtn" onClick=${() => put(V.filter(x => x.id !== v.id))} aria-label="Take it out"><${Ic.x} size=${17}/></button></div>`)}
+        <button class="btn sec slim" onClick=${() => setPick("new")}><${Ic.plus} size=${16}/>Add one here</button></div>
+      ${mine.length ? html`<details class="stdet"><summary>Fix the captions</summary><textarea class="qain" dir="auto" rows="6" value=${txt} aria-label="Captions" onInput=${e => setTxt(e.target.value)} onBlur=${saveTxt}></textarea><small class="help">Correct a name or a word. The timing stays with your voice.</small></details>` : null}
+      ${pick ? html`<${ZmPicker} onPick=${chosen} onClose=${() => setPick(null)}/>` : null}`;
   }
 
   // ---- Auto-Shorts: the best moments of a long video, made into Shorts ----
@@ -25105,7 +25201,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     useBack(onClose, true);
     const [src, setSrc] = useState(start || null), [step, setStep] = useState(start ? "set" : "pick"), [prog, setProg] = useState(0), [msg, setMsg] = useState("");
     const [want, setWant] = useState(() => stLs("rc.stWant", 4)), [maxLen, setMaxLen] = useState(() => stLs("rc.stMax", 55)), [mom, setMom] = useState([]), [words, setWords] = useState(null), [open, setOpen] = useState(0), [L, setL] = useStLook(), [safe, setSafe] = useState(true);
-    const [made, setMade] = useState([]), [recs, setRecs] = useState(null), [kit, setKit] = useState(null);
+    const [made, setMade] = useState([]), [recs, setRecs] = useState(null), [kit, setKit] = useState(null), tref = useRef(0), [seek, setSeek] = useState(null), zm = isZm(L);
     const org = store.s.orgInfo, academy = org && org.name && org.name !== "My classes" ? org.name : "Al-Halaqa";
     useEffect(() => { if (step === "pick") classRec.all("recs").then(l => setRecs(l.filter(r => r.status !== "recording").sort((x, y) => y.startedAt - x.startedAt).slice(0, 30))).catch(() => setRecs([])); }, [step]);
     async function fromRec(r) {
@@ -25129,11 +25225,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         let M = [];
         if (W && W.length > 10) {
           setMsg("Finding the moments worth posting…"); setProg(1);
-          try { M = await stMomentsAi(W, src.dur, want, maxLen, isArT(W.slice(0, 30).map(w => w[2]).join(" ")) ? "ar" : "en"); how = "ai"; } catch (e) { M = []; }
+          if (zm) { try { W = (await loadZS()).fixNames(W); } catch (e) {} }
+          try { M = await stMomentsAi(W, src.dur, want, maxLen, isArT(W.slice(0, 30).map(w => w[2]).join(" ")) ? "ar" : "en", zm ? "zamarket" : ""); how = "ai"; } catch (e) { M = []; }
           if (!M.length) { M = stMomentsLocal(W, src.dur, want, maxLen); how = "words"; }
         }
         if (!M.length) { setMsg("Finding where the talking is…"); const env = await stEnvelope(src.file, 0, src.dur, setProg); M = env ? stMomentsEnergy(env, src.dur, want, maxLen) : []; how = "sound"; }
         if (!M.length) M = [{ a: 0, b: Math.min(src.dur, maxLen), title: src.title, score: 1 }];
+        if (zm && L.pics !== false) { setMsg("Choosing photos and drawings…"); try { const V = await zmVisuals(M, W, setMsg); M = M.map((m, i) => Object.assign(m, { vis: V[i] || [] })); } catch (e) {} }
         setWords(W); setMom(M.map((m, i) => Object.assign({ id: i, on: true, hook: m.hook || m.title || "" }, m))); setOpen(0); setStep("moments");
         if (how === "sound") toast(stCanAi() ? "Couldn't hear the words, so these are where the most talking is." : "Picked by where the talking is. The AI (your key) finds the best moments by what's said.");
       } catch (e) { toast("Couldn't read that video. Try another copy of it."); setStep("set"); }
@@ -25146,8 +25244,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       for (let i = 0; i < list.length; i++) {
         const m = list[i]; setMsg("Making Short " + (i + 1) + " of " + list.length + ": " + (m.hook || m.title || "")); setProg(0);
         try {
-          const blob = await studioRender(src.file, m.a, m.b, Object.assign({}, L, { words: L.caps === "off" ? [] : words || [], hook: m.hook, logo: L.logo ? logo : false, academy }), p => setProg(p));
-          const title = m.title || m.hook || src.title, id = await stKeep(blob, title, { kit: { title, desc: m.desc || "", tags: m.tags || "" }, from: src.title });
+          const blob = await studioRender(src.file, m.a, m.b, Object.assign({}, L, { words: L.caps === "off" ? [] : words || [], hook: m.hook, vis: m.vis || [], logo: L.logo ? logo : false, academy }), p => setProg(p));
+          const title = m.title || m.hook || src.title, id = await stKeep(blob, title, { kit: { title, desc: m.desc || "", tags: m.tags || "", brand: zm ? "zamarket" : "" }, from: src.title });
           out.push({ id, blob, url: URL.createObjectURL(blob), title, m });
           setMade(out.slice());
         } catch (e) { toast(e && e.message === "nocodec" ? "This browser can't make videos. Try Chrome on a computer or a newer phone." : "Couldn't make one of them. The others carry on."); }
@@ -25161,12 +25259,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         ${step === "pick" ? html`<div class="stwiz">
           <h2>Turn a long video into Shorts</h2>
           <p class="help">A lesson, a talk, a live, a podcast. It listens to every word, finds the moments worth posting, and makes each one a ready Short: cropped tall, captions that pop, the silences cut, a hook at the start.</p>
-          <button class="btn stbig" onClick=${pickFile}><${Ic.upload} size=${20}/>Choose a video from this phone</button>
+          <button class="btn stbig" onClick=${pickFile}><${Ic.upload} size=${20}/>Choose a video from this device</button>
           ${msg ? html`<p class="help c">${msg}</p>` : null}
           ${recs && recs.length ? html`<span class="mjlbl">Or one of your recordings</span><div class="strecs">${recs.map(r => html`<button key=${r.id} class="strecrow" onClick=${() => fromRec(r)}><${Ic.film} size=${18}/><span class="dcm"><b dir="auto">${(r.lessonNo ? "Lesson " + r.lessonNo + ": " : "") + (r.title || "Recording")}</b><small>${fmtDur(r.secs)} · ${new Date(r.startedAt).toLocaleDateString()}</small></span><${Ic.chev} size=${16}/></button>`)}</div>` : null}
         </div>` : null}
         ${step === "set" && src ? html`<div class="stwiz">
           <h2 dir="auto">${src.title}</h2><p class="help">${fmtDur(src.dur)} long.</p>
+          ${zmMine() ? html`<span class="mjlbl">Made for</span><div class="seg"><button class=${zm ? "on" : ""} onClick=${() => setL({ look: "zamarket" })}>ZaMarket</button><button class=${zm ? "" : "on"} onClick=${() => { if (zm) setL({ look: "fill" }); }}>My other videos</button></div>` : null}
           <span class="mjlbl">How many Shorts?</span><div class="seg">${[2, 3, 4, 6, 8].map(n => html`<button key=${n} class=${want === n ? "on" : ""} onClick=${() => setWant(n)}>${n}</button>`)}</div>
           <span class="mjlbl">How long each?</span><div class="seg">${[[30, "Up to 30s"], [55, "Up to 60s"], [90, "Up to 90s"], [170, "Up to 3 min"]].map(([n, t]) => html`<button key=${n} class=${maxLen === n ? "on" : ""} onClick=${() => setMaxLen(n)}>${t}</button>`)}</div>
           <p class="help">${stCanAi() ? "The AI reads what's said and picks the moments with a strong start, one clear idea and a good ending. It also writes a hook, a title and hashtags for each." : "Without the AI it picks by where the talking is. With your OpenAI key in Netlify it picks by what's said."}</p>
@@ -25180,7 +25279,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         </div>` : null}
         ${step === "moments" && M ? html`<div class="stmom">
           <div class="stmomprev">
-            <${StPreview} key=${M.id + "-" + M.a + "-" + M.b} file=${src.file} a=${M.a} b=${M.b} L=${L} hook=${M.hook} words=${L.caps === "off" ? [] : words} safe=${safe}/>
+            <${StPreview} key=${M.id + "-" + M.a + "-" + M.b} file=${src.file} a=${M.a} b=${M.b} L=${L} hook=${M.hook} words=${L.caps === "off" ? [] : words} safe=${safe} vis=${M.vis} tref=${tref} seek=${seek}/>
             <label class="stsafebtn"><input type="checkbox" checked=${safe} onChange=${e => setSafe(e.target.checked)}/> Show where the app's buttons sit</label>
           </div>
           <div class="stmomside">
@@ -25191,7 +25290,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
               <div class="field"><label for="sthook">The hook (big, at the start)</label><input id="sthook" dir="auto" maxlength="80" value=${M.hook} placeholder="e.g. Nobody tells you this about Fajr" onInput=${e => upd(open, { hook: e.target.value })}/></div>
               <div class="stnudge"><span>Start ${fmtDur(M.a)}</span><button class="chip2" onClick=${() => upd(open, { a: Math.max(0, M.a - 1) })}>−1s</button><button class="chip2" onClick=${() => upd(open, { a: Math.min(M.b - 5, M.a + 1) })}>+1s</button>
                 <span>End ${fmtDur(M.b)}</span><button class="chip2" onClick=${() => upd(open, { b: Math.max(M.a + 5, M.b - 1) })}>−1s</button><button class="chip2" onClick=${() => upd(open, { b: Math.min(src.dur, M.b + 1) })}>+1s</button></div>
-              ${L.look === "fill" ? html`<div class="field"><label>What stays in the picture (for a wide video)</label><input type="range" min="0" max="1" step="0.05" value=${L.focus} onInput=${e => setL({ focus: +e.target.value })}/><div class="strange"><small>Left</small><small>Middle</small><small>Right</small></div></div>` : null}
+              ${zm ? html`<${ZmEdit} key=${M.id} m=${M} words=${words} setWords=${setWords} upd=${p => upd(open, p)} tref=${tref} onSeek=${t => setSeek({ t })}/>
+                <div class="field"><label>The lesson video</label><div class="seg"><button class=${L.fit !== "fill" ? "on" : ""} onClick=${() => setL({ fit: "whole" })}>Show all of it</button><button class=${L.fit === "fill" ? "on" : ""} onClick=${() => setL({ fit: "fill" })}>Fill the space</button></div></div>` : null}
+              ${L.look === "fill" || (zm && L.fit === "fill") ? html`<div class="field"><label>What stays in the picture (for a wide video)</label><input type="range" min="0" max="1" step="0.05" value=${L.focus} onInput=${e => setL({ focus: +e.target.value })}/><div class="strange"><small>Left</small><small>Middle</small><small>Right</small></div></div>` : null}
             </div>
             <p class="stsum">${stSummary(L)}</p>
             <details class="stdet"><summary>More options</summary><${StLookPanel} L=${L} set=${setL}/></details>
@@ -25201,7 +25302,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         ${step === "done" ? html`<div class="stwiz">
           <h2>${made.length} Short${made.length === 1 ? "" : "s"} ready</h2><p class="help">Saved in your studio on this phone. Post them a day or two apart.</p>
           <div class="stdone">${made.map(x => html`<div key=${x.id} class="stdonec"><video src=${x.url} playsinline controls preload="metadata"></video>
-            <b dir="auto">${x.title}</b><div class="row2"><button class="btn slim" onClick=${() => stShare(x.blob, stName(x.title), x.title)}><${Ic.send} size=${16}/>Share</button><button class="btn sec slim" onClick=${() => setKit({ title: x.title, text: x.m.hook, desc: x.m.desc, tags: x.m.tags, blob: x.blob })}>Post kit</button></div></div>`)}</div>
+            <b dir="auto">${x.title}</b><div class="row2"><button class="btn slim" onClick=${() => stShare(x.blob, stName(x.title), x.title)}><${Ic.send} size=${16}/>Share</button><button class="btn sec slim" onClick=${() => setKit({ title: x.title, text: x.m.hook, desc: x.m.desc, tags: x.m.tags, blob: x.blob, brand: zm ? "zamarket" : "" })}>Post kit</button></div></div>`)}</div>
           <button class="btn quiet" onClick=${() => { setMade([]); setStep("moments"); }}>Back to the moments</button>
           <button class="btn quiet" onClick=${onClose}>Done</button>
         </div>` : null}
@@ -25220,10 +25321,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   function PostKit({ k, onClose }) {
     useBack(onClose, true);
     const [d, setD] = useState(null), [busy, setBusy] = useState(""), [copied, setCopied] = useState(null), [words, setWords] = useState(k.words || null);
-    const long = !!k.long, base = { titles: [k.title || ""].filter(Boolean), desc: k.desc || "", youtube: k.tags || (long ? "" : ST_KIT_TAGS) };
+    const long = !!k.long, base = { titles: [k.title || ""].filter(Boolean), desc: k.desc || "", youtube: k.tags || (long ? "" : k.brand ? ST_ZM_TAGS : ST_KIT_TAGS) };
     async function gen(W) {
       setBusy("Writing your titles" + (long ? ", description and chapters…" : " and hashtags…"));
-      try { const r = await stAi(long ? { mode: "kit", long: true, title: k.title || "", lines: stLinesFor(W || words, 11000), dur: k.dur || 0 } : { mode: "kit", title: k.title || "", text: String(k.text || (W || words || []).map(w => w[2]).join(" ") || k.desc || k.title || "").slice(0, 4000) }); setD(r); }
+      try { const r = await stAi(long ? { mode: "kit", brand: k.brand || "", long: true, title: k.title || "", lines: stLinesFor(W || words, 11000), dur: k.dur || 0 } : { mode: "kit", brand: k.brand || "", title: k.title || "", text: String(k.text || (W || words || []).map(w => w[2]).join(" ") || k.desc || k.title || "").slice(0, 4000) }); setD(r); }
       catch (e) { toast(stAiErr(e)); }
       setBusy("");
     }
@@ -25235,7 +25336,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     useEffect(() => { if (stCanAi() && !k.desc) { if (long && !(words && words.length)) listenThen(); else gen(); } }, []);
     const v = d || base, copy = async (key, t) => { try { await navigator.clipboard.writeText(t); setCopied(key); setTimeout(() => setCopied(null), 1500); } catch (e) { toast("Couldn't copy. Press and hold to select it."); } };
     const ch = (v.chapters || []).filter(c => c && c.title).map(c => stTc(c.t) + " " + c.title);
-    const desc = [v.desc, ch.length ? "Chapters\n" + ch.join("\n") : ""].filter(Boolean).join("\n\n");
+    const join = k.brand === "zamarket" && !/zamarket\.shop/i.test(v.desc || "") ? "Get the full training free: https://zamarket.shop/affiliates" : "";
+    const desc = [v.desc, join, ch.length ? "Chapters\n" + ch.join("\n") : ""].filter(Boolean).join("\n\n");
     const vid = k.blob || k.file, phoneShare = (() => { try { return !!(vid && navigator.canShare && navigator.canShare({ files: [new File([vid], "v.mp4", { type: vid.type || "video/mp4" })] })); } catch (e) { return false; } })();
     async function postYT() {
       const t = (v.titles || [])[0] || k.title || "", nm = stName(t || "video");
@@ -25333,7 +25435,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     async function aiScript() { setMsg("Writing a script…"); try { const r = await stAi({ mode: "script", idea: (idea && (idea.title + (idea.notes ? ". " + idea.notes : ""))) || hook || script.slice(0, 300), secs: wide ? 480 : 45 }); setScript([r.hook, r.script, r.cta].filter(Boolean).join("\n\n")); if (r.hook && !hook && !wide) setHook(r.hook); if (r.title && !hook && wide) setHook(r.title); setEdit(true); } catch (e) { toast(stAiErr(e)); } setMsg(""); }
     if (out) return html`<div class="full studio stfull" role="dialog" aria-label="Your video"><div class="fhead"><span>${wide ? "Your video" : "Your Short"} · ${fmtDur(out.secs)}</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody stbody"><div class="stwiz c"><video class=${"stout" + (wide ? " wide" : "")} src=${out.url} playsinline controls autoplay></video>
-        <div class="row2"><button class="btn" onClick=${() => stShare(out.blob, stName(out.title), out.title)}><${Ic.send} size=${18}/>Share or save</button><button class="btn sec" onClick=${() => setKit({ title: out.title, words: out.words, long: wide, dur: out.secs, blob: out.blob })}>Post kit</button></div>
+        <div class="row2"><button class="btn" onClick=${() => stShare(out.blob, stName(out.title), out.title)}><${Ic.send} size=${18}/>Share or save</button><button class="btn sec" onClick=${() => setKit({ brand: isZm(L) && !wide ? "zamarket" : "", title: out.title, words: out.words, long: wide, dur: out.secs, blob: out.blob })}>Post kit</button></div>
         ${wide && out.secs > 40 ? html`<button class="btn sec" onClick=${() => onAuto && onAuto({ file: out.blob, dur: out.secs, title: out.title, words: out.words })}>✨ Make Shorts from it</button>` : null}
         ${fileIn ? null : html`<button class="btn quiet" onClick=${() => { setOut(null); setTake(null); }}>Record another</button>`}<button class="btn quiet" onClick=${onClose}>Done</button></div></div>
       ${kit ? html`<${PostKit} k=${kit} onClose=${() => setKit(null)}/>` : null}</div>`;
@@ -25436,7 +25538,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       <div class="sethead"><b dir="auto">${r.title || "Video"}</b><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x} size=${20}/></button></div>
       <div class=${"stshv" + (r.shape === "tall" ? " tall" : "")}>${url ? html`<video src=${url} playsinline controls preload="metadata"></video>` : html`<p class="help c">Opening…</p>`}</div>
       <p class="help">${fmtDur(r.secs)} · ${new Date(r.startedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}${r.from ? " · from " + r.from : ""}</p>
-      <div class="row2"><button class="btn" disabled=${!f} onClick=${() => stShare(f, stName(r.title), r.title)}><${Ic.send} size=${18}/>Share or save</button><button class="btn sec" onClick=${() => setKit({ title: (r.kit && r.kit.title) || r.title, words: r.words || null, text: (r.words || []).map(w => w[2]).join(" ") || r.title, desc: r.kit && r.kit.desc, tags: r.kit && r.kit.tags, long: r.shape !== "tall" && (r.secs || 0) > 90, file: f, dur: r.secs, recId: r.id })}>Post kit</button></div>
+      <div class="row2"><button class="btn" disabled=${!f} onClick=${() => stShare(f, stName(r.title), r.title)}><${Ic.send} size=${18}/>Share or save</button><button class="btn sec" onClick=${() => setKit({ brand: (r.kit && r.kit.brand) || "", title: (r.kit && r.kit.title) || r.title, words: r.words || null, text: (r.words || []).map(w => w[2]).join(" ") || r.title, desc: r.kit && r.kit.desc, tags: r.kit && r.kit.tags, long: r.shape !== "tall" && (r.secs || 0) > 90, file: f, dur: r.secs, recId: r.id })}>Post kit</button></div>
       <div class="row2"><button class="btn quiet" disabled=${!f} onClick=${() => setClip(true)}><${Ic.scissors} size=${18}/>Cut a clip</button>${(r.secs || 0) > 40 ? html`<button class="btn quiet" disabled=${!f} onClick=${() => onAuto({ file: f, dur: r.secs, title: r.title || "Video", words: r.words || null })}>✨ Make Shorts from it</button>` : null}</div>
       ${store.s.isOwner && (store.s.schemaVer || 0) >= 18 ? html`<button class="btn quiet" disabled=${!f} onClick=${() => setMj(true)}><${Ic.film} size=${18}/>Send it to the media team</button>` : null}
       ${r.srt ? html`<button class="btn quiet" onClick=${() => saveText(stName(r.title).replace(/\.mp4$/, ".srt"), r.srt)}>Subtitles file for YouTube (.srt)</button>` : null}

@@ -8,7 +8,27 @@ const RULES = "You help a Muslim teacher and content creator make YouTube videos
   "Be accurate and respectful about Islam; never invent hadith, verses or rulings. Never suggest music. Plain, punchy, natural language. " +
   "Reply with JSON only.";
 
+// ZaMarket: the shop's affiliate training, not religious content
+const RULES_ZM = "You help ZaMarket (zamarket.shop), an online marketplace in Lusaka, Zambia, turn its affiliate training lessons into short vertical videos and posts. " +
+  "Affiliates share product links and earn commission on completed sales. The Shorts should give one useful selling tip and make people want the full free training at zamarket.shop/affiliates. " +
+  "Never promise or hint at an income, never invent numbers, results, customers or facts that are not in the transcript, never call it a job. Never suggest music. No religious hashtags. " +
+  "Always spell the name ZaMarket. Plain, friendly, natural language for people in Zambia. Reply with JSON only.";
+const ZM_PHOTO = /^https:\/\/nwigwmnkmmwhgnvrzhdd\.supabase\.co\/storage\/v1\/object\/public\/[\w\-/.%]+$/;
+
 function prompt(b) {
+  if (b.mode === "visuals") {
+    return "Below is what is said in one short video, as [start-end] text with times in seconds. Choose where a picture helps the viewer understand a point.\n" +
+      "Rules: at most 3 pictures, only where they truly help (0 is fine); none in the first 4 seconds; at least 5 seconds apart. " +
+      "Use a product photo only when the speaker names that product or clearly talks about that kind of product: then give product, copied exactly from the PRODUCTS list. Otherwise choose the drawing whose meaning fits what is said. " +
+      "For each: at (the second when that point is said, from the times), secs (3 to 5), name (one drawing word from the DRAWINGS list, always give it), product (exact name or empty), " +
+      "text (3 to 7 words that sum up the point, using the speaker's own words, no new claims, no prices).\n" +
+      'JSON: {"visuals":[{"at":0,"secs":4,"name":"","product":"","text":""}]}\n\nDRAWINGS: ' + (Array.isArray(b.draws) ? b.draws : []).slice(0, 40).join(", ").slice(0, 1500) +
+      "\nPRODUCTS: " + (Array.isArray(b.products) ? b.products : []).slice(0, 150).join(" | ").slice(0, 7000) + "\n\nWHAT IS SAID:\n" + (Array.isArray(b.lines) ? b.lines : []).join("\n").slice(0, 6000);
+  }
+  if (b.mode === "people") {
+    const u = (Array.isArray(b.urls) ? b.urls : []).filter(x => ZM_PHOTO.test(String(x))).slice(0, 8); if (!u.length || u.length !== (b.urls || []).length) return null; b.pics = u;
+    return "There are " + u.length + " product photos, numbered 1 to " + u.length + " in order. Which of them show any person or part of a person's face or body, including models, mannequins with faces, or people printed on packaging? If unsure, include it.\n" + 'JSON: {"people":[1]}';
+  }
   const lang = b.lang === "ar" ? "Write the titles and hooks in Arabic." : "Write in the same language as the transcript (English if unsure).";
   if (b.mode === "moments") {
     const n = Math.max(1, Math.min(8, +b.count || 3)), max = Math.max(20, Math.min(180, +b.maxLen || 55));
@@ -27,14 +47,14 @@ function prompt(b) {
       "Give: titles (3 options, max 70 characters, clear promise, curiosity without lying), desc (3-5 sentences: what the viewer learns, then a question to drive comments; no hashtags in it), " +
       "chapters (5-12 chapters in order: t = the start in seconds taken from the transcript, title max 40 characters; the first must be t 0 titled like Introduction; each at least 15 seconds apart), " +
       "tags (12-20 YouTube tags separated by commas, mix broad and specific), youtube (3 hashtags in one string), pinned (one pinned comment that starts a discussion), " +
-      "time (one short sentence: a good time to post for a Muslim audience in Africa and the UK). Same language as the video.\n" +
+      "time (one short sentence: a good time to post for " + (b.brand === "zamarket" ? "people in Zambia" : "a Muslim audience in Africa and the UK") + "). Same language as the video.\n" +
       'JSON: {"titles":["","",""],"desc":"","chapters":[{"t":0,"title":""}],"tags":"","youtube":"","pinned":"","time":""}';
   }
   if (b.mode === "kit") {
     return "Write what to post with this short video. What's said in it:\n\"" + String(b.text || "").slice(0, 4000) + "\"\nIts working title: \"" + String(b.title || "").slice(0, 120) + "\"\n" +
       "Give: titles (3 options, max 70 characters each, curiosity without lying), desc (2-3 short sentences ending with a question to drive comments), " +
       "youtube (5-8 hashtags in one string, include #shorts), tiktok (5-8 hashtags in one string, mix broad and niche), instagram (8-12 hashtags in one string), " +
-      "time (one short sentence: a good time of day to post for a Muslim audience in Africa and the UK, and why). Same language as the video.\n" +
+      "time (one short sentence: a good time of day to post for " + (b.brand === "zamarket" ? "people in Zambia" : "a Muslim audience in Africa and the UK") + ", and why). Same language as the video.\n" +
       'JSON: {"titles":["","",""],"desc":"","youtube":"","tiktok":"","instagram":"","time":""}';
   }
   if (b.mode === "script") {
@@ -77,12 +97,13 @@ export default async (req) => {
   try { b = await req.json(); } catch (e) { return json({ error: "bad body" }, 400); }
   const p = prompt(b);
   if (!p) return json({ error: "bad mode" }, 400);
-  const maxOut = b.mode === "moments" ? 1400 : b.mode === "ideas" ? 1000 : b.mode === "kit" && b.long ? 1400 : b.mode === "script" && +b.secs > 120 ? 2400 : 700;
+  const rules = b.brand === "zamarket" ? RULES_ZM : RULES, pics = b.mode === "people" ? b.pics : [];
+  const maxOut = b.mode === "visuals" ? 600 : b.mode === "people" ? 200 : b.mode === "moments" ? 1400 : b.mode === "ideas" ? 1000 : b.mode === "kit" && b.long ? 1400 : b.mode === "script" && +b.secs > 120 ? 2400 : 700;
   let reply = "", fail = null;
   if (openai) {
     const model = env("SHORTS_MODEL") || "gpt-4.1-mini", thinking = /^(gpt-5|o\d)/.test(model);
-    const body = { model, messages: [{ role: "system", content: RULES }, { role: "user", content: p }], response_format: { type: "json_object" } };
-    if (thinking) { body.max_completion_tokens = maxOut + 1500; body.reasoning_effort = "minimal"; } else { body.max_tokens = maxOut; body.temperature = 0.7; }
+    const body = { model, messages: [{ role: "system", content: rules }, { role: "user", content: pics.length ? [{ type: "text", text: p }].concat(pics.map(u => ({ type: "image_url", image_url: { url: u, detail: "low" } }))) : p }], response_format: { type: "json_object" } };
+    if (thinking) { body.max_completion_tokens = maxOut + 1500; body.reasoning_effort = "minimal"; } else { body.max_tokens = maxOut; body.temperature = b.mode === "people" ? 0 : b.mode === "visuals" ? 0.3 : 0.7; }
     const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { authorization: "Bearer " + openai, "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     if (!r || !r.ok) fail = { who: "ChatGPT", status: r ? r.status : 0, msg: (d.error && d.error.message) || "" };
@@ -90,7 +111,7 @@ export default async (req) => {
   } else {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", headers: { "x-api-key": claude, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: env("SHORTS_MODEL") || "claude-sonnet-5-5", max_tokens: maxOut, system: RULES, messages: [{ role: "user", content: p }] }),
+      body: JSON.stringify({ model: env("SHORTS_MODEL") || "claude-sonnet-5-5", max_tokens: maxOut, system: rules, messages: [{ role: "user", content: pics.length ? [{ type: "text", text: p }].concat(pics.map(u => ({ type: "image", source: { type: "url", url: u } }))) : p }] }),
     }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     if (!r || !r.ok) fail = { who: "Claude", status: r ? r.status : 0, msg: (d.error && d.error.message) || "" };
@@ -100,6 +121,8 @@ export default async (req) => {
   let o = {};
   try { o = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1)); } catch (e) { return json({ error: "ai", msg: "unreadable reply" }, 502); }
   const S = (x, n) => String(x == null ? "" : x).slice(0, n);
+  if (b.mode === "visuals") return json({ visuals: (Array.isArray(o.visuals) ? o.visuals : []).slice(0, 3).map(v => ({ at: +v.at || 0, secs: Math.max(3, Math.min(5, +v.secs || 4)), name: S(v.name, 30).replace(/\s*\(.*$/, "").trim(), product: S(v.product, 200), text: S(v.text, 60) })) });
+  if (b.mode === "people") return Array.isArray(o.people) ? json({ people: o.people.map(Number).filter(n => n >= 1 && n <= pics.length) }) : json({ error: "ai", msg: "unreadable reply" }, 502);
   if (b.mode === "moments") return json({ moments: (Array.isArray(o.moments) ? o.moments : []).slice(0, 10).map(m => ({ start: +m.start || 0, end: +m.end || 0, score: +m.score || 0, hook: S(m.hook, 90), title: S(m.title, 100), why: S(m.why, 140), desc: S(m.desc, 500), tags: S(m.tags, 300) })) });
   if (b.mode === "kit" && b.long) return json({ titles: (Array.isArray(o.titles) ? o.titles : []).slice(0, 3).map(t => S(t, 100)), desc: S(o.desc, 1500), chapters: (Array.isArray(o.chapters) ? o.chapters : []).slice(0, 20).map(c => ({ t: Math.max(0, +c.t || 0), title: S(c.title, 60) })).sort((x, y) => x.t - y.t).map((c, i) => (i === 0 ? Object.assign(c, { t: 0 }) : c)), tags: S(o.tags, 500), youtube: S(o.youtube, 200), pinned: S(o.pinned, 400), time: S(o.time, 200) });
   if (b.mode === "kit") return json({ titles: (Array.isArray(o.titles) ? o.titles : []).slice(0, 3).map(t => S(t, 100)), desc: S(o.desc, 800), youtube: S(o.youtube, 300), tiktok: S(o.tiktok, 300), instagram: S(o.instagram, 500), time: S(o.time, 200) });
