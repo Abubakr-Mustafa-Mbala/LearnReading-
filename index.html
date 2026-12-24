@@ -30042,7 +30042,7 @@ $$;
     // show or hide one part of the academy for its people; you still see it when you step inside
     async function part(a, k, label) {
       const cur = sets[a.id] || {}, hide = cur.hide || [], off = !hide.includes(k);
-      if (!(await askDelete({ plain: true, title: (off ? "Hide " : "Show ") + label + " for " + a.name + "?", lines: [off ? "Their head and teachers won't see it. Nothing is deleted, and you can show it again any time." : "It comes back for their head and teachers."] }))) return;
+      if (!(await askDelete({ plain: true, title: (off ? "Hide " : "Show ") + label + " for " + a.name + "?", lines: [off ? "Their head and teachers won't see it, and nor will you inside their academy. Nothing is deleted, and you can show it again any time." : "It comes back for their head and teachers."] }))) return;
       const next = Object.assign({}, cur, { hide: off ? hide.concat(k) : hide.filter(x => x !== k) });
       try { await q(sb.from("orgs").update({ settings: next }).eq("id", a.id)); setSets(Object.assign({}, sets, { [a.id]: next })); toast(label + (off ? " is hidden for " : " is back for ") + a.name + "."); } catch (e) { toast(errText(e)); }
     }
@@ -30265,10 +30265,10 @@ $$;
   // ---- the feed ----
   const feedOn = s => (s.schemaVer || 0) >= 28 && !(s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.feed_off);
   // the parts of an academy you (the owner) can switch off, so its people see only what they use.
-  // You still see everything when you step inside to help.
+  // When you step inside an academy you see it the way its people do; switch a part back on in Academies to use it.
   const ACAD_PARTS = [["page", "Their page", "Their own website and how to join"], ["import", "Import a course", "A whole course from a file"], ["backup", "Backup", "Everything in one file"],
-    ["trash", "Trash", "Deleted classes and lessons, for 3 days"], ["rooms", "Rooms", "Pages of their own"], ["timetable", "Timetable", "Class times and the week's timetable"], ["register", "Register", "Taking attendance"]];
-  const partOff = (s, k) => !s.isOwner && !!s.orgOn && !!s.org && s.org !== "main" && (((s.orgInfo || {}).settings || {}).hide || []).includes(k);
+    ["trash", "Trash", "Deleted classes and lessons, for 3 days"], ["rooms", "Rooms", "Pages of their own"], ["timetable", "Timetable", "Class times and the week's timetable"], ["register", "Register", "Taking attendance"], ["media", "Media team", "Clips and posters handed in for approval"]];
+  const partOff = (s, k) => !!s.orgOn && !!s.org && s.org !== "main" && (((s.orgInfo || {}).settings || {}).hide || []).includes(k);
   const FEED_EMO = [["heart", "❤️"], ["mashallah", "✨"], ["dua", "🤲"], ["learned", "💡"], ["like", "👍"]];
   const feedAcct = s => { const O = s.orgInfo && s.org !== "main" ? s.orgInfo : null; return { name: O ? O.name : "Al-Halaqa", logo: O && O.logo ? publicUrl(O.logo) : null, handle: O && O.slug ? "@" + O.slug : "" }; };
   const feedWhen = t => { const d = new Date(t || Date.now()), m = (Date.now() - d) / 60000; if (isNaN(m) || m < 1) return "just now"; if (m < 60) return Math.floor(m) + " min"; if (m < 1440) return Math.floor(m / 60) + " h"; return d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
