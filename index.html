@@ -29690,7 +29690,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         return html`<button key=${c} class=${"subj" + (c === course ? " on" : "")} onClick=${() => { setSubj(c); setTab("learn"); }}><span class=${"sart art-" + ["green", "purple", "blue", "navy"][i % 4] + (classCover(s, c) ? " hascov" : "")} style=${coverStyle(s, c)}><b dir="auto">${courseName(c)}</b></span><span class="scb"><small>${c === "read" ? "Reading" : dn + " of " + Lc.length + " lessons"}</small><span class="sbar"><i style=${"width:" + (Lc.length ? Math.round(dn / Lc.length * 100) : 0) + "%"}></i></span></span></button>`; })}</div>` : null;
     let body;
     if (tab === "home" || (tab === "library" && !libHas)) body = html`
-      ${kit ? html`<section class="khero"><h1 dir="auto">Assalamu alaykum, ${String(st.name || "").split(" ")[0]}</h1>
+      ${kit ? html`<section class="khero"><h1 dir="auto">${(org.settings || {}).islamic ? "Assalamu alaykum" : dashGreeting()}, ${String(st.name || "").split(" ")[0]}</h1>
         <p>${L.length ? doneN + " of " + L.length + " lessons complete" : "Your first lesson is on its way"}</p></section>` : html`<section class="shero pattern-bg"><small>${new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</small>
         <h1 dir="auto">${dashGreeting()}, ${String(st.name || "").split(" ")[0]}</h1>
         <p>${L.length ? doneN + " of " + L.length + (cf ? " lessons complete" : " lessons done") + (thisWeek ? " · " + thisWeek + " this week" : "") : "Your first lesson is on its way"}${(s.schemaVer || 0) >= 19 && termNow(s) ? " · " + termNow(s).name : ""}</p></section>`}
