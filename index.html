@@ -12877,9 +12877,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
             <a class="btn" href=${"https://wa.me/?text=" + encodeURIComponent(((store.s.orgInfo && store.s.org !== "main" && store.s.orgInfo.name) || "Al-Halaqa") + ": " + link)} target="_blank" rel="noopener"><${Ic.send} size=${18}/>Send on WhatsApp</a>
             <button class="btn sec" onClick=${copy}>${copied ? html`<${Ic.tick} size=${18}/>Copied` : "Copy link"}</button>
           </div>
-          <button class=${"btn danger" + (armReset ? " arm" : "")} onClick=${resetLink}>${armReset ? "Tap again: the old link stops working" : "Make a new link"}</button>
+          ${store.s.platform || isHead(store.s) ? html`<button class=${"btn danger" + (armReset ? " arm" : "")} onClick=${resetLink}>${armReset ? "Tap again: the old link stops working" : "Make a new link"}</button>` : null}
         </div>
-        ${(store.s.schemaVer || 0) >= 10 ? html`<${StudentPhones} student=${student}/>` : null}
+        ${(store.s.schemaVer || 0) >= 10 && (store.s.platform || isHead(store.s)) ? html`<${StudentPhones} student=${student}/>` : null}
         ${(store.s.schemaVer || 0) >= 19 ? html`<${StudentDetails} student=${(store.s.students || []).find(x => x.id === student.id) || student}/>` : null}
         ${(store.s.schemaVer || 0) >= 20 ? html`<${StudentParents} student=${(store.s.students || []).find(x => x.id === student.id) || student}/>` : null}
         ${(store.s.schemaVer || 0) >= 20 && can(store.s, "bursar") ? html`<${StudentFeesBtn} student=${(store.s.students || []).find(x => x.id === student.id) || student}/>` : null}
@@ -23532,7 +23532,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   function QaQueue({ s }) {
     const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false);
     // nothing typed yet: answers carry your name and title from the academy's team list (never just "your teacher")
-    useEffect(() => { if (byName || !s.org || s.org === "main") return; (async () => { try { const u = (await sb.auth.getUser()).data.user; if (!u) return; const r = await q(sb.from("staff").select("name,role,roles").eq("org", s.org).eq("user_id", u.id)); const m = (r || [])[0]; if (!m || !m.name) return; const k = (m.roles && m.roles[0]) || m.role; const t = k ? roleName(k, s) : ""; setByName(m.name + (t && t !== k ? " · " + t : "")); } catch (e) {} })(); }, []);
+    useEffect(() => { if (byName || !s.org || s.org === "main") return; (async () => { try { const u = (await sb.auth.getUser()).data.user; if (!u) return; const r = await q(sb.from("staff").select("name,role,roles").eq("org", s.org).eq("user_id", u.id)); const m = (r || [])[0]; if (!m || !m.name) return; const k = (m.roles && m.roles[0]) || m.role; const t = k && k !== "head" ? roleName(k, s) : ""; setByName(m.name + (t && t !== k ? " · " + t : "")); } catch (e) {} })(); }, []);
     if ((s.schemaVer || 0) < 15) return html`<section class="list"><div class="empty"><p>Run the database update first (the box above). Then the Q&A opens here.</p></div></section>`;
     const Q = s.qa_questions || [], ans = id => (s.qa_answers || []).find(a => a.question === id);
     const lists = { new: Q.filter(x => x.status === "new").slice().reverse(), answered: Q.filter(x => x.status === "answered" && ans(x.id)), private: Q.filter(x => x.status === "private" && ans(x.id)), hidden: Q.filter(x => x.status === "hidden") };
