@@ -16178,7 +16178,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const cfgOut = { p: S.p.trim().slice(0, 120), k: S.k, t: S.t, c: S.c || undefined, n: S.n.trim().slice(0, 40) || undefined };
     const link = location.origin + location.pathname.replace(/[^/]*$/, "") + "ask.html?s=" + b64url(JSON.stringify(cfgOut));
     const theme = ASK_THEMES.find(x => x[0] === S.t) || ASK_THEMES[0], acc = S.c || theme[3];
-    async function load() { if (window.__asksDemo) { setList(window.__asksDemo); return; } if (!sb) { setErr("Sign in to the class first."); return; } const r = await sb.from("asks").select("*").order("created_at", { ascending: false }).limit(400); if (r.error) { setErr(/asks|relation|schema/i.test(r.error.message || "") ? "Do the one-time database update first (it's at the top of your home screen)." : "Couldn't load them. Check the connection."); return; } setList(r.data || []); }
+    async function load() { if (window.__asksDemo) { setList(window.__asksDemo); return; } if (!sb) { setErr("Sign in to the class first."); return; } const r = await sb.from("asks").select("*").is("org", null).order("created_at", { ascending: false }).limit(400); if (r.error) { setErr(/asks|relation|schema/i.test(r.error.message || "") ? "Do the one-time database update first (it's at the top of your home screen)." : "Couldn't load them. Check the connection."); return; } setList(r.data || []); }
     useEffect(() => { load(); }, []);
     async function copy() { try { await navigator.clipboard.writeText(link); toast("Link copied. Put it in your bio or a story."); } catch (e) { window.prompt("Copy your link:", link); } }
     async function ownSite() {
@@ -23594,10 +23594,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   // a web address inside an announcement can be tapped; it's shown short, so a long one doesn't fill the screen
   const linky = t => String(t || "").split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? html`<a class="nlink" href=${x} target="_blank" rel="noopener" onClick=${e => e.stopPropagation()}>${x.replace(/^https?:\/\/(www\.)?/, "").replace(/\?.*$/, "").slice(0, 42)}</a>` : x));
   // one link for everyone: it opens like a form, with no sign-in and no name. What they send lands in New.
+  const qaLinkOn = s => !!s.platform || (!!s.org && s.org !== "main" && can(s, "teacher"));   // an academy's own teachers and managers; your own classes: you
   function QaLink({ s, n, onRefresh }) {
     const O = s.orgInfo && s.org !== "main" ? s.orgInfo : null, k = "rc.qaLink." + (s.org || "main");
     const [p, setP] = useState(() => lsGet(k) || "Send me your questions");
-    const kit = O && O.theme && O.theme.accent, link = location.origin + "/ask.html?s=" + b64url(JSON.stringify({ p: p.trim().slice(0, 120) || "Send me your questions", k: "question", t: "black", c: /^#[0-9a-f]{6}$/i.test(kit || "") ? kit : undefined, n: O ? O.name : undefined }));
+    const kit = O && O.theme && O.theme.accent, link = location.origin + "/ask.html?s=" + b64url(JSON.stringify({ p: p.trim().slice(0, 120) || "Send me your questions", k: "question", t: "black", c: /^#[0-9a-f]{6}$/i.test(kit || "") ? kit : undefined, n: O ? O.name : undefined, o: O ? s.org : undefined }));
     return html`<div class="card qalink"><div class="cardh"><${DashIcon} name="link" tint="purple"/><span><b>Question link</b><small>Opens like a form. No sign-in, no names.</small></span></div>
       <div class="field"><label for="qlp">What the page says</label><input id="qlp" dir="auto" maxlength="120" value=${p} onInput=${e => setP(e.target.value)} onBlur=${() => lsSet(k, p.trim() || null)}/></div>
       <div class="row2"><button class="btn slim" onClick=${async () => { try { await navigator.clipboard.writeText(link); toast("Link copied."); } catch (e) { window.prompt("Copy the link:", link); } }}><${Ic.copy} size=${16}/>Copy link</button><a class="btn sec slim" href=${"https://wa.me/?text=" + encodeURIComponent((p.trim() || "Send me your questions") + "\n" + link)} target="_blank" rel="noopener"><${Ic.send} size=${16}/>WhatsApp</a></div>
@@ -23605,8 +23606,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   }
   function QaQueue({ s }) {
     const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false), [vid, setVid] = useState(null), [asks, setAsks] = useState([]);
-    // what came in through the question link (only the owner can read those)
-    const loadAsks = () => { if (s.platform && sb) q(sb.from("asks").select("*").eq("used", false).eq("kind", "question").order("created_at").limit(400)).then(r => setAsks(r || []), () => {}); };
+    // what came in through the question link (each academy reads its own)
+    const loadAsks = () => { if (!qaLinkOn(s) || !sb) return; const A = sb.from("asks").select("*").eq("used", false).eq("kind", "question"); q((s.org && s.org !== "main" ? A.eq("org", s.org) : A.is("org", null)).order("created_at").limit(400)).then(r => setAsks(r || []), () => {}); };
     useEffect(() => { loadAsks(); const v = () => { if (!document.hidden) loadAsks(); }; document.addEventListener("visibilitychange", v); return () => document.removeEventListener("visibilitychange", v); }, []);
     const [cut, setCut] = useState(null);
     async function onVideoDone(ids) {   // answered on video: the link's are ticked off; whoever asked in the app is told
@@ -23626,7 +23627,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const lists = { new: Q.filter(x => x.status === "new").slice().reverse(), answered: Q.filter(x => x.status === "answered" && ans(x.id)), private: Q.filter(x => x.status === "private" && ans(x.id)), hidden: Q.filter(x => x.status === "hidden") };
     const L = lists[seg] || [], nNew = lists.new.length + asks.length, both = lists.new.concat(asks.map(x => ({ id: "ask-" + x.id, ask: x.id, body: x.body, at: +new Date(x.created_at) })));
     return html`<section class="list qaqueue">
-      ${s.platform ? html`<${QaLink} s=${s} n=${asks.length} onRefresh=${loadAsks}/>` : null}
+      ${qaLinkOn(s) ? html`<${QaLink} s=${s} n=${asks.length} onRefresh=${loadAsks}/>` : null}
       <p class="help">Students ask here instead of messaging you. No alerts come to you: answer whenever you're free. Published answers go in the academy's archive without the student's name, and the student who asked is told. Your social media team gets each published answer by itself, ready to post: you don't have to post it yourself.</p>
       <div class="field qaname"><label for="qan">Your name on answers</label><input id="qan" value=${byName} placeholder="e.g. Ms Phiri" onInput=${e => setByName(e.target.value)} onBlur=${() => lsSet("rc.qaName", byName.trim() || null)}/></div>
       <div class="seg" role="tablist">${[["new", "New"], ["answered", "Published"], ["private", "Private"], ["hidden", "Aside"]].map(([k, t]) => html`<button key=${k} role="tab" aria-selected=${seg === k ? "true" : "false"} class=${seg === k ? "on" : ""} onClick=${() => setSeg(k)}>${t}${(k === "new" ? nNew : lists[k].length) ? html` <small>${k === "new" ? nNew : lists[k].length}</small>` : null}</button>`)}</div>
@@ -25620,7 +25621,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   // ---- your plan: ideas, scripts, the week, the streak ----
   const ST_STATUS = [["idea", "💡 Idea"], ["script", "📝 Scripted"], ["made", "🎬 Made"], ["posted", "✅ Posted"]];
   const stIdeas = {
-    v: () => (store.s.schemaVer || 0) >= 22,
+    v: () => (store.s.schemaVer || 0) >= 22 && !!(store.s.platform || store.s.media),   // another account keeps its plan on its own device
     async all() { if (stIdeas.v()) { const r = await sb.from("studio_ideas").select("*").order("created_at", { ascending: false }).limit(500); if (!r.error) return (r.data || []).map(stIdeas.from); } return stLs("rc.stIdeas", []); },
     from: r => ({ id: r.id, title: r.title || "", notes: r.notes || "", script: r.script || "", status: r.status || "idea", fmt: r.fmt === "long" ? "long" : "short", planOn: r.plan_on || null, postedOn: r.posted_on || null, url: r.url || "", at: Date.parse(r.created_at) || Date.now() }),
     async put(x) { if (stIdeas.v()) { const r = await sb.from("studio_ideas").upsert({ id: x.id, title: x.title, notes: x.notes, script: x.script, status: x.status, fmt: x.fmt === "long" ? "long" : "short", plan_on: x.planOn || null, posted_on: x.postedOn || null, url: x.url || "" }); if (r.error) throw r.error; return; } const l = stLs("rc.stIdeas", []).filter(y => y.id !== x.id); l.unshift(x); stLsSet("rc.stIdeas", l); },
@@ -27946,7 +27947,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     return [
       (s.schemaVer || 0) >= 13 ? { k: "academy", icon: "palette", t: main ? "Classes, colours and teachers" : "The academy's settings", d: "Classes, staff and roles, colours" } : null,
       s.platform && main && (s.schemaVer || 0) >= 13 ? { k: "academies", icon: "school", t: "Academies", d: "Schools and teachers you've invited, each kept apart" } : null,
-      s.platform ? { k: "studio", icon: "video", t: "Your studio", d: "Record videos and Shorts, thumbnails, your plan" } : null,
+      s.platform || (s.paid && s.isOwner) ? { k: "studio", icon: "video", t: "Your studio", d: "Record videos and Shorts, thumbnails, your plan" } : null,
       s.platform && main ? { k: "lessonbooks", icon: "book", t: "Lesson books", d: (() => { const n = lbDue(s); return n ? n + " to review today" : "Your teachers' recorded lessons, written into your own book"; })() } : null,
       (s.schemaVer || 0) >= 15 && can(s, "teacher") && (qaOn(s) || (s.qa_questions || []).some(x => x.status === "new")) ? { k: "qa", icon: "qa", t: "Questions & answers", d: (() => { const n = (s.qa_questions || []).filter(x => x.status === "new").length; return !qaOn(s) ? "Switched off for students · " + n + " still waiting" : n ? n + " new · answer whenever you're free" : "Students' questions, answered by text or voice"; })() } : null,
       (s.schemaVer || 0) >= 24 && can(s, "site") ? { k: "page", icon: "globe", t: "Your academy's page", d: "Your own website, and how to join" } : null,

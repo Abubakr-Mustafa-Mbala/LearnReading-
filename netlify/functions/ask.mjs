@@ -15,10 +15,10 @@ export default async (req) => {
   const text = String(b.text || "").replace(/\s+/g, " ").trim().slice(0, 600);
   const kind = ["question", "news", "confession"].includes(b.kind) ? b.kind : "question";
   if (text.length < 2) return json({ error: "empty" }, 400);
-  const r = await fetch(url + "/rest/v1/asks", {
+  const r = await fetch(url + "/rest/v1/rpc/ask_add", {
     method: "POST",
     headers: { apikey: anon, authorization: "Bearer " + anon, "content-type": "application/json", prefer: "return=minimal" },
-    body: JSON.stringify({ body: text, kind }),
+    body: JSON.stringify({ p_body: text, p_kind: kind, p_org: String(b.org || "").slice(0, 60), p_name: String(b.to || "").slice(0, 60) })   // the academy whose link it is,
   }).catch(() => null);
   if (!r || !r.ok) return json({ error: "store", status: r ? r.status : 0 }, 502);
   return json({ ok: true });
