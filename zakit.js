@@ -129,5 +129,18 @@
     const p = await photo(it.photo), k = cv.width / W, c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0);
     card(c, Z, { photo: p, title: E.title || "", price: E.price || "", foot: E.foot || "", cta: (o.cta || it.cta || "").trim(), link, phone: o.phone || "", name: o.aff.name || "", qr: o.qr(link, 480) }, 3);
   }
-  window.ZK = { list, mine, url, linkFor, caption, make, preview, shape, card };
+  // ---- a poster: ZaMarket's picture, and under it a strip with THEIR link, QR code and call to action (1080 x 1350) ----
+  const PH = 1350, PT = 1144;
+  async function poster(cv, o) {
+    const { it, Z } = o; await Z.fonts().catch(() => {}); const pic = await photo(url(it.file)); if (!pic) throw new Error("net");
+    const link = linkFor(it, o.aff), light = !!(it.end && it.end.light), FONT = "'Plus Jakarta Sans', Inter, -apple-system, 'Segoe UI', sans-serif", b = document.createElement("canvas"), c = b.getContext("2d"); b.width = W; b.height = PH;
+    c.drawImage(pic, 0, 0, W, PT); c.fillStyle = light ? "#FAF9F6" : "#0E1013"; c.fillRect(0, PT, W, PH - PT);
+    const cta = (o.cta || it.cta || "Order it on ZaMarket").trim(), top = PT + (o.phone ? 26 : 40); let size = 40; do { size -= 2; c.font = "800 " + size + "px " + FONT; } while (c.measureText(cta).width > 720 && size > 22);
+    c.textBaseline = "middle"; c.textAlign = "left"; c.fillStyle = "#7C5CFF"; Z.rr(c, 50, top, c.measureText(cta).width + 68, 76, 38); c.fill(); c.fillStyle = "#fff"; c.fillText(cta, 84, top + 40);
+    c.fillStyle = light ? "#0E1013" : "#fff"; const t = link.replace("https://", ""); let ls = 30; do { ls -= 1; c.font = "700 " + ls + "px " + FONT; } while (c.measureText(t).width > 810 && ls > 17); c.fillText(t, 52, top + (o.phone ? 108 : 114));
+    if (o.phone) { c.font = "700 27px " + FONT; c.fillText((o.name || o.aff.name ? "Ask " + (o.name || o.aff.name) + " on WhatsApp: " : "WhatsApp: ") + o.phone, 52, top + 148, 810); }
+    c.fillStyle = "#fff"; Z.rr(c, 890, PT + 24, 158, 158, 16); c.fill(); c.imageSmoothingEnabled = false; const q = o.qr(link, 480); c.drawImage(q, 902, PT + 36, 134, 134); c.imageSmoothingEnabled = true;
+    cv.width = W; cv.height = PH; cv.getContext("2d").drawImage(b, 0, 0); return cv;
+  }
+  window.ZK = { list, mine, url, linkFor, caption, make, preview, shape, card, poster };
 })();
