@@ -186,5 +186,5 @@
     const a = ease(t / 0.4), s = w > h ? 420 : 480; c.save(); c.fillStyle = BG; c.fillRect(0, 0, w, h); mark(c, w * 0.42, h * 0.3, w > h ? 1300 : 1200, 0.05);
     c.globalAlpha = a; c.translate(0, (1 - a) * 30); mark(c, (w - s) / 2, h / 2 - s * 0.55 - 40, s); c.textAlign = "center"; c.textBaseline = "top"; c.fillStyle = INK; c.font = "800 76px " + FONT; c.fillText(academy || "ZaMarket Academy", w / 2, h / 2 + 88); c.fillStyle = "#B9A8FF"; c.font = "700 44px " + FONT; c.fillText("zamarket.shop", w / 2, h / 2 + 194); c.restore();
   }
-  window.ZS = { captions, title, line, outro, OUT, END, DRAW, svg, fonts, mark, pic, pics, plan, frame, ending, products, fixNames, realign, guess, W, H };
+  window.ZS = { fit, ease, rr, captions, title, line, outro, OUT, END, DRAW, svg, fonts, mark, pic, pics, plan, frame, ending, products, fixNames, realign, guess, W, H };
 })();
