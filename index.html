@@ -3002,7 +3002,7 @@ button.tql{border:0;background:none;text-align:left;cursor:pointer;flex-directio
 .stmtick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid var(--ink-3);display:grid;place-items:center;color:#fff}.stmtick.on{background:#7C3AED;border-color:#7C3AED}
 .stmed{gap:10px}
 .zrow{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}.zthumb{flex:0 0 64px;width:64px;height:64px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#15181C;color:#FAF9F6;display:grid;place-items:center;cursor:pointer}.zthumb img{width:100%;height:100%;object-fit:cover}.zthumb span{width:56px;display:block}.zthumb svg{display:block;width:100%}
-.zmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.zmid input{width:100%;box-sizing:border-box;min-height:40px}.sthear{border:1px solid var(--line);border-left:4px solid #E5484D;border-radius:12px;padding:12px 14px;margin:4px 0 12px}.sthear p{margin:4px 0 0}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
+.zmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.zmid input{width:100%;box-sizing:border-box;min-height:40px}.nlink{color:var(--blue);font-weight:600;text-decoration:underline;overflow-wrap:anywhere}.sthear{border:1px solid var(--line);border-left:4px solid #E5484D;border-radius:12px;padding:12px 14px;margin:4px 0 12px}.sthear p{margin:4px 0 0}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
 .zpick{display:flex;flex-direction:column;gap:12px}.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.zgrid button{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.zgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--paper-2)}.zgrid small{font-size:12.5px;line-height:1.3;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.zdraw span{display:block;background:#15181C;color:#FAF9F6;border-radius:12px;padding:12px}.zdraw svg{display:block;width:100%}
 .stnudge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.stnudge span{font-weight:700;margin-left:4px}
 .strange{display:flex;justify-content:space-between;color:var(--ink-3)}
@@ -12730,8 +12730,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     if (!nx && !notes.length) return null;
     return html`<div class="stschool">
       ${nx && !partOff(s, "timetable") ? html`<div class="nextcls">🗓️ Next class: <b>${whenLabel(nx.d)}</b>${nx.t.note ? " · " + nx.t.note : ""}</div>` : null}
-      ${fresh.length ? html`<div class="noticebar"><span>📢</span><span class="nbm"><b dir="auto">${fresh[0].title}</b>${fresh[0].body ? html`<small dir="auto">${fresh[0].body}</small>` : null}</span><button class="chip" onClick=${ok}>OK</button></div>` : notes.length ? html`<button class="linkbtn nballbtn" onClick=${() => setAll(true)}>📢 Announcements (${notes.length})</button>` : null}
-      ${all ? html`<div class="scrim" onClick=${e => { if (e.target === e.currentTarget) setAll(false); }}><div class="sheet" role="dialog" aria-label="Announcements"><h3 style="margin:0">📢 Announcements</h3>${notes.map(n => html`<div class="row" key=${n.id}><span class="rowmain"><b dir="auto">${n.title}</b><small dir="auto">${n.body}</small><small>${fmtWhen(n.at)}</small></span></div>`)}<button class="btn quiet" onClick=${() => setAll(false)}>Close</button></div></div>` : null}
+      ${fresh.length ? html`<div class="noticebar"><span>📢</span><span class="nbm"><b dir="auto">${fresh[0].title}</b>${fresh[0].body ? html`<small dir="auto">${linky(fresh[0].body)}</small>` : null}</span><button class="chip" onClick=${ok}>OK</button></div>` : notes.length ? html`<button class="linkbtn nballbtn" onClick=${() => setAll(true)}>📢 Announcements (${notes.length})</button>` : null}
+      ${all ? html`<div class="scrim" onClick=${e => { if (e.target === e.currentTarget) setAll(false); }}><div class="sheet" role="dialog" aria-label="Announcements"><h3 style="margin:0">📢 Announcements</h3>${notes.map(n => html`<div class="row" key=${n.id}><span class="rowmain"><b dir="auto">${n.title}</b><small dir="auto">${linky(n.body)}</small><small>${fmtWhen(n.at)}</small></span></div>`)}<button class="btn quiet" onClick=${() => setAll(false)}>Close</button></div></div>` : null}
     </div>`;
   }
   // the report card: a page to print (or save as a PDF), with your comment
@@ -23508,7 +23508,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const [questions] = useState(() => qs0.slice().sort((a, b) => (a.at || 0) - (b.at || 0)));   // the oldest first; kept as they were when the session began
     useBack(() => { if (phase !== "rec") { if (phase !== "saving") onClose(); } else if (window.confirm("End the session? What you recorded is kept to save.")) end(); }, true, true);
     const [phase, setPhase] = useState("ready"), [cam, setCam] = useState(false), [queue, setQueue] = useState(() => questions.map(x => x.id)), [later, setLater] = useState([]), [done, setDone] = useState([]);
-    const [t0, setT0] = useState(0), [, tick] = useState(0), [take, setTake] = useState(null), [pub, setPub] = useState(true), [keep, setKeep] = useState({}), [prog, setProg] = useState(null), [paused, setPaused] = useState(false);
+    const [t0, setT0] = useState(0), [, tick] = useState(0), [take, setTake] = useState(null), [pub, setPub] = useState(true), [keep, setKeep] = useState({}), [prog, setProg] = useState(null), [paused, setPaused] = useState(false), [got, setGot] = useState(false);
     const rec = useRef(null), stream = useRef(null), chunks = useRef([]), start0 = useRef(0), pz = useRef({ total: 0, at: 0 }), vref = useRef(null);
     const Q = id => questions.find(x => x.id === id), cur = queue.length ? Q(queue[0]) : null;
     const now = () => (performance.now() - start0.current - pz.current.total - (pz.current.at ? performance.now() - pz.current.at : 0)) / 1000;
@@ -23538,20 +23538,22 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     }
     async function saveAll() {
       const list = done.filter(d => keep[d.id]); if (!list.length) { onClose(); return; }
-      setPhase("saving");
+      if (!got && (cam || list.some(d => Q(d.id).ask))) await dl(null);   // the recording itself is never lost: it's saved to this device first
+      setPhase("saving"); let told = 0;
       for (let i = 0; i < list.length; i++) {
         const d = list[i], x = Q(d.id); setProg({ i, n: list.length });
+        if (x.ask) { try { await q(sb.from("asks").update({ used: true }).eq("id", x.ask)); } catch (e) { toast(errText(e)); } continue; }   // from the link: nobody to tell, so it's only marked answered
         try {
           const clip = await cutClip(take.blob, d.t0, d.t1, true), audio = await uploadBlob(clip), secs = Math.round((d.t1 - d.t0) * 10) / 10;
           await rt.db.collection("qa_answers").doc("r" + newId().replace(/-/g, "")).set({ question: x.id, body: "", audio, secs, public: pub, refs: "", byName: (byName || "").trim() });
-          await update("qa_questions/" + x.id, { status: pub ? "answered" : "private" });
+          await update("qa_questions/" + x.id, { status: pub ? "answered" : "private" }); told++;
           pushSend({ topic: "qa", to: "qa", question: x.id, title: "Your question has been answered", body: "A voice answer from " + ((byName || "").trim() || "your teacher"), url: "./?qa=1", tag: "qa-" + x.id });
           if (pub && (s.schemaVer || 0) >= 18) pushSend({ topic: "media", to: "media", org: s.org || "main", title: "A new answer to post", body: String(x.body || "A voice question").slice(0, 140), url: "./", tag: "qa-post-" + x.id });
         } catch (e) { toast("Question " + (i + 1) + " couldn't be saved: " + errText(e)); }
       }
-      setProg(null); toast(list.length + (list.length === 1 ? " answer saved." : " answers saved.") + " Each student has been told."); onClose();
+      setProg(null); toast(list.length + (list.length === 1 ? " answer saved." : " answers saved.") + (told ? " Everyone who asked in the app has been told." : "")); onClose();
     }
-    async function dl(d, i) { try { const b = d ? await cutClip(take.blob, d.t0, d.t1, false) : take.blob, ext = /mp4/.test(b.type) ? "mp4" : "webm"; saveFile(b, (d ? "answer-" + (i + 1) : "qa-session") + "." + ext); } catch (e) { toast("Couldn't cut that clip. Download the whole session instead."); } }
+    async function dl(d, i) { try { const b = d ? await cutClip(take.blob, d.t0, d.t1, false) : take.blob, ext = /mp4/.test(b.type) ? "mp4" : "webm"; saveFile(b, (d ? "answer-" + (i + 1) : "qa-session") + "." + ext); if (!d) setGot(true); } catch (e) { toast("Couldn't cut that clip. Download the whole session instead."); } }
     const qtext = x => (!x ? "" : (x.body || (x.audio ? "A voice question" : "")) + "");
     return html`<div class="full qasess" role="dialog" aria-label="Q&A session">
       <div class="fhead"><span class="bktitle"><${Ic.qa} size=${22}/>Q&A session</span>
@@ -23584,21 +23586,39 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         </div></div>`}
     </div>`;
   }
+  // a web address inside an announcement can be tapped; it's shown short, so a long one doesn't fill the screen
+  const linky = t => String(t || "").split(/(https?:\/\/[^\s<>"]+)/).map((x, i) => (i % 2 ? html`<a class="nlink" href=${x} target="_blank" rel="noopener" onClick=${e => e.stopPropagation()}>${x.replace(/^https?:\/\/(www\.)?/, "").replace(/\?.*$/, "").slice(0, 42)}</a>` : x));
+  // one link for everyone: it opens like a form, with no sign-in and no name. What they send lands in New.
+  function QaLink({ s, n, onRefresh }) {
+    const O = s.orgInfo && s.org !== "main" ? s.orgInfo : null, k = "rc.qaLink." + (s.org || "main");
+    const [p, setP] = useState(() => lsGet(k) || "Send me your questions");
+    const kit = O && O.theme && O.theme.accent, link = location.origin + "/ask.html?s=" + b64url(JSON.stringify({ p: p.trim().slice(0, 120) || "Send me your questions", k: "question", t: "black", c: /^#[0-9a-f]{6}$/i.test(kit || "") ? kit : undefined, n: O ? O.name : undefined }));
+    return html`<div class="card qalink"><div class="cardh"><${DashIcon} name="link" tint="purple"/><span><b>Question link</b><small>Opens like a form. No sign-in, no names.</small></span></div>
+      <div class="field"><label for="qlp">What the page says</label><input id="qlp" dir="auto" maxlength="120" value=${p} onInput=${e => setP(e.target.value)} onBlur=${() => lsSet(k, p.trim() || null)}/></div>
+      <div class="row2"><button class="btn slim" onClick=${async () => { try { await navigator.clipboard.writeText(link); toast("Link copied."); } catch (e) { window.prompt("Copy the link:", link); } }}><${Ic.copy} size=${16}/>Copy link</button><a class="btn sec slim" href=${"https://wa.me/?text=" + encodeURIComponent((p.trim() || "Send me your questions") + "\n" + link)} target="_blank" rel="noopener"><${Ic.send} size=${16}/>WhatsApp</a></div>
+      <p class="help">${n ? n + (n === 1 ? " question has" : " questions have") + " come in. They're under New." : "Questions show under New."} <button class="linkbtn" onClick=${onRefresh}>Check again</button></p></div>`;
+  }
   function QaQueue({ s }) {
-    const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false);
+    const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false), [asks, setAsks] = useState([]);
+    // what came in through the question link (only the owner can read those)
+    const loadAsks = () => { if (s.platform && sb) q(sb.from("asks").select("*").eq("used", false).eq("kind", "question").order("created_at").limit(400)).then(r => setAsks(r || []), () => {}); };
+    useEffect(() => { loadAsks(); const v = () => { if (!document.hidden) loadAsks(); }; document.addEventListener("visibilitychange", v); return () => document.removeEventListener("visibilitychange", v); }, []);
+    const askDone = async id => { try { await q(sb.from("asks").update({ used: true }).eq("id", id)); setAsks(l => l.filter(x => x.id !== id)); toast("Marked as answered."); } catch (e) { toast(errText(e)); } };
     // nothing typed yet: answers carry your name and title from the academy's team list (never just "your teacher")
     useEffect(() => { if (byName || !s.org || s.org === "main") return; (async () => { try { const u = (await sb.auth.getUser()).data.user; if (!u) return; const r = await q(sb.from("staff").select("name,role,roles").eq("org", s.org).eq("user_id", u.id)); const m = (r || [])[0]; if (!m || !m.name) return; const k = (m.roles && m.roles[0]) || m.role; const named = (s.orgRoles || []).find(r => r.org === s.org && r.key === k && r.name), t = k && (k !== "head" || named) ? (named ? named.name : roleName(k, s)) : ""; setByName(m.name + (t && t !== k ? " · " + t : "")); } catch (e) {} })(); }, []);
     if ((s.schemaVer || 0) < 15) return html`<section class="list"><div class="empty"><p>Run the database update first (the box above). Then the Q&A opens here.</p></div></section>`;
     const Q = s.qa_questions || [], ans = id => (s.qa_answers || []).find(a => a.question === id);
     const lists = { new: Q.filter(x => x.status === "new").slice().reverse(), answered: Q.filter(x => x.status === "answered" && ans(x.id)), private: Q.filter(x => x.status === "private" && ans(x.id)), hidden: Q.filter(x => x.status === "hidden") };
-    const L = lists[seg] || [];
+    const L = lists[seg] || [], nNew = lists.new.length + asks.length, both = lists.new.concat(asks.map(x => ({ id: "ask-" + x.id, ask: x.id, body: x.body, at: +new Date(x.created_at) })));
     return html`<section class="list qaqueue">
+      ${s.platform ? html`<${QaLink} s=${s} n=${asks.length} onRefresh=${loadAsks}/>` : null}
       <p class="help">Students ask here instead of messaging you. No alerts come to you: answer whenever you're free. Published answers go in the academy's archive without the student's name, and the student who asked is told. Your social media team gets each published answer by itself, ready to post: you don't have to post it yourself.</p>
       <div class="field qaname"><label for="qan">Your name on answers</label><input id="qan" value=${byName} placeholder="e.g. Ms Phiri" onInput=${e => setByName(e.target.value)} onBlur=${() => lsSet("rc.qaName", byName.trim() || null)}/></div>
-      <div class="seg" role="tablist">${[["new", "New"], ["answered", "Published"], ["private", "Private"], ["hidden", "Aside"]].map(([k, t]) => html`<button key=${k} role="tab" aria-selected=${seg === k ? "true" : "false"} class=${seg === k ? "on" : ""} onClick=${() => setSeg(k)}>${t}${lists[k].length ? html` <small>${lists[k].length}</small>` : null}</button>`)}</div>
-      ${seg === "new" && L.length ? html`<button class="ovneed qasessbtn" onClick=${() => setSess(true)}><${DashIcon} name="mic" tint="red"/><span class="dcm"><b>Answer them live, one after another</b><small>A Q&A session: each question shown big, one recording, every answer saved to its question</small></span><${Ic.chev} size=${18}/></button>` : null}
-      ${sess ? html`<${QaSession} s=${s} questions=${lists.new.slice().reverse()} byName=${byName} onClose=${() => setSess(false)}/>` : null}
-      ${!L.length ? html`<div class="empty"><p>${seg === "new" ? "No new questions." : "Nothing here yet."}</p></div>`
+      <div class="seg" role="tablist">${[["new", "New"], ["answered", "Published"], ["private", "Private"], ["hidden", "Aside"]].map(([k, t]) => html`<button key=${k} role="tab" aria-selected=${seg === k ? "true" : "false"} class=${seg === k ? "on" : ""} onClick=${() => setSeg(k)}>${t}${(k === "new" ? nNew : lists[k].length) ? html` <small>${k === "new" ? nNew : lists[k].length}</small>` : null}</button>`)}</div>
+      ${seg === "new" && nNew ? html`<button class="ovneed qasessbtn" onClick=${() => setSess(true)}><${DashIcon} name="mic" tint="red"/><span class="dcm"><b>Answer them live, one after another</b><small>Each question shown big, with Skip and Later. Voice, or your camera too</small></span><${Ic.chev} size=${18}/></button>` : null}
+      ${sess ? html`<${QaSession} s=${s} questions=${both} byName=${byName} onClose=${() => { setSess(false); loadAsks(); }}/>` : null}
+      ${seg === "new" ? asks.map(x => html`<div key=${x.id} class="card qaans"><p class="qaq" dir="auto">${x.body}</p><div class="qaacts"><small class="muted">From the link · ${feedWhen(x.created_at)}</small><span class="grow"></span><button class="btn quiet slim" onClick=${() => askDone(x.id)}><${Ic.tick} size=${15}/>Answered</button></div></div>`) : null}
+      ${seg === "new" && !L.length && asks.length ? null : !L.length ? html`<div class="empty"><p>${seg === "new" ? "No new questions." : "Nothing here yet."}</p></div>`
         : seg === "new" ? L.map(x => html`<${QaAnswerCard} key=${x.id} s=${s} x=${x} byName=${byName}/>`)
         : seg === "hidden" ? L.map(x => html`<div key=${x.id} class="card qaans"><p class="qaq" dir="auto">${x.body || "A voice question"}</p>${x.audio ? html`<${QaPlay} k=${"qaq:" + x.id} src=${srcFor(x.audio)} secs=${x.secs}/>` : null}<div class="qaacts"><span class="grow"></span><button class="btn quiet slim" onClick=${() => update("qa_questions/" + x.id, { status: "new" }).catch(e => toast(errText(e)))}>Back to New</button><button class="btn quiet slim" onClick=${() => { if (confirm("Delete this question for good?")) remove("qa_questions/" + x.id).catch(e => toast(errText(e))); }}>Delete</button></div></div>`)
         : L.map(x => html`<${QaDoneCard} key=${x.id} s=${s} x=${x} a=${ans(x.id)} onPost=${setPost} onMedia=${(s.schemaVer || 0) >= 18 ? setMj : null}/>`)}
@@ -24424,7 +24444,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         <div class="regtop"><div><b>${a.pct == null ? "—" : a.pct + "%"}</b><small>Attendance${T ? " · " + T.name : ""}</small></div><div><b>${a.absent}</b><small>Absent</small></div>${(s.fee_items || []).length || F.paid ? html`<div class=${F.balance > 0 ? "owe" : "paidup"}><b>${F.balance > 0 ? money(s, F.balance) : "Paid"}</b><small>Fees</small></div>` : null}</div>
         ${last.length ? html`<div class="replist">${last.map((r, i) => html`<div key=${i} class="regline"><span dir="auto">${r.x.col.title}<small class="muted"> · ${courseName(r.x.c)}</small></span><b>${r.v.v}/${r.v.of}</b></div>`)}</div>` : null}
         ${nx && !partOff(s, "timetable") ? html`<p class="help">Next class: <b>${whenLabel(nx.d)}</b> · ${courseName(nx.t.course)}</p>` : null}
-        ${notes.map(n => html`<div class="snote" key=${n.id}><${Ic.mega} size=${18}/><span class="dcm"><b dir="auto">${n.title}</b>${n.body ? html`<small dir="auto">${n.body}</small>` : null}</span></div>`)}
+        ${notes.map(n => html`<div class="snote" key=${n.id}><${Ic.mega} size=${18}/><span class="dcm"><b dir="auto">${n.title}</b>${n.body ? html`<small dir="auto">${linky(n.body)}</small>` : null}</span></div>`)}
         <div class="ovneeds">
           ${partOff(s, "register") ? null : html`<button class="ovneed" onClick=${() => { setKid(st.id); setSheet("att"); }}><${DashIcon} name="tick" tint="green"/><span class="dcm"><b>Attendance</b><small>Every day marked</small></span><${Ic.chev} size=${18}/></button>`}
           <button class="ovneed" onClick=${() => { setKid(st.id); setSheet("marks"); }}><${DashIcon} name="table" tint="purple"/><span class="dcm"><b>Marks</b><small>Released by the teachers</small></span><${Ic.chev} size=${18}/></button>
@@ -29946,7 +29966,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${(() => { const B = mine.filter(m => m.from === "teacher" && m.kind === "text" && String(m.text || "").indexOf(SENT_BOOK) === 0 && Date.now() - (m.at || 0) < 21 * 864e5).slice(-3).reverse();
         return B.length ? html`<div class="lsech"><h2>Sent to you</h2></div><div class="sday">${B.map(m => { const [t, ...rest] = String(m.text).slice(SENT_BOOK.length).split("\n");
           return html`<button class="sdrow" key=${m.id} onClick=${() => { if (!m.seen) update("msgs/" + m.id, { seen: true }).catch(() => {}); setTab("library"); }}><span class="sdt"><${Ic.library} size=${20}/></span><span class="dcm"><b dir="auto">${t}</b><small dir="auto">${rest.join(" ") || "A book from your teacher · in your Library"}</small></span>${!m.seen ? html`<i class="sdpill">New</i>` : html`<${Ic.chev} size=${18}/>`}</button>`; })}</div>` : null; })()}
-      ${!kit && notes.length ? html`<div class="lsech"><h2>From your teacher</h2></div>${notes.map(n => html`<div class="snote" key=${n.id}><${Ic.mega} size=${20}/><span class="dcm"><b dir="auto">${n.title}</b>${n.body ? html`<small dir="auto">${n.body}</small>` : null}<small>${courseName(n.course)} · ${fmtWhen(n.at)}</small></span></div>`)}` : null}
+      ${!kit && notes.length ? html`<div class="lsech"><h2>From your teacher</h2></div>${notes.map(n => html`<div class="snote" key=${n.id}><${Ic.mega} size=${20}/><span class="dcm"><b dir="auto">${n.title}</b>${n.body ? html`<small dir="auto">${linky(n.body)}</small>` : null}<small>${courseName(n.course)} · ${fmtWhen(n.at)}</small></span></div>`)}` : null}
       ${kit && !subjCards && L.length ? html`<div class="lsech"><h2>Your lessons</h2><button class="linkbtn" onClick=${() => setTab("learn")}>Learn</button></div>
         <div class="olunit klist">${L.map((l, i) => { const stt = status(l, i), x = state.get(l.id) || {}; return html`<button key=${l.id} class=${"slrow " + stt + (next && l.id === next.id ? " cur" : "")} disabled=${stt === "locked"} onClick=${() => openL(l.id)}>
           <span class="slst">${stt === "done" ? html`<${Ic.tick} size=${15} sw=${3}/>` : stt === "locked" ? html`<${Ic.lock} size=${14}/>` : html`<b>${i + 1}</b>`}</span>
@@ -29977,7 +29997,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         ${(board && isArCourse(course) && (!s.orgOn || s.org === "main")) || (s.orgInfo && s.orgInfo.settings && s.orgInfo.settings.mushaf) ? html`<button class="ovneed" onClick=${() => setSheet("mushaf")}><${DashIcon} name="bookOpen" tint="green"/><span class="dcm"><b>The Mushaf</b><small>Page by page, with recitation and bookmarks</small></span><${Ic.chev} size=${18}/></button>
           <button class="ovneed" onClick=${() => setSheet("words")}><${DashIcon} name="alif" tint="purple"/><span class="dcm"><b>Vocabulary</b><small>The words of your lessons, and what you've learned</small></span><${Ic.chev} size=${18}/></button>` : null}
       </div>`;
-    else if (tab === "feed") body = html`<div class="lsech"><h2>Updates</h2></div>${kit ? notes.map(n => html`<article class="kpost" key=${n.id}><div class="kph"><span class="kpav">${org.logo ? html`<img src=${publicUrl(org.logo)} alt=""/>` : html`<b>${(org.name || "A")[0]}</b>`}</span><span class="dcm"><b class="nowork" dir="auto">${org.name}</b><small>${new Date(n.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</small></span></div>${n.title ? html`<b class="kpt" dir="auto">${n.title}</b>` : null}${n.body ? html`<div class="kpb" dir="auto">${String(n.body).split("\n").filter(Boolean).map((l, i) => html`<p key=${i}>${l}</p>`)}</div>` : null}</article>`) : null}${feedOn(s) ? html`<${FeedList} s=${s} teacher=${false}/>` : null}`;
+    else if (tab === "feed") body = html`<div class="lsech"><h2>Updates</h2></div>${kit ? notes.map(n => html`<article class="kpost" key=${n.id}><div class="kph"><span class="kpav">${org.logo ? html`<img src=${publicUrl(org.logo)} alt=""/>` : html`<b>${(org.name || "A")[0]}</b>`}</span><span class="dcm"><b class="nowork" dir="auto">${org.name}</b><small>${new Date(n.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</small></span></div>${n.title ? html`<b class="kpt" dir="auto">${n.title}</b>` : null}${n.body ? html`<div class="kpb" dir="auto">${String(n.body).split("\n").filter(Boolean).map((l, i) => html`<p key=${i}>${linky(l)}</p>`)}</div>` : null}</article>`) : null}${feedOn(s) ? html`<${FeedList} s=${s} teacher=${false}/>` : null}`;
     else if (tab === "qa") body = html`<${QaTab} s=${s} st=${st}/>`;
     else body = html`
       <div class="sme"><span class="av big" style=${"background:" + (st.color || COLORS[0])}>${initial(st.name)}</span><b dir="auto">${st.name}</b><small dir="auto">${subjects.map(courseName).join(" · ")}${org ? " · " + org.name : ""}</small></div>
