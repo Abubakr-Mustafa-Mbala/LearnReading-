@@ -74,16 +74,17 @@
     for (const v of (vis || []).slice().sort((a, b) => a.t - b.t)) { const s = Math.max(v.t, free), e = Math.min(s + (v.secs || 4), total - 0.2); if (e - s < 1.4) continue; out.push(Object.assign({}, v, { s, e })); free = e + 0.5; }
     return out;
   }
-  function captions(c, groups, t, y0) {
+  function captions(c, groups, t, y0, o) {   // o: another picture size (a wide video): { W, size, max }, drawn straight over the picture
+    o = o || {}; const W1 = o.W || W, MX = o.max || 740;
     let g = null; for (let i = 0; i < groups.length; i++) { const G = groups[i], nx = groups[i + 1], end = Math.min(G[G.length - 1][1] + 0.5, nx ? nx[0][0] - 0.02 : 1e9); if (t >= G[0][0] - 0.06 && t <= end) { g = G; break; } }
     if (!g) return;
-    const rtl = rtlOf(g.map(w => w[2]).join(" ")); let size = 92, L; const sp = () => size * 0.4;
-    for (; ; size -= 6) { c.font = "800 " + size + "px " + (rtl ? "Cairo, Amiri" : FONT); L = [[]]; let w0 = 0; for (const w of g) { const ww = c.measureText(w[2]).width; if (L[L.length - 1].length && w0 + ww > 740) { L.push([]); w0 = 0; } L[L.length - 1].push({ t: w[2], a: w[0], w: ww }); w0 += ww + sp(); } if (size <= 56 || (L.length <= 2 && L.every(l => l.every(w => w.w <= 740)))) break; }
+    const rtl = rtlOf(g.map(w => w[2]).join(" ")); let size = o.size || 92, L; const least = o.size ? 40 : 56, sp = () => size * (o.W ? 0.44 : 0.4);
+    for (; ; size -= 6) { c.font = "800 " + size + "px " + (rtl ? "Cairo, Amiri" : FONT); L = [[]]; let w0 = 0; for (const w of g) { const ww = c.measureText(w[2]).width; if (L[L.length - 1].length && w0 + ww > MX) { L.push([]); w0 = 0; } L[L.length - 1].push({ t: w[2], a: w[0], w: ww }); w0 += ww + sp(); } if (size <= least || (L.length <= 2 && L.every(l => l.every(w => w.w <= MX)))) break; }
     L = L.slice(0, 3); let now = null; for (const l of L) for (const w of l) if (t >= w.a - 0.03) now = w;
     const lh = size * 1.32, top = y0 - (L.length - 1) * lh / 2, k = 0.94 + 0.06 * ease((t - g[0][0] + 0.06) / 0.12);
-    c.save(); c.translate(W / 2, y0); c.scale(k, k); c.translate(-W / 2, -y0); c.textBaseline = "middle"; c.textAlign = "center";
-    L.forEach((l, i) => { const lw = l.reduce((n, w) => n + w.w, 0) + sp() * (l.length - 1), y = top + i * lh; let x = rtl ? W / 2 + lw / 2 : W / 2 - lw / 2;
-      for (const w of l) { const cx = rtl ? x - w.w / 2 : x + w.w / 2; if (w === now) { c.fillStyle = VIO; rr(c, cx - w.w / 2 - 20, y - size * 0.6, w.w + 40, size * 1.2, 24); c.fill(); } c.fillStyle = INK; c.fillText(w.t, cx, y + size * 0.03); x += (w.w + sp()) * (rtl ? -1 : 1); } });
+    c.save(); c.translate(W1 / 2, y0); c.scale(k, k); c.translate(-W1 / 2, -y0); c.textBaseline = "middle"; c.textAlign = "center";
+    L.forEach((l, i) => { const lw = l.reduce((n, w) => n + w.w, 0) + sp() * (l.length - 1), y = top + i * lh; let x = rtl ? W1 / 2 + lw / 2 : W1 / 2 - lw / 2;
+      for (const w of l) { const cx = rtl ? x - w.w / 2 : x + w.w / 2; if (w === now) { c.fillStyle = VIO; { const p = o.W ? size * 0.17 : 20; rr(c, cx - w.w / 2 - p, y - size * 0.6, w.w + p * 2, size * 1.2, 24 * Math.min(1, size / 80)); }; c.fill(); } if (o.W) { c.shadowColor = w === now ? "transparent" : "rgba(0,0,0,.75)"; c.shadowBlur = size * 0.3; c.shadowOffsetY = 3; } c.fillStyle = INK; c.fillText(w.t, cx, y + size * 0.03); c.shadowColor = "transparent"; x += (w.w + sp()) * (rtl ? -1 : 1); } });
     c.restore();
   }
   function card(c, v, t) {
@@ -171,5 +172,19 @@
     for (const w of words || []) { if (w[0] < a + 3.8 || w[0] > b - 2.5 || out.length >= 3 || w[0] < last) continue; const k = HINT.find(h => h[1].test(String(w[2]).replace(/[^\p{L}\d]/gu, "")) && !used[h[0]]); if (k) { used[k[0]] = 1; out.push({ at: w[0], secs: 3.5, kind: "draw", name: k[0], text: "" }); last = w[0] + 7; } }
     return out;
   }
-  window.ZS = { END, DRAW, svg, fonts, pic, pics, plan, frame, ending, products, fixNames, realign, guess, W, H };
+  // ---- a video of you talking (wide or tall): the title at the start, the line along the bottom, the closing card ----
+  function title(c, text, t, w, h) {
+    const k = Math.min(ease(t / 0.4), ease((3.6 - t) / 0.35)); if (!text || k <= 0) return;
+    const wide = w > h, rtl = rtlOf(text), x = wide ? 120 : X, F = fit(c, text, 800, wide ? 96 : 100, 56, wide ? 1500 : 860, 3), lh = F.size * 1.14, hh = F.L.length * lh, y = (wide ? h - 110 : h - 420) - hh;
+    c.save(); c.globalAlpha = k; const g = c.createLinearGradient(0, y - 220, 0, h); g.addColorStop(0, "rgba(14,16,19,0)"); g.addColorStop(0.5, "rgba(14,16,19,.8)"); g.addColorStop(1, "rgba(14,16,19,.94)"); c.fillStyle = g; c.fillRect(0, y - 220, w, h - y + 220);
+    c.translate(0, (1 - ease(t / 0.4)) * 40); c.fillStyle = VIO; rr(c, rtl ? w - x - 110 : x, y - 44, 110, 12, 6); c.fill();
+    c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? w - x : x, y + i * lh)); c.restore();
+  }
+  function line(c, p, w, h) { c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(0, h - 10, w, 10); c.fillStyle = VIO; c.fillRect(0, h - 10, w * clamp(p, 0, 1), 10); }
+  const OUT = 2.6;
+  function outro(c, t, w, h, academy) {
+    const a = ease(t / 0.4), s = w > h ? 420 : 480; c.save(); c.fillStyle = BG; c.fillRect(0, 0, w, h); mark(c, w * 0.42, h * 0.3, w > h ? 1300 : 1200, 0.05);
+    c.globalAlpha = a; c.translate(0, (1 - a) * 30); mark(c, (w - s) / 2, h / 2 - s * 0.55 - 40, s); c.textAlign = "center"; c.textBaseline = "top"; c.fillStyle = INK; c.font = "800 76px " + FONT; c.fillText(academy || "ZaMarket Academy", w / 2, h / 2 + 88); c.fillStyle = "#B9A8FF"; c.font = "700 44px " + FONT; c.fillText("zamarket.shop", w / 2, h / 2 + 194); c.restore();
+  }
+  window.ZS = { captions, title, line, outro, OUT, END, DRAW, svg, fonts, mark, pic, pics, plan, frame, ending, products, fixNames, realign, guess, W, H };
 })();

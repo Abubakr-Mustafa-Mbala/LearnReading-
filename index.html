@@ -3002,7 +3002,12 @@ button.tql{border:0;background:none;text-align:left;cursor:pointer;flex-directio
 .stmtick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid var(--ink-3);display:grid;place-items:center;color:#fff}.stmtick.on{background:#7C3AED;border-color:#7C3AED}
 .stmed{gap:10px}
 .zrow{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}.zthumb{flex:0 0 64px;width:64px;height:64px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#15181C;color:#FAF9F6;display:grid;place-items:center;cursor:pointer}.zthumb img{width:100%;height:100%;object-fit:cover}.zthumb span{width:56px;display:block}.zthumb svg{display:block;width:100%}
-.zmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.zmid input{width:100%;box-sizing:border-box;min-height:40px}.nlink{color:var(--blue);font-weight:600;text-decoration:underline;overflow-wrap:anywhere}.sthear{border:1px solid var(--line);border-left:4px solid #E5484D;border-radius:12px;padding:12px 14px;margin:4px 0 12px}.sthear p{margin:4px 0 0}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
+.zmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.zmid input{width:100%;box-sizing:border-box;min-height:40px}.nlink{color:var(--blue);font-weight:600;text-decoration:underline;overflow-wrap:anywhere}.qarec{display:flex;flex-direction:column}.qatop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px}.qatop .iconbtn{color:#fff;background:rgba(255,255,255,.12)}.qatop .iconbtn:disabled{opacity:.3}.qaleft{font-weight:700;font-size:14px;min-width:44px;text-align:right}
+.qastage{flex:1;min-height:0;container-type:size;display:grid;place-items:center}.qaframe{position:relative;overflow:hidden;background:#111;border-radius:12px;width:min(100cqw,calc(100cqh * 16 / 9));aspect-ratio:16/9}.qarec.tall .qaframe{width:min(100cqw,calc(100cqh * 9 / 16));aspect-ratio:9/16}
+.qaframe video,.qaframe canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.qaframe video.mirror{transform:scaleX(-1)}.qaframe canvas{pointer-events:none}
+.qactl{display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}.qactl small{color:#D5D8DD;text-align:center;min-height:18px;white-space:normal;max-width:min(560px,100%);line-height:1.35;overflow-wrap:anywhere}.qabtns{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;text-align:center}.qabtns .btn{width:auto;margin:0;padding:0 20px;min-height:48px}.qabtns .chip2{background:rgba(255,255,255,.16);color:#fff;min-height:44px;padding:0 16px}.qabtns .chip2:disabled{opacity:.4}
+@media (orientation:landscape) and (max-height:520px){.qarec{display:grid;grid-template:auto 1fr/1fr 190px}.qarec .qastage{grid-area:1/1/3/2}.qarec .qactl{justify-content:center;overflow:auto}.qabtns{flex-wrap:wrap}.qabtns .btn{padding:0 12px;font-size:15px}.qarec .strow{gap:14px}.qarec .stpause.ghost{display:none}}
+.qakeep{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.qakeep .prow b{font-weight:600}.qapick textarea{flex:1;min-width:0;font:600 15px/1.4 var(--font);font-size:16px;color:var(--ink);background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}.sthear{border:1px solid var(--line);border-left:4px solid #E5484D;border-radius:12px;padding:12px 14px;margin:4px 0 12px}.sthear p{margin:4px 0 0}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
 .zpick{display:flex;flex-direction:column;gap:12px}.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.zgrid button{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.zgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--paper-2)}.zgrid small{font-size:12.5px;line-height:1.3;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.zdraw span{display:block;background:#15181C;color:#FAF9F6;border-radius:12px;padding:12px}.zdraw svg{display:block;width:100%}
 .stnudge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.stnudge span{font-weight:700;margin-left:4px}
 .strange{display:flex;justify-content:space-between;color:var(--ink-3)}
@@ -23599,10 +23604,20 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       <p class="help">${n ? n + (n === 1 ? " question has" : " questions have") + " come in. They're under New." : "Questions show under New."} <button class="linkbtn" onClick=${onRefresh}>Check again</button></p></div>`;
   }
   function QaQueue({ s }) {
-    const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false), [asks, setAsks] = useState([]);
+    const [seg, setSeg] = useState("new"), [byName, setByName] = useState(() => lsGet("rc.qaName") || ""), [post, setPost] = useState(null), [mj, setMj] = useState(null), [sess, setSess] = useState(false), [vid, setVid] = useState(null), [asks, setAsks] = useState([]);
     // what came in through the question link (only the owner can read those)
     const loadAsks = () => { if (s.platform && sb) q(sb.from("asks").select("*").eq("used", false).eq("kind", "question").order("created_at").limit(400)).then(r => setAsks(r || []), () => {}); };
     useEffect(() => { loadAsks(); const v = () => { if (!document.hidden) loadAsks(); }; document.addEventListener("visibilitychange", v); return () => document.removeEventListener("visibilitychange", v); }, []);
+    const [cut, setCut] = useState(null);
+    async function onVideoDone(ids) {   // answered on video: the link's are ticked off; whoever asked in the app is told
+      for (const x of vid.filter(y => ids.includes(y.id))) {
+        if (x.ask) { await q(sb.from("asks").update({ used: true }).eq("id", x.ask)); continue; }
+        await rt.db.collection("qa_answers").doc("r" + newId().replace(/-/g, "")).set({ question: x.id, body: "I answered this on video. Look for it in your lessons.", audio: null, secs: 0, public: false, refs: "", byName: (byName || "").trim() });
+        await update("qa_questions/" + x.id, { status: "private" });
+        pushSend({ topic: "qa", to: "qa", question: x.id, title: "Your question was answered on video", body: "Look for it in your lessons.", url: "./?qa=1", tag: "qa-" + x.id });
+      }
+      toast("Marked as answered.");
+    }
     const askDone = async id => { try { await q(sb.from("asks").update({ used: true }).eq("id", id)); setAsks(l => l.filter(x => x.id !== id)); toast("Marked as answered."); } catch (e) { toast(errText(e)); } };
     // nothing typed yet: answers carry your name and title from the academy's team list (never just "your teacher")
     useEffect(() => { if (byName || !s.org || s.org === "main") return; (async () => { try { const u = (await sb.auth.getUser()).data.user; if (!u) return; const r = await q(sb.from("staff").select("name,role,roles").eq("org", s.org).eq("user_id", u.id)); const m = (r || [])[0]; if (!m || !m.name) return; const k = (m.roles && m.roles[0]) || m.role; const named = (s.orgRoles || []).find(r => r.org === s.org && r.key === k && r.name), t = k && (k !== "head" || named) ? (named ? named.name : roleName(k, s)) : ""; setByName(m.name + (t && t !== k ? " · " + t : "")); } catch (e) {} })(); }, []);
@@ -23615,7 +23630,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       <p class="help">Students ask here instead of messaging you. No alerts come to you: answer whenever you're free. Published answers go in the academy's archive without the student's name, and the student who asked is told. Your social media team gets each published answer by itself, ready to post: you don't have to post it yourself.</p>
       <div class="field qaname"><label for="qan">Your name on answers</label><input id="qan" value=${byName} placeholder="e.g. Ms Phiri" onInput=${e => setByName(e.target.value)} onBlur=${() => lsSet("rc.qaName", byName.trim() || null)}/></div>
       <div class="seg" role="tablist">${[["new", "New"], ["answered", "Published"], ["private", "Private"], ["hidden", "Aside"]].map(([k, t]) => html`<button key=${k} role="tab" aria-selected=${seg === k ? "true" : "false"} class=${seg === k ? "on" : ""} onClick=${() => setSeg(k)}>${t}${(k === "new" ? nNew : lists[k].length) ? html` <small>${k === "new" ? nNew : lists[k].length}</small>` : null}</button>`)}</div>
-      ${seg === "new" && nNew ? html`<button class="ovneed qasessbtn" onClick=${() => setSess(true)}><${DashIcon} name="mic" tint="red"/><span class="dcm"><b>Answer them live, one after another</b><small>Each question shown big, with Skip and Later. Voice, or your camera too</small></span><${Ic.chev} size=${18}/></button>` : null}
+      ${seg === "new" && nNew ? html`<button class="ovneed qasessbtn" onClick=${() => setVid(both.slice().sort((a, b) => (a.at || 0) - (b.at || 0)))}><${DashIcon} name="video" tint="red"/><span class="dcm"><b>Answer them on video</b><small>You on camera, each question under you</small></span><${Ic.chev} size=${18}/></button>
+        <button class="linkbtn" onClick=${() => setSess(true)}>Answer with my voice only</button>` : null}
+      ${vid ? html`<${StudioRecorder} qa=${vid} fmt0="wide" onClose=${() => { setVid(null); loadAsks(); }} onAuto=${x => { setVid(null); setCut(x); }} onAnswered=${onVideoDone}/>` : null}
+      ${cut ? html`<${AutoShorts} start=${cut} onClose=${() => setCut(null)}/>` : null}
       ${sess ? html`<${QaSession} s=${s} questions=${both} byName=${byName} onClose=${() => { setSess(false); loadAsks(); }}/>` : null}
       ${seg === "new" ? asks.map(x => html`<div key=${x.id} class="card qaans"><p class="qaq" dir="auto">${x.body}</p><div class="qaacts"><small class="muted">From the link · ${feedWhen(x.created_at)}</small><span class="grow"></span><button class="btn quiet slim" onClick=${() => askDone(x.id)}><${Ic.tick} size=${15}/>Answered</button></div></div>`) : null}
       ${seg === "new" && !L.length && asks.length ? null : !L.length ? html`<div class="empty"><p>${seg === "new" ? "No new questions." : "Nothing here yet."}</p></div>`
@@ -24790,9 +24808,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     { k: "band", t: "Lesson band", d: "Board video in the middle, title above" },
   ];
   // the ZaMarket look lives in its own file, fetched the first time it's needed
-  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=1"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
+  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=2"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
   const ST_ZM_TAGS = "#shorts #zambia #lusaka #affiliatemarketing #sellonline #zamarket";
   const zmMine = () => !!(store.s.platform || /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || ""));   // the ZaMarket look is offered only to you and ZaMarket's own academy
+  const isZmOrg = () => /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || "");
   const isZm = L => !!L && L.look === "zamarket";
   const ST_KIT_TAGS = "#shorts #islam #learnarabic #muslim #quran #deen";
   const stLs = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -24925,6 +24944,33 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     R = R.filter(r => r[1] - r[0] > 0.18);
     return R.length ? R : [[0, len]];
   }
+  // take pieces out of the kept parts (a question you skipped)
+  function stMinus(R, drop) { for (const [x, y] of drop || []) { const o = []; for (const [a, b] of R) { if (y <= a || x >= b) o.push([a, b]); else { if (x - a > 0.15) o.push([a, x]); if (b - y > 0.15) o.push([y, b]); } } R = o; } return R; }
+  // ---- a question on the picture, under your face: it slides up when its turn comes and stays while you answer ----
+  const qaBrand = zs => (zs ? { font: "'Plus Jakarta Sans', Inter, sans-serif", acc: "#7C5CFF", soft: "#B9A8FF", zs } : { font: "Inter, sans-serif", acc: "#E2B04F", soft: "#F0CF8B", zs: null });
+  const qaAt = (L, t) => (L || []).find(x => t >= x.t0 && t < x.t1) || null;
+  function qaCard(c, x, t, W, H, B) {   // gives the top of the card, so captions can sit above it
+    const wide = W > H, X = wide ? 120 : 48, cw = wide ? 1680 : 880, bot = wide ? H - 64 : H - 400, pad = wide ? 44 : 38, txt = String(x.text || "").trim(), rtl = isArT(txt), fam = rtl ? "Cairo, Amiri" : B.font;
+    let size = wide ? 58 : 54, L; const least = wide ? 38 : 40, most = wide ? 3 : 5, ws = txt.split(/\s+/).map(q => ({ t: q }));
+    for (; ; size -= 2) { c.font = "800 " + size + "px " + fam; L = stWrapWords(c, ws, cw - pad * 2 - 14); if (L.length <= most || size <= least) break; }
+    let lines = L.map(l => l.map(w => w.t).join(" ")); if (lines.length > most + 1) { lines = lines.slice(0, most + 1); lines[most] = lines[most].replace(/\s*\S*$/, "") + "…"; }
+    const lh = size * 1.24, lab = wide ? 30 : 32, h = pad * 2 + lab + 16 + lines.length * lh, y = bot - h, k = Math.max(0, Math.min(1, (t - x.t0) / 0.4)), e = 1 - Math.pow(1 - k, 3), off = Math.max(0, Math.min(1, (x.t1 - t) / 0.22));
+    c.save(); c.globalAlpha = Math.min(e, off); c.translate(0, (1 - e) * 70);
+    c.shadowColor = "rgba(0,0,0,.4)"; c.shadowBlur = 36; c.shadowOffsetY = 10; c.fillStyle = "rgba(14,16,19,.93)"; c.beginPath(); c.roundRect(X, y, cw, h, 30); c.fill(); c.shadowColor = "transparent";
+    c.save(); c.beginPath(); c.roundRect(X, y, cw, h, 30); c.clip(); c.fillStyle = B.acc; c.fillRect(rtl ? X + cw - 14 : X, y, 14, h); c.restore();
+    const tx = rtl ? X + cw - pad - 14 : X + pad + 14; c.textAlign = rtl ? "right" : "left"; c.direction = rtl ? "rtl" : "ltr"; c.textBaseline = "top";
+    c.fillStyle = B.soft; c.font = "700 " + lab + "px " + B.font; c.fillText("Question " + x.n, tx, y + pad);
+    c.fillStyle = "#fff"; c.font = "800 " + size + "px " + fam; lines.forEach((l, i) => c.fillText(l, tx, y + pad + lab + 18 + i * lh));
+    c.restore(); return y;
+  }
+  const qaMark = (c, W, H, B, logo) => (B.zs ? B.zs.mark(c, W - (W > H ? 190 : 200), W > H ? 56 : 120, W > H ? 130 : 140) : postMark(c, W - 80, 90, W > H ? 34 : 40, "#E2B04F", logo || null));
+  function qaFrame(c, o, t, W, H, B) {   // everything on top of you. o: { qa, groups, hook, logo, total, academy }
+    const wide = W > H, x = qaAt(o.qa, t); if (o.mark !== false) qaMark(c, W, H, B, o.logo);
+    if (x) { const y = qaCard(c, x, t, W, H, B); if (o.groups) B.zs.captions(c, o.groups, t, y - (wide ? 100 : 136), { W, size: wide ? 62 : 80, max: wide ? 1300 : 860 }); }
+    else if (o.hook && t < 3.6) B.zs.title(c, o.hook, t, W, H);
+    else if (o.groups) B.zs.captions(c, o.groups, t, H - (wide ? 130 : 460), { W, size: wide ? 62 : 80, max: wide ? 1300 : 860 });
+    if (o.total) B.zs.line(c, t / o.total, W, H);
+  }
   // groups of a few words, shown together
   function stGroups(words, max) {
     const G = []; let cur = [];
@@ -25022,6 +25068,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     // the parts kept: everything, or only where someone is talking
     let R = [[0, len0]];
     if (o.cut) { onP && onP(0, "Finding the pauses"); const env = rel.length ? null : await stEnvelope(file, a, len0); R = stTalkRanges(env, len0, rel); }
+    if (o.drop) { R = stMinus(R, o.drop); if (!R.length) throw new Error("short"); }
     onP && onP(0, wide ? "Polishing your video…" : "Making your Short…");
     const segs = []; let acc = 0; for (const [x, y] of R) { segs.push({ x, y, o: acc }); acc += y - x; }
     const total = acc, map = t => { for (const g of segs) if (t >= g.x - 0.001 && t <= g.y + 0.001) return t - g.x + g.o; return null; };
@@ -25030,6 +25077,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     // where a photo or drawing lands once the pauses are gone
     const mapNear = t => { const m = map(t); if (m != null) return m; const g = segs.find(q => q.x >= t); return g ? g.o : total; };
     const zo = zm ? { hook: o.hook, all: o.hookAll, academy: /zamarket/i.test(o.academy || "") ? o.academy : "ZaMarket Academy", focus: o.focus, fit: o.fit, end: o.end !== false, total, groups: oo.groups ? stGroups(words, 4) : null, vis: o.pics === false ? [] : zm.plan((o.vis || []).filter(v => v.kind !== "photo" || zm.pics[v.url]).map(v => Object.assign({}, v, { t: mapNear(Math.max(0, v.at - a)) })), total, o.hook) } : null;
+    const qB = o.qa ? qaBrand(o.qaZm ? await loadZS().catch(() => null) : null) : null; if (qB && qB.zs) await qB.zs.fonts().catch(() => {});
+    const qL = o.qa ? o.qa.map(x => Object.assign({}, x, { t0: mapNear(x.t0), t1: mapNear(x.t1) })).filter(x => x.t1 - x.t0 > 0.3).map((x, i) => Object.assign(x, { n: i + 1 })) : null;
+    const qG = qB && qB.zs && o.caps !== "off" && words.length ? stGroups(words, 4) : null;
     // the punch-ins: every cut (or every new sentence) swaps between normal and a little closer
     const sents = stSentences(words).map(s => s[0]), zin = wide ? 1.06 : 1.09;
     const zoomAt = t => { if (!o.zoom) return 1; let k = 0; if (segs.length > 1) { for (let i = 0; i < segs.length; i++) if (t >= segs[i].o) k = i; } else { for (let i = 0; i < sents.length; i++) if (t >= sents[i]) k = i; } return k % 2 ? zin : 1; };
@@ -25054,9 +25104,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
       const at = stFrame(c, fc, o, W, H, zoomAt(ts), bg);
       c.setTransform(K, 0, 0, K, 0, 0);
+      if (qB && qB.zs) { qaFrame(c, { qa: qL, groups: qG, hook: o.hook, mark: o.logo !== false, total }, ts, U.UW, U.UH, qB); return; }
       if (band) { postMark(c, 540, 170, 56, "#E2B04F", o.logo || null); c.fillStyle = "#fff"; c.font = "700 34px Inter, sans-serif"; c.textAlign = "center"; c.textBaseline = "top"; c.fillText(o.academy || "", 540, 240); c.textAlign = "left"; }
-      else if (o.logo !== false) postMark(c, U.UW - 80, 90, wide ? 34 : 40, "#E2B04F", o.logo || null);
-      stCaption(c, oo, ts, U.UW, U.UH, at.y / K);
+      else if (qL) { if (o.logo !== false) qaMark(c, U.UW, U.UH, qB, o.logo); } else if (o.logo !== false) postMark(c, U.UW - 80, 90, wide ? 34 : 40, "#E2B04F", o.logo || null);
+      const qx = qL && qaAt(qL, ts), qy = qx ? qaCard(c, qx, ts, U.UW, U.UH, qB) : null;
+      stCaption(c, oo, ts, U.UW, U.UH, qy != null ? Math.min(at.y / K, qy - (wide ? 60 : 110)) : at.y / K);
       if (o.hook) stHook(c, o.hook, ts, U.UW, U.UH, band || o.hookAll, hookY, U.sz);
       if (o.bar) { c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(0, 0, U.UW, 10); c.fillStyle = o.hl || ST_HL[0]; c.fillRect(0, 0, U.UW * Math.min(1, ts / total), 10); }
     };
@@ -25084,6 +25136,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       if (asrc) { const E = Math.max(1, Math.round((total + zm.END) * sr) - aOut), ab = new AudioBuffer({ length: E, numberOfChannels: 1, sampleRate: sr }); await asrc.add(ab); }
       for (let i = 0, F = Math.round(zm.END * 30), t1 = Math.max(total, last + 1 / 30); i < F; i++) { c.setTransform(K, 0, 0, K, 0, 0); zm.ending(c, i / 30, zo); await vsrc.add(t1 + i / 30, 1 / 30, { keyFrame: i === 0 }); if (i % 10 === 0) await yieldUi(); }
     }
+    const qEnd = qB && qB.zs && o.end !== false ? qB.zs.OUT : 0;
+    if (qEnd) {   // the closing card
+      if (asrc) { const E = Math.max(1, Math.round((total + qEnd) * sr) - aOut), ab = new AudioBuffer({ length: E, numberOfChannels: 1, sampleRate: sr }); await asrc.add(ab); }
+      for (let i = 0, F = Math.round(qEnd * 30), t1 = Math.max(total, last + 1 / 30); i < F; i++) { c.setTransform(K, 0, 0, K, 0, 0); qB.zs.outro(c, i / 30, U.UW, U.UH, o.academy); await vsrc.add(t1 + i / 30, 1 / 30, { keyFrame: i === 0 }); if (i % 10 === 0) await yieldUi(); }
+    }
     await output.finalize(); onP && onP(1);
     let parts = await classRec.chunks(recId);
     if (!inOrder) {   // (never expected) put the pieces where they belong
@@ -25092,7 +25149,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       for (const r of rows.sort((p, q) => p.seq - q.seq)) buf.set(new Uint8Array(await r.blob.arrayBuffer()), r.pos);
       parts = [new Blob([buf])];
     }
-    const out = new Blob(parts, { type: "video/mp4" }); out.secs = total + (zm && zo.end ? zm.END : 0); out.recId = recId; out.cutFrom = len0; return out;
+    const out = new Blob(parts, { type: "video/mp4" }); out.secs = total + (zm && zo.end ? zm.END : 0) + qEnd; out.recId = recId; out.cutFrom = len0; return out;
   }
   // keep a finished video in the studio (its pieces are already stored under its id)
   async function stKeep(blob, title, extra) {
@@ -25138,7 +25195,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     </div>`;
   }
   // a live preview: the video, cropped as it will be, with the captions and the hook drawn on top
-  function StPreview({ file, a, b, L, hook, words, safe, fmt, vis, tref, seek }) {
+  function StPreview({ file, a, b, L, hook, words, safe, fmt, vis, tref, seek, qa, qB }) {
     const vref = useRef(null), cref = useRef(null), url = useMemo(() => URL.createObjectURL(file), [file]), [play, setPlay] = useState(false), U = stUnits(fmt), wide = fmt === "wide";
     useEffect(() => () => URL.revokeObjectURL(url), [url]);
     const groups = useMemo(() => { const rel = (words || []).filter(w => w[1] > a && w[0] < b).map(w => [w[0] - a, w[1] - a, w[2]]); return { groups: stGroups(rel, L.caps === "pop" ? 3 : 4), lines: capLines(rel) }; }, [words, a, b, L.caps]);
@@ -25165,14 +25222,16 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
           c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
           const bg = { tiny: cref.tiny || (cref.tiny = Object.assign(document.createElement("canvas"), { width: wide ? 48 : 27, height: wide ? 27 : 48 })), band: cref.band || (cref.band = (() => { const x = document.createElement("canvas"); x.width = W; x.height = H; const g = x.getContext("2d"); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#132B4E"); gr.addColorStop(1, "#0B1728"); g.fillStyle = gr; g.fillRect(0, 0, W, H); return x; })()) };
           const band = L.look === "band" && !wide, at = stFrame(c, v, L, W, H, 1, bg), k = W / U.UW; c.setTransform(k, 0, 0, k, 0, 0);
-          if (band) postMark(c, 540, 170, 56, "#E2B04F", null); else if (L.logo) postMark(c, U.UW - 80, 90, wide ? 34 : 40, "#E2B04F", null);
+          if (qa && qB && qB.zs) { qaFrame(c, { qa, hook, mark: L.logo !== false, total: b - a }, t, U.UW, U.UH, qB); raf = requestAnimationFrame(tick); return; }
+          if (band) postMark(c, 540, 170, 56, "#E2B04F", null); else if (L.logo) { if (qa) qaMark(c, U.UW, U.UH, qB, null); else postMark(c, U.UW - 80, 90, wide ? 34 : 40, "#E2B04F", null); }
+          if (qa) { const x = qaAt(qa, t); if (x) qaCard(c, x, t, U.UW, U.UH, qB); }
           stCaption(c, Object.assign({}, L, groups, { sz: U.sz }), t, U.UW, U.UH, at.y / k);
           if (hook) stHook(c, hook, t, U.UW, U.UH, band || L.hookAll, wide ? 56 : band ? 300 : 230, U.sz);
           if (L.bar) { c.fillStyle = L.hl; c.fillRect(0, 0, U.UW * Math.max(0, Math.min(1, t / (b - a))), 10); }
         }
         raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
-    }, [L, hook, groups, a, b, zs, zplan]);
+    }, [L, hook, groups, a, b, zs, zplan, qa, qB]);
     const toggle = () => { const v = vref.current; if (!v) return; if (endAt.current) { endAt.current = 0; v.currentTime = a; setPlay(false); return; } if (v.paused) { if (v.currentTime < a || v.currentTime > b) v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } else { v.pause(); setPlay(false); } };
     return html`<div class=${"stprev" + (wide ? " wide" : "")} onClick=${toggle}>
       <video ref=${vref} src=${url} playsinline preload="auto" onLoadedData=${e => { e.target.currentTime = a; }} onPause=${() => { if (!endAt.current) setPlay(false); }}></video>
@@ -25409,14 +25468,27 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   // The take is saved on this phone as it records, so nothing is lost if the battery dies.
   const ST_LOOK_W = { look: "fill", caps: "off", hl: ST_HL[0], cut: true, zoom: false, bar: false, logo: true, hookAll: false, focus: 0.5 };
   function useStLookFor(fmt) { const [Lt, setLt] = useStLook(); const [Lw, setLw] = useState(() => Object.assign({}, ST_LOOK_W, stLs("rc.stLookW", {}))); return fmt === "wide" ? [Lw, p => { const n = Object.assign({}, Lw, p); setLw(n); stLsSet("rc.stLookW", n); }] : [Lt, setLt]; }
-  function StudioRecorder({ idea, fmt0, fileIn, onClose, onMade, onAuto }) {
+  function StudioRecorder({ idea, fmt0, fileIn, onClose, onMade, onAuto, qa, onAnswered }) {   // qa: the questions to answer on camera
     const vref = useRef(null), strm = useRef(null), mr = useRef(null), scr = useRef(null), t0 = useRef(0), rid = useRef(null), q = useRef(Promise.resolve()), sq = useRef(0);
-    const [fmt, setFmt] = useState(fmt0 || (idea && idea.fmt) || "tall"), wide = fmt === "wide", MAX = wide ? 3600 : 180;
+    const [fmt, setFmt] = useState(fmt0 || (idea && idea.fmt) || "tall"), wide = fmt === "wide", MAX = wide || qa ? 3600 : 180;
     const [script, setScript] = useState(() => (idea && idea.script) || stLs("rc.stScript", "")), [facing, setFacing] = useState("user"), [err, setErr] = useState("");
-    const [count, setCount] = useState(0), [rec, setRec] = useState(false), [secs, setSecs] = useState(0), [take, setTake] = useState(null), [speed, setSpeed] = useState(() => stLs("rc.stSpeed", 1)), [size, setSize] = useState(() => stLs("rc.stSize", 30)), [edit, setEdit] = useState(!((idea && idea.script) || stLs("rc.stScript", "")));
-    const [L, setL] = useStLookFor(fmt), [hook, setHook] = useState((idea && idea.title) || ""), [prog, setProg] = useState(null), [msg, setMsg] = useState(""), [out, setOut] = useState(null), [kit, setKit] = useState(null), [portrait, setPortrait] = useState(() => innerHeight > innerWidth);
+    const [count, setCount] = useState(0), [rec, setRec] = useState(false), [secs, setSecs] = useState(0), [take, setTake] = useState(null), [speed, setSpeed] = useState(() => stLs("rc.stSpeed", 1)), [size, setSize] = useState(() => stLs("rc.stSize", 30)), [edit, setEdit] = useState(!qa && !((idea && idea.script) || stLs("rc.stScript", "")));
+    const [L0, setL0] = useStLookFor(fmt), zmQ = !!qa && isZmOrg(), [Lz, setLz] = useState(() => Object.assign({ look: "fill", caps: "pop", hl: ST_HL[0], cut: true, zoom: false, bar: false, logo: true, hookAll: false, focus: 0.5, end: true }, stLs("rc.qaLook", {}))), L = zmQ ? Lz : qa && (L0.look === "zamarket" || L0.look === "band") ? Object.assign({}, L0, { look: "fill" }) : L0, setL = zmQ ? p => { const n = Object.assign({}, Lz, p); setLz(n); stLsSet("rc.qaLook", n); } : setL0, [hook, setHook] = useState((idea && idea.title) || ""), [prog, setProg] = useState(null), [msg, setMsg] = useState(""), [out, setOut] = useState(null), [kit, setKit] = useState(null), [portrait, setPortrait] = useState(() => innerHeight > innerWidth);
     useBack(() => { if (rec) return; if (take && !out && !confirm("Leave without making anything? The take stays in Your videos.")) return; onClose(); }, true);
     useEffect(() => { const f = () => setPortrait(innerHeight > innerWidth); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
+    // ---- questions on the picture ----
+    const [QL, setQL] = useState(() => (qa || []).map(x => ({ id: x.id, ask: x.ask || null, audio: x.audio || null, secs: x.secs, text: x.body || (x.audio ? "A voice question" : ""), on: true }))), [qOpen, setQOpen] = useState(false);
+    const [queue, setQueue] = useState([]), [live, setLive] = useState(null), [qn, setQn] = useState(0), log = useRef([]), liveR = useRef(null), qcv = useRef(null), [qB, setQB] = useState(() => qaBrand(null)), [armEnd, setArmEnd] = useState(false), [marked, setMarked] = useState(false);
+    useEffect(() => { if (qa && isZmOrg()) loadZS().then(z => z.fonts().catch(() => {}).then(() => setQB(qaBrand(z)))).catch(() => {}); }, []);
+    const qShow = (id, n) => { const x = QL.find(y => y.id === id), it = x ? { id, text: x.text, n, t0: elapsed(), t1: 1e9 } : null; liveR.current = it; setLive(it); };
+    function qNext(how) {   // how: "ok" answered, "skip" to the back, "later" leave it for another day
+      const t = elapsed(), cur = liveR.current; let rest = queue, n = qn;
+      if (cur) { log.current.push({ id: cur.id, text: cur.text, t0: cur.t0, t1: t, ok: how === "ok" }); rest = queue.slice(1); if (how === "ok") n++; if (how === "skip") rest = rest.concat(cur.id); }
+      setQn(n); setQueue(rest); qShow(rest[0], n + 1);
+    }
+    useEffect(() => { if (!qa || take || out) return; let raf = 0; const tick = () => { const cv = qcv.current; if (cv) { const U = stUnits(fmt), k = cv.width / U.UW, c = cv.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, 0, 0); if (L.logo) qaMark(c, U.UW, U.UH, qB, null); if (liveR.current) qaCard(c, liveR.current, elapsed(), U.UW, U.UH, qB); } raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, [fmt, qB, take, out, L.logo]);
+    // what goes in the video: the answers you keep, numbered in order; everything skipped is cut out
+    const qPlan = useMemo(() => { if (!take || !take.qa) return null; let n = 0; return { show: take.qa.filter(x => x.ok && x.keep !== false).map(x => ({ id: x.id, text: x.text, t0: x.t0, t1: x.t1, n: ++n })), drop: take.qa.filter(x => !x.ok || x.keep === false).map(x => [x.t0, x.t1]) }; }, [take]);
     async function cam(f, w) {
       try { if (strm.current) strm.current.getTracks().forEach(t => t.stop());
         const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: { echoCancellation: true, noiseSuppression: true } });
@@ -25441,22 +25513,24 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     async function begin() {
       const s = strm.current; if (!s) return;
       let avcOk = true; try { if (window.VideoDecoder) avcOk = !!(await VideoDecoder.isConfigSupported({ codec: "avc1.42E01E", codedWidth: 1280, codedHeight: 720 })).supported; } catch (e) {}   // record in a format this phone can also read back
-      const mime = (avcOk ? ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"] : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]).find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+      const mime = (avcOk ? ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1,mp4a", "video/mp4;codecs=avc1,opus", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]).find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
       const m = new MediaRecorder(s, mime ? { mimeType: mime, videoBitsPerSecond: wide ? 6000000 : 8000000 } : {}); mr.current = m;
       const id = "take" + uid(), type = (m.mimeType || mime || "video/webm").split(";")[0]; rid.current = id; sq.current = 0; q.current = Promise.resolve();
       await classRec.put("recs", { id, course: "studio", startedAt: Date.now(), title: (hook.trim() || (idea && idea.title) || (wide ? "My video" : "My Short")), lessonNo: null, student: null, part: 1, mime: type, status: "take", fixed: false, size: 0, secs: 0, shape: fmt }).catch(() => {});
+      if (qa) { log.current = []; liveR.current = null; setLive(null); setQn(0); setQueue(QL.filter(x => x.on && x.text.trim()).map(x => x.id)); }
       m.ondataavailable = e => { if (e.data && e.data.size) { const blob = e.data, n = sq.current++; q.current = q.current.then(() => classRec.put("chunks", { rec: id, seq: n, blob })).catch(() => {}); } };
       m.onstop = async () => {
-        await q.current; const secs2 = elapsed(), parts = await classRec.chunks(id).catch(() => []);
+        await q.current; const secs2 = endAt.current || elapsed(), parts = await classRec.chunks(id).catch(() => []);
         let f = new File(parts, (wide ? "video." : "short.") + (type.includes("mp4") ? "mp4" : "webm"), { type }), fixed = type.includes("mp4");
         if (!fixed) { setMsg("Getting the video ready…"); try { const bl = await fixVideo(f, () => {}); f = new File([bl], f.name, { type: bl.type }); } catch (e) {} setMsg(""); }
         try { const r = await classRec.get("recs", id); if (r) await classRec.put("recs", Object.assign(r, { secs: secs2, size: f.size })); } catch (e) {}
-        setTake({ file: f, url: URL.createObjectURL(f), secs: secs2, id });
+        setTake({ file: f, url: URL.createObjectURL(f), secs: secs2, id, qa: qa ? log.current.slice() : null });
         if (strm.current) strm.current.getTracks().forEach(t => t.stop());
       };
-      t0.current = Date.now(); pz.current = { at: 0, total: 0 }; setPaused(false); setHold(false); setSecs(0); m.start(2000); setRec(true);
+      t0.current = Date.now(); endAt.current = 0; pz.current = { at: 0, total: 0 }; setPaused(false); setHold(false); setSecs(0); m.start(2000); setRec(true);
     }
-    function stop() { if (paused) { pz.current.total += Date.now() - pz.current.at; pz.current.at = 0; setPaused(false); } if (mr.current && mr.current.state !== "inactive") mr.current.stop(); setRec(false); }
+    const endAt = useRef(0);
+    function stop() { endAt.current = elapsed(); if (qa && liveR.current) { const x = liveR.current; log.current.push({ id: x.id, text: x.text, t0: x.t0, t1: endAt.current, ok: true }); liveR.current = null; setLive(null); } if (paused) { pz.current.total += Date.now() - pz.current.at; pz.current.at = 0; setPaused(false); } if (mr.current && mr.current.state !== "inactive") mr.current.stop(); setRec(false); }
     useEffect(() => { if (rec && secs >= MAX) stop(); }, [secs, rec]);
     async function keepTake(t) { if (!take.id) { try { const id = await stKeep(take.file, t || String(fileIn && fileIn.name || "My video").replace(/\.[a-z0-9]+$/i, ""), { shape: fmt, mime: take.file.type || "video/mp4", secs: take.secs, from: "your phone" }); onMade && onMade(id); } catch (e) {} return; } try { const r = await classRec.get("recs", take.id); if (r) await classRec.put("recs", Object.assign(r, { status: "done", title: t || r.title })); } catch (e) {} onMade && onMade(take.id); }
     async function dropTake() { if (!take.id) return; try { await classRec.delRec(take.id); } catch (e) {} }
@@ -25464,10 +25538,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       setProg(0); let W = [];
       try {
         const needWords = L.caps !== "off" || wide;
-        if (needWords && stCanAi()) { setMsg(wide ? "Listening (for captions, chapters and the post kit)…" : "Writing the captions from your voice…"); try { W = await stListen(take.file, 0, take.secs + 1, p => setProg(p * 0.3)); } catch (e) { toast("No captions this time. " + stHearErr(e)); } }
+        if (needWords && stCanAi()) { setMsg(wide ? "Listening (for captions, chapters and the post kit)…" : "Writing the captions from your voice…"); try { W = await stListen(take.file, 0, take.secs + 1, p => setProg(p * 0.3)); if (qB.zs) W = qB.zs.fixNames(W); } catch (e) { if (qPlan && L.caps !== "off" && !confirm("No captions: " + stHearErr(e) + "\n\nMake the video without captions? Cancel to try again.")) { setProg(null); setMsg(""); return; } if (!qPlan) toast("No captions this time. " + stHearErr(e)); } }
         setMsg(wide ? "Polishing your video…" : "Making your Short…"); const logo = L.logo ? await postLogo(store.s.orgInfo).catch(() => null) : false, org = store.s.orgInfo;
-        const blob = await studioRender(take.file, 0, take.secs + 1, Object.assign({}, L, { fmt, look: L.look === "band" ? "fill" : L.look, words: L.caps === "off" ? [] : W, hook: hook.trim(), logo: L.logo ? logo : false, academy: org && org.name }), (p, m) => { if (m) setMsg(m); setProg(0.3 + p * 0.7); });
-        const title = hook.trim() || (idea && idea.title) || (wide ? "My video" : "My Short"), id = await stKeep(blob, title, { shape: fmt, kit: { title }, words: W.slice(0, 20000) });
+        const blob = await studioRender(take.file, 0, take.secs + 1, Object.assign({}, L, { fmt, look: L.look === "band" ? "fill" : L.look, words: L.caps === "off" ? [] : W, hook: hook.trim(), logo: L.logo ? logo : false, academy: org && org.name }, qPlan ? { qa: qPlan.show, drop: qPlan.drop, qaZm: !!qB.zs } : {}), (p, m) => { if (m) setMsg(m); setProg(0.3 + p * 0.7); });
+        const title = hook.trim() || (idea && idea.title) || (qa ? "Questions and answers" : wide ? "My video" : "My Short"), id = await stKeep(blob, title, { shape: fmt, kit: { title }, words: W.slice(0, 20000) });
         if (!fileIn) { if (!wide) await dropTake(); else await keepTake(title + " (as recorded)"); }
         setOut({ id, blob, url: URL.createObjectURL(blob), title, words: W, secs: blob.secs }); onMade && onMade(id);
       } catch (e) { console.warn("studio: making failed", e && (e.stack || e.message || e)); toast(e && e.message === "nocodec" ? "This browser can't make videos. Try Chrome on a computer or a newer phone." : "Couldn't make it. Your take is safe in Your videos."); }
@@ -25478,23 +25552,46 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       <div class="sbody stbody"><div class="stwiz c"><video class=${"stout" + (wide ? " wide" : "")} src=${out.url} playsinline controls autoplay></video>
         <div class="row2"><button class="btn" onClick=${() => stShare(out.blob, stName(out.title), out.title)}><${Ic.send} size=${18}/>Share or save</button><button class="btn sec" onClick=${() => setKit({ brand: isZm(L) && !wide ? "zamarket" : "", title: out.title, words: out.words, long: wide, dur: out.secs, blob: out.blob })}>Post kit</button></div>
         ${wide && out.secs > 40 ? html`<button class="btn sec" onClick=${() => onAuto && onAuto({ file: out.blob, dur: out.secs, title: out.title, words: out.words })}>✨ Make Shorts from it</button>` : null}
+        ${qPlan && qPlan.show.length && onAnswered ? (marked ? html`<p class="help">✓ Marked as answered.</p>` : html`<button class="btn sec" onClick=${async () => { setMarked(true); try { await onAnswered(qPlan.show.map(x => x.id)); } catch (e) { setMarked(false); toast(errText(e)); } }}><${Ic.tick} size=${17}/>Mark ${qPlan.show.length === 1 ? "this question" : "these " + qPlan.show.length + " questions"} as answered</button><p class="help">Do this when you're happy with the video. Anyone who asked inside the app is told you answered on video.</p>`) : null}
         ${fileIn ? null : html`<button class="btn quiet" onClick=${() => { setOut(null); setTake(null); }}>Record another</button>`}<button class="btn quiet" onClick=${onClose}>Done</button></div></div>
       ${kit ? html`<${PostKit} k=${kit} onClose=${() => setKit(null)}/>` : null}</div>`;
     if (take) return html`<div class="full studio stfull" role="dialog" aria-label="Your take"><div class="fhead"><span>Your take · ${fmtDur(take.secs)}</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody stbody"><div class=${"stmom" + (wide ? " wide" : "")}>
-        <div class="stmomprev"><${StPreview} file=${take.file} a=${0} b=${take.secs} fmt=${fmt} L=${Object.assign({}, L, { look: L.look === "band" ? "fill" : L.look })} hook=${hook} words=${[]} safe=${!wide}/></div>
+        <div class="stmomprev"><${StPreview} file=${take.file} a=${0} b=${take.secs} fmt=${fmt} L=${Object.assign({}, L, { look: L.look === "band" ? "fill" : L.look })} hook=${hook} words=${[]} safe=${!wide} qa=${qPlan ? qPlan.show : null} qB=${qB}/></div>
         <div class="stmomside">
           ${prog != null ? html`<div class="card"><b>${msg}</b><div class="stbar"><i style=${"width:" + Math.round(prog * 100) + "%"}></i></div><p class="help">${Math.round(prog * 100)}%. Keep this screen open.${wide && take.secs > 300 ? " A long video takes a while: about as long as the video itself on a computer." : ""}</p></div>` : html`
-          <div class="field"><label for="sthk">${wide ? "Title card (shown big for the first 3 seconds, optional)" : "Hook on screen (first 3 seconds)"}</label><input id="sthk" dir="auto" maxlength="80" value=${hook} placeholder=${wide ? "e.g. Learn the Arabic alphabet in 10 minutes" : "e.g. 3 things that break your wudu"} onInput=${e => setHook(e.target.value)}/></div>
-          <p class="stsum">${stSummary(L)}</p>
-          <details class="stdet"><summary>More options</summary><${StLookPanel} L=${L} set=${setL} noLook=${!wide} wide=${wide}/></details>
+          <div class="field"><label for="sthk">${wide ? "Title card (shown big for the first 3 seconds, optional)" : "Hook on screen (first 3 seconds)"}</label><input id="sthk" dir="auto" maxlength="80" value=${hook} placeholder=${qa ? "e.g. Your questions, answered" : wide ? "e.g. Learn the Arabic alphabet in 10 minutes" : "e.g. 3 things that break your wudu"} onInput=${e => setHook(e.target.value)}/></div>
+          ${take.qa && take.qa.some(x => x.ok) ? html`<div class="qakeep"><b>Questions in the video</b>${take.qa.map((x, i) => (x.ok ? html`<div class="prow" key=${i}><span class="dcm"><b dir="auto">${x.text.slice(0, 90)}</b><small>${fmtDur(x.t1 - x.t0)}${x.keep === false ? " · cut out" : ""}</small></span><button class=${"swt" + (x.keep !== false ? " on" : "")} role="switch" aria-checked=${x.keep !== false ? "true" : "false"} aria-label="Keep this answer" onClick=${() => setTake(Object.assign({}, take, { qa: take.qa.map((y, j) => (j === i ? Object.assign({}, y, { keep: y.keep === false }) : y)) }))}><i></i></button></div>` : null))}${take.qa.some(x => !x.ok) ? html`<p class="help">The ones you skipped are cut out by themselves.</p>` : null}</div>` : null}
+          ${zmQ ? html`<div class="qakeep"><b>ZaMarket look</b>${[["caps", "Captions", "Your words, the one you're saying in violet"], ["logo", "ZaMarket mark", "In the top corner"], ["cut", "Cut the silences", "Long pauses come out"], ["zoom", "Small zooms", "A little closer at each cut"], ["end", "Closing card", "The ZaMarket mark at the end"]].map(([k, t, d]) => { const on = k === "caps" ? L.caps !== "off" : L[k] !== false; return html`<div class="prow" key=${k}><span class="dcm"><b>${t}</b><small>${d}</small></span><button class=${"swt" + (on ? " on" : "")} role="switch" aria-checked=${on ? "true" : "false"} aria-label=${t} onClick=${() => setL({ [k]: k === "caps" ? (on ? "off" : "pop") : !on })}><i></i></button></div>`; })}</div>` : html`<p class="stsum">${stSummary(L)}</p>
+          <details class="stdet"><summary>More options</summary><${StLookPanel} L=${L} set=${setL} noLook=${!wide} wide=${wide}/></details>`}
           ${L.caps !== "off" && !stCanAi() ? html`<p class="help">Captions are written from your voice with your OpenAI key. Without it, it's made without captions.</p>` : null}
           <button class="btn stbig" onClick=${makeIt}>${wide ? "✨ Polish my video" : "🎬 Make my Short"}</button>
-          ${wide || fileIn ? html`<button class="btn sec" onClick=${async () => { await keepTake(hook.trim()); toast("Kept in Your videos, as it is."); onClose(); }}>${fileIn ? "Keep it in my studio as it is" : "Keep it as recorded"}</button>
+          ${wide || fileIn ? html`<button class="btn sec" onClick=${async () => { await keepTake(hook.trim()); toast("Kept in Your videos, as it is."); onClose(); }}>${fileIn ? "Keep it in my studio as it is" : qa ? "Keep the plain recording (no questions on it)" : "Keep it as recorded"}</button>
             ${take.secs > 40 ? html`<button class="btn sec" onClick=${async () => { await keepTake(hook.trim()); onAuto && onAuto({ file: take.file, dur: take.secs, title: hook.trim() || "My video" }); }}>✨ Make Shorts from it</button>` : null}` : null}
           ${fileIn ? null : html`<button class="btn quiet" onClick=${async () => { await dropTake(); setTake(null); }}>Retake (this one is deleted)</button>`}`}
         </div></div></div></div>`;
     if (fileIn) return html`<div class="full studio stfull" role="dialog" aria-label="Opening"><div class="sbody stbody"><div class="stwiz c"><div class="stspin"></div><h2>Opening the video…</h2></div></div></div>`;
+    if (qa) { const nOn = QL.filter(x => x.on && x.text.trim()).length, U = stUnits(fmt), cur = live && QL.find(x => x.id === live.id), nxt = QL.find(x => x.id === queue[live ? 1 : 0]);
+      return html`<div class=${"full strecord qarec" + (wide ? " wide" : " tall")} role="dialog" aria-label="Record your answers">
+      <div class="qatop"><button class="iconbtn" onClick=${() => { if (!rec) onClose(); }} disabled=${rec} aria-label="Close"><${Ic.x}/></button>
+        ${rec ? html`<span class=${"strec" + (paused ? " paused" : "")}><i></i>${paused ? "Paused · " : ""}${fmtDur(secs)}</span>` : html`<div class="stfmt" role="radiogroup" aria-label="Shape"><button role="radio" aria-checked=${wide ? "true" : "false"} class=${wide ? "on" : ""} onClick=${() => setFmt("wide")}>Video 16:9</button><button role="radio" aria-checked=${!wide ? "true" : "false"} class=${!wide ? "on" : ""} onClick=${() => setFmt("tall")}>Short 9:16</button></div>`}
+        ${rec ? html`<span class="qaleft">${queue.length} left</span>` : html`<button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
+      <div class="qastage"><div class="qaframe"><video ref=${vref} class=${facing === "user" ? "mirror" : ""} playsinline muted autoplay></video><canvas ref=${qcv} width=${U.UW * (wide ? 0.6667 : 1)} height=${U.UH * (wide ? 0.6667 : 1)}></canvas>
+        ${count ? html`<div class="stcount">${count}</div>` : null}
+        ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide video</div>` : null}${err ? html`<p class="sterr">${err}</p>` : null}${msg && !rec ? html`<p class="sterr">${msg}</p>` : null}</div></div>
+      <div class="qactl"><div class="stmeter" aria-hidden="true"><i style=${"width:" + Math.min(100, Math.round(lvl * 160)) + "%"} class=${lvl > 0.85 ? "loud" : ""}></i></div>
+        ${rec ? html`${cur && cur.audio ? html`<${QaPlay} k=${"qv:" + cur.id} src=${srcFor(cur.audio)} secs=${cur.secs} label="Their question"/>` : null}
+          <div class="qabtns">${live ? html`<button class="chip2" disabled=${paused} onClick=${() => qNext("later")}>Later</button><button class="chip2" disabled=${paused || queue.length < 2} onClick=${() => qNext("skip")}>Skip</button><button class="btn" disabled=${paused} onClick=${() => qNext("ok")}><${Ic.tick} size=${18}/>${queue.length > 1 ? "Answered, next" : "Answered"}</button>`
+            : queue.length ? html`<button class="btn" disabled=${paused} onClick=${() => qNext("")}>Show ${qn ? "the next question" : "the first question"}</button>` : html`<b>That's every question. Say your goodbye, then stop.</b>`}</div>`
+          : html`<div class="qabtns"><button class="chip2" onClick=${() => setQOpen(true)}>❓ Questions (${nOn})</button></div>`}
+        <div class="strow">${rec ? html`<button class="stpause" onClick=${pause} aria-label=${paused ? "Carry on recording" : "Pause"}>${paused ? html`<${Ic.play} size=${22}/>` : html`<${Ic.pause} size=${22}/>`}</button>` : html`<span class="stpause ghost"></span>`}
+          <button class=${"strecbtn sm" + (rec ? " on" : "")} onClick=${() => { if (!rec) { go(); return; } if (armEnd) { setArmEnd(false); stop(); } else { setArmEnd(true); setTimeout(() => setArmEnd(false), 3000); } }} aria-label=${rec ? "Stop" : "Record"} disabled=${!!count || !!err || (!rec && !nOn)}><i></i></button><span class="stpause ghost"></span></div>
+        <small dir="auto">${armEnd ? "Tap the red button again to finish." : rec ? (paused ? "Paused. Tap ▶ to carry on." : !live && queue.length && !qn ? "Greet them first. Then show the first question." : nxt ? "Next: " + nxt.text.slice(0, 70) : " ") : "Tap to record. Greet them first: the questions wait until you show them."}</small></div>
+      ${qOpen ? html`<div class="scrim" onClick=${e => { if (e.target === e.currentTarget) setQOpen(false); }}><div class="sheet qapick" role="dialog" aria-label="Questions"><div class="sethead"><b>Questions for this video</b><button class="iconbtn" onClick=${() => setQOpen(false)} aria-label="Close"><${Ic.x} size=${20}/></button></div>
+        <p class="help">Switch off any you won't answer. You can also shorten the words that show on screen.</p>
+        ${QL.map((x, i) => html`<div class="prow" key=${x.id}><textarea rows="2" dir="auto" value=${x.text} aria-label=${"Question " + (i + 1)} onInput=${e => setQL(QL.map(y => (y.id === x.id ? Object.assign({}, y, { text: e.target.value }) : y)))}></textarea><button class=${"swt" + (x.on ? " on" : "")} role="switch" aria-checked=${x.on ? "true" : "false"} aria-label="Answer this one" onClick=${() => setQL(QL.map(y => (y.id === x.id ? Object.assign({}, y, { on: !y.on }) : y)))}><i></i></button></div>`)}
+        <button class="btn" onClick=${() => setQOpen(false)}>Done</button></div></div>` : null}
+    </div>`; }
     return html`<div class=${"full strecord" + (wide ? " wide" : "")} role="dialog" aria-label="Record">
       <video ref=${vref} class=${"stcam" + (facing === "user" ? " mirror" : "")} playsinline muted autoplay></video>
       ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide YouTube video</div>` : null}
@@ -25860,7 +25957,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); mic.current = m;
         const vs = cref.current.captureStream(30), st = new MediaStream([...vs.getVideoTracks(), ...m.getAudioTracks()]);
         let avcOk = true; try { if (window.VideoDecoder) avcOk = !!(await VideoDecoder.isConfigSupported({ codec: "avc1.42E01E", codedWidth: 1280, codedHeight: 720 })).supported; } catch (e) {}
-        const mime = (avcOk ? ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"] : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]).find(x => MediaRecorder.isTypeSupported(x)) || "";
+        const mime = (avcOk ? ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1,mp4a", "video/mp4;codecs=avc1,opus", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]).find(x => MediaRecorder.isTypeSupported(x)) || "";
         const r = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 8000000 } : {}); mr.current = r; chunks.current = [];
         r.ondataavailable = e => { if (e.data && e.data.size) chunks.current.push(e.data); };
         r.onstop = async () => { const type = (r.mimeType || "video/webm").split(";")[0]; let f = new File(chunks.current, "map." + (type.includes("mp4") ? "mp4" : "webm"), { type }); if (!type.includes("mp4")) { try { const bl = await fixVideo(f, () => {}); f = new File([bl], f.name, { type: bl.type }); } catch (e) {} } m.getTracks().forEach(t => t.stop()); setTake({ file: f, url: URL.createObjectURL(f), secs: (Date.now() - t0.current) / 1000 }); };
