@@ -37,6 +37,7 @@ self.addEventListener("fetch", e => {
   if (r.method === "GET" && u.pathname.indexOf("/storage/v1/object/public/") >= 0) { e.respondWith(media(e, r)); return; }
   if (u.pathname.indexOf("/rest/v1/") >= 0 && (r.method === "GET" || (r.method === "POST" && READ_RPC.test(u.pathname)))) { e.respondWith(data(r)); return; }
   if (r.method !== "GET") return;
+  if (r.mode === "navigate" && u.origin === self.location.origin && (/^\/q\//.test(u.pathname) || /\/ask(\.html)?$/.test(u.pathname))) return;   // the question form is a page of its own: never swapped for the app, never kept as the app
   if (r.mode === "navigate" && u.origin === self.location.origin) { e.respondWith(page(e, r)); return; }
   if ((u.origin === self.location.origin && u.pathname.indexOf("/.netlify/") < 0 && /\.(js|json|webmanifest|png|svg|glb|bin)$/.test(u.pathname)) || /(^|\.)(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.host)) { e.respondWith(fresh(r)); return; }
 });

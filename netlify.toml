@@ -29,6 +29,12 @@
   from = "/c/:no"
   to = "/?cert=:no"
   status = 302
+# Short question link for ZaMarket Academy's lesson 3 (opens the question form with its heading).
+[[redirects]]
+  from = "/q/lesson3"
+  to = "/ask.html?s=eyJwIjoiTGVzc29uIDM6IHNlbmQgbWUgeW91ciBxdWVzdGlvbnMsIGFuZCBJJ2xsIGFuc3dlciBhbmQgY2xhcmlmeSB0aGVtIGluIHRoZSBsaXZlIHZpZGVvIiwiayI6InF1ZXN0aW9uIiwidCI6ImJsYWNrIiwiYyI6IiM3QzVDRkYiLCJuIjoiWmFNYXJrZXQgQWNhZGVteSIsIm8iOiJvOTlkZWMxNTMxZjU5NDEyMjk1MThjMGU5ODIwZTBiNjQifQ"
+  status = 302
+
 [[redirects]]
   from = "/:slug"
   to = "/?ac=:slug"
