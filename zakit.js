@@ -52,12 +52,12 @@
   function strip(c, Z, o, t) {
     const k = Math.min(1, Math.max(0, (t - 0.8) / 0.6)), y = H + 10 - (H + 10 - 1500) * (1 - Math.pow(1 - k, 4)); if (k <= 0) return;
     const pop = a => { const x = Math.min(1, Math.max(0, (t - 0.8 - a) / 0.45)); return x <= 0 ? 0 : 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2); }, F = "'Plus Jakarta Sans', Inter, -apple-system, 'Segoe UI', sans-serif";
-    c.save(); c.fillStyle = "#FAF9F6"; c.fillRect(0, y, W, H - y + 10); c.textAlign = "left";
+    c.save(); c.fillStyle = "#0E1013"; c.fillRect(0, y, W, H - y + 10); c.fillStyle = "#7C5CFF"; c.fillRect(0, y, W, 8); c.textAlign = "left";
     const fit = (text, w, size, most, least) => { let s = size; c.font = w + " " + s + "px " + F; while (c.measureText(text).width > most && s > least) { s--; c.font = w + " " + s + "px " + F; } };
     c.save(); c.translate(64, y + 84); c.scale(pop(0.35), pop(0.35)); fit(o.cta, 800, 54, 640, 28); const w = c.measureText(o.cta).width; c.fillStyle = "#7C5CFF"; Z.rr(c, 0, -54, w + 100, 108, 54); c.fill(); c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText(o.cta, 50, 4); c.restore();
     c.textBaseline = "alphabetic"; const line = (text, dy, size, w, col) => { fit(text, w, size, 695, 18); c.fillStyle = col; c.fillText(text, 66, y + dy); };
-    line(o.link.replace("https://", ""), 216, 42, 800, "#0E1013"); line(o.phone ? (o.name ? "Ask " + o.name + " on WhatsApp: " : "WhatsApp: ") + o.phone : "Scan the code or type the link", 270, 32, 700, "#0E1013"); if (o.foot) line(o.foot, 340, 27, 600, "#5B616B");
-    const q = pop(0.5); if (q > 0 && o.qr) { c.translate(900, y + 178); c.scale(q, q); c.fillStyle = "#fff"; c.fillRect(-118, -118, 236, 236); c.imageSmoothingEnabled = false; c.drawImage(o.qr, -108, -108, 216, 216); c.imageSmoothingEnabled = true; }
+    line(o.link.replace("https://", ""), 216, 42, 800, "#fff"); line(o.phone ? (o.name ? "Ask " + o.name + " on WhatsApp: " : "WhatsApp: ") + o.phone : "Scan the code or type the link", 270, 32, 700, "#fff"); if (o.foot) line(o.foot, 340, 27, 600, "#A4ABB6");
+    const q = pop(0.5); if (q > 0 && o.qr) { c.translate(900, y + 178); c.scale(q, q); c.fillStyle = "#fff"; Z.rr(c, -122, -122, 244, 244, 22); c.fill(); c.imageSmoothingEnabled = false; c.drawImage(o.qr, -108, -108, 216, 216); c.imageSmoothingEnabled = true; }
     c.restore();
   }
 
