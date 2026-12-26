@@ -134,7 +134,7 @@
   async function poster(cv, o) {
     const { it, Z } = o; await Z.fonts().catch(() => {}); const pic = await photo(url(it.file)); if (!pic) throw new Error("net");
     const link = linkFor(it, o.aff), light = !!(it.end && it.end.light), FONT = "'Plus Jakarta Sans', Inter, -apple-system, 'Segoe UI', sans-serif", b = document.createElement("canvas"), c = b.getContext("2d"); b.width = W; b.height = PH;
-    c.drawImage(pic, 0, 0, W, PT); c.fillStyle = light ? "#FAF9F6" : "#0E1013"; c.fillRect(0, PT, W, PH - PT);
+    c.drawImage(pic, 0, 0, W, PT); c.fillStyle = light ? "#FAF9F6" : "#0E1013"; c.fillRect(0, PT, W, PH - PT); if (it.end && it.end.night) { c.fillStyle = "#2B3038"; c.fillRect(50, PT, W - 100, 2); }
     const cta = (o.cta || it.cta || "Order it on ZaMarket").trim(), top = PT + (o.phone ? 26 : 40); let size = 40; do { size -= 2; c.font = "800 " + size + "px " + FONT; } while (c.measureText(cta).width > 720 && size > 22);
     c.textBaseline = "middle"; c.textAlign = "left"; c.fillStyle = "#7C5CFF"; Z.rr(c, 50, top, c.measureText(cta).width + 68, 76, 38); c.fill(); c.fillStyle = "#fff"; c.fillText(cta, 84, top + 40);
     c.fillStyle = light ? "#0E1013" : "#fff"; const t = link.replace("https://", ""); let ls = 30; do { ls -= 1; c.font = "700 " + ls + "px " + FONT; } while (c.measureText(t).width > 810 && ls > 17); c.fillText(t, 52, top + (o.phone ? 108 : 114));
