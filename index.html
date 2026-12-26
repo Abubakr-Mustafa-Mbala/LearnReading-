@@ -30169,14 +30169,14 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   const kitWhat = L => { const p = L.some(x => x.kind === "poster"), v = L.some(x => x.kind === "video"); return p && v ? "Posters and videos" : p ? "Posters" : "Videos"; };
   function KitDoor({ onOpen }) {
     const [X, setX] = useState(KIT_LIST);
-    useEffect(() => { let on = true; (async () => { try { const K = await kitScript("zakit.js?v=3", "ZK"), L = (await K.list()) || []; KIT_LIST = { K, L }; if (on) setX(KIT_LIST); } catch (e) {} })(); return () => { on = false; }; }, []);
+    useEffect(() => { let on = true; (async () => { try { const K = await kitScript("zakit.js?v=4", "ZK"), L = (await K.list()) || []; KIT_LIST = { K, L }; if (on) setX(KIT_LIST); } catch (e) {} })(); return () => { on = false; }; }, []);
     if (!X || !X.L.length) return null;
     const { K, L } = X, seen = (lsGet("rc.kitSeen") || "").split(","), fresh = L.filter(x => !seen.includes(x.id)).length;
     return html`<button class="kitdoor" onClick=${() => { lsSet("rc.kitSeen", L.map(x => x.id).join(",")); onOpen(); }}><span class="kitst" aria-hidden="true">${L.slice(0, 3).map(x => html`<i key=${x.id}>${x.thumb ? html`<img src=${K.url(x.thumb)} alt=""/>` : null}</i>`)}</span><span class="dcm"><b>Ready to share</b><small>${["poster", "video"].map(k => [L.filter(x => x.kind === k).length, k]).filter(x => x[0]).map(([n, k]) => n + " " + k + (n > 1 ? "s" : "")).join(" and ")}, with your own link</small></span>${fresh ? html`<em>${fresh} new</em>` : null}<${Ic.chev} size=${20}/></button>`;
   }
   function ShareKit({ s, st, onBack }) {
     const [K, setK] = useState(null), [L, setL] = useState(null), [me, setMe] = useState(undefined), [err, setErr] = useState(false), [open, setOpen] = useState(null), [tab, setTab] = useState(""), staff = !st;
-    const load = async () => { setErr(false); try { const Z = await kitScript("zakit.js?v=3", "ZK"); setK(Z); const [l, m] = await Promise.all([Z.list(), staff ? null : Z.mine(st.invite)]); setMe(m || null); setL(l || []); } catch (e) { setErr(true); } };
+    const load = async () => { setErr(false); try { const Z = await kitScript("zakit.js?v=4", "ZK"); setK(Z); const [l, m] = await Promise.all([Z.list(), staff ? null : Z.mine(st.invite)]); setMe(m || null); setL(l || []); } catch (e) { setErr(true); } };
     useEffect(() => { load(); }, [st && st.id]);
     useBack(() => onBack(), !!onBack); useBack(() => setOpen(null), !!open);
     if (open) return html`<${open.kind === "poster" ? KitPoster : KitVideo} K=${K} it=${open} aff=${me} staff=${staff} onBack=${() => setOpen(null)}/>`;

@@ -47,6 +47,20 @@
     c.restore(); c.textAlign = "left"; c.textBaseline = "alphabetic";
   }
 
+  // A showroom video keeps its own closing scene; only the strip under it, from
+  // y 1500 down, becomes THEIRS. t: seconds since the closing scene began.
+  function strip(c, Z, o, t) {
+    const k = Math.min(1, Math.max(0, (t - 0.8) / 0.6)), y = H + 10 - (H + 10 - 1500) * (1 - Math.pow(1 - k, 4)); if (k <= 0) return;
+    const pop = a => { const x = Math.min(1, Math.max(0, (t - 0.8 - a) / 0.45)); return x <= 0 ? 0 : 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2); }, F = "'Plus Jakarta Sans', Inter, -apple-system, 'Segoe UI', sans-serif";
+    c.save(); c.fillStyle = "#FAF9F6"; c.fillRect(0, y, W, H - y + 10); c.textAlign = "left";
+    const fit = (text, w, size, most, least) => { let s = size; c.font = w + " " + s + "px " + F; while (c.measureText(text).width > most && s > least) { s--; c.font = w + " " + s + "px " + F; } };
+    c.save(); c.translate(64, y + 84); c.scale(pop(0.35), pop(0.35)); fit(o.cta, 800, 54, 640, 28); const w = c.measureText(o.cta).width; c.fillStyle = "#7C5CFF"; Z.rr(c, 0, -54, w + 100, 108, 54); c.fill(); c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText(o.cta, 50, 4); c.restore();
+    c.textBaseline = "alphabetic"; const line = (text, dy, size, w, col) => { fit(text, w, size, 695, 18); c.fillStyle = col; c.fillText(text, 66, y + dy); };
+    line(o.link.replace("https://", ""), 216, 42, 800, "#0E1013"); line(o.phone ? (o.name ? "Ask " + o.name + " on WhatsApp: " : "WhatsApp: ") + o.phone : "Scan the code or type the link", 270, 32, 700, "#0E1013"); if (o.foot) line(o.foot, 340, 27, 600, "#5B616B");
+    const q = pop(0.5); if (q > 0 && o.qr) { c.translate(900, y + 178); c.scale(q, q); c.fillStyle = "#fff"; c.fillRect(-118, -118, 236, 236); c.imageSmoothingEnabled = false; c.drawImage(o.qr, -108, -108, 216, 216); c.imageSmoothingEnabled = true; }
+    c.restore();
+  }
+
   // ---- which way this phone can build a video (budget phones only take sideways sizes, marked "turn 90") ----
   let shapeP = null;
   function shape() {
@@ -88,7 +102,7 @@
     const film = await get(it.file, p => say(p * 0.25, "Getting the video…"));
     const input = new MB.Input({ source: new MB.BlobSource(film), formats: MB.ALL_FORMATS }), vt = await input.getPrimaryVideoTrack(); if (!vt) throw new Error("read");
     if (!(await vt.canDecode())) throw new Error("NOENC");
-    const full = await input.computeDuration(), at = Math.max(0.3, Math.min(+it.end_at || full - CARD, full)), total = Math.max(full, at + CARD - 0.5), frames = Math.ceil(total * FPS);
+    const full = await input.computeDuration(), at = Math.max(0.3, Math.min(+it.end_at || full - CARD, full)), total = it.end && it.end.room ? full : Math.max(full, at + CARD - 0.5), frames = Math.ceil(total * FPS);
     const link = linkFor(it, o.aff), E = it.end || {}, X = { photo: await photo(it.photo), title: E.title || "", price: E.price || "", foot: E.foot || "", cta: (o.cta || it.cta || "").trim(), link, phone: o.phone || "", name: o.aff.name || "", qr: o.qr(link, 480) };
     const cv = document.createElement("canvas"); cv.width = S.w; cv.height = S.h; const c = cv.getContext("2d", { alpha: false }), k = (S.rot ? S.h : S.w) / W;
     const place = () => { if (S.rot) c.setTransform(0, -k, k, 0, 0, W * k); else c.setTransform(k, 0, 0, k, 0, 0); };
@@ -108,10 +122,10 @@
     })();
     sound.catch(() => {});
     const sink = new MB.VideoSampleSink(vt); let f0 = 0; try { f0 = await vt.getFirstTimestamp(); } catch (e) {}
-    const nBody = Math.min(frames, Math.round(at * FPS)); let i = 0;
+    const own = !!E.room, nBody = own ? frames : Math.min(frames, Math.round(at * FPS)); let i = 0;
     const times = (function* () { for (let n = 0; n < nBody; n++) yield f0 + n / FPS + 0.001; })();
     for await (const s of sink.samplesAtTimestamps(times)) {
-      if (s) { place(); s.draw(c, 0, 0, W, H); s.close(); }
+      if (s) { place(); s.draw(c, 0, 0, W, H); s.close(); if (own && i / FPS >= at) strip(c, Z, X, i / FPS - at); }
       await vs.add(i / FPS, 1 / FPS); i++; if (i % 8 === 0) { say(0.25 + 0.75 * i / frames, "Putting your link in…"); await breathe(); }
     }
     for (; i < frames; i++) { place(); card(c, Z, X, (i - nBody) / FPS); await vs.add(i / FPS, 1 / FPS); if (i % 8 === 0) { say(0.25 + 0.75 * i / frames, "Putting your link in…"); await breathe(); } }
@@ -126,7 +140,8 @@
   }
   async function preview(cv, o) {   // the closing card as a picture, before anything is made
     const { it, Z } = o; await Z.fonts().catch(() => {}); const E = it.end || {}, link = linkFor(it, o.aff);
-    const p = await photo(it.photo), k = cv.width / W, c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0);
+    const p = await photo(E.room ? url(E.room) : it.photo), k = cv.width / W, c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0);
+    if (E.room && p) { c.drawImage(p, 0, 0, W, H); strip(c, Z, { foot: E.foot || "", cta: (o.cta || it.cta || "").trim(), link, phone: o.phone || "", name: o.aff.name || "", qr: o.qr(link, 480) }, 9); return; }
     card(c, Z, { photo: p, title: E.title || "", price: E.price || "", foot: E.foot || "", cta: (o.cta || it.cta || "").trim(), link, phone: o.phone || "", name: o.aff.name || "", qr: o.qr(link, 480) }, 3);
   }
   // ---- a poster: ZaMarket's picture, and under it a strip with THEIR link, QR code and call to action (1080 x 1350) ----
