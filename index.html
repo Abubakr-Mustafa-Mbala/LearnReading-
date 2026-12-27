@@ -3015,6 +3015,8 @@ button.tql{border:0;background:none;text-align:left;cursor:pointer;flex-directio
 .kitvo{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start}.kitvo video{width:120px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:#000}.kitvo>div{display:flex;flex-direction:column;gap:10px;min-width:0}.kitvo p{margin:0}.kitvo audio{width:100%}.qlive.rec{background:#E5484D}
 .sthear{border:1px solid var(--line);border-left:4px solid #E5484D;border-radius:12px;padding:12px 14px;margin:4px 0 12px}.sthear p{margin:4px 0 0}.zbtns{display:flex;flex-wrap:wrap;gap:4px}.zbtns .chip2,.stnudge .chip2{padding-left:9px;padding-right:9px}
 .zpick{display:flex;flex-direction:column;gap:12px}.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.zgrid button{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.zgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--paper-2)}.zgrid small{font-size:12.5px;line-height:1.3;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.zdraw span{display:block;background:#15181C;color:#FAF9F6;border-radius:12px;padding:12px}.zdraw svg{display:block;width:100%}
+.stmown{border-style:dashed}.stmplus{flex:0 0 auto;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--paper-2)}.stfast{display:flex;flex-direction:column;gap:6px}
+.stownv{width:100%;max-height:52vh;border-radius:16px;background:#000}.stownbar{position:relative;height:22px;border-radius:8px;background:var(--paper-2);overflow:hidden;cursor:pointer}.stownbar i{position:absolute;top:0;bottom:0}.stownbar .keep{background:var(--blue);opacity:.45}.stownbar .now{width:3px;margin-left:-1px;background:var(--ink)}
 .stnudge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.stnudge span{font-weight:700;margin-left:4px}
 .strange{display:flex;justify-content:space-between;color:var(--ink-3)}
 .stdet{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
@@ -20767,7 +20769,33 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   function vmSeqMapIv(P, a, b) { const out = []; let acc = 0; for (const p of P) { const d = vmPDur(p); if (p.kind === "rec") { const lo = Math.max(a, p.a), hi = Math.min(b, p.b); if (hi > lo + 1e-3) { const s = p.sp || 1, x0 = acc + (p.rev ? p.b - hi : lo - p.a) / s, x1 = acc + (p.rev ? p.b - lo : hi - p.a) / s; out.push([x0, x1]); } } acc += d; } return out; }
   function vmSeqMapPt(P, t) { const out = []; let acc = 0; for (const p of P) { const d = vmPDur(p); if (p.kind === "rec" && t >= p.a && t <= p.b) out.push(acc + (p.rev ? p.b - t : t - p.a) / (p.sp || 1)); acc += d; } return out; }
   // resample a stretch of sound for a piece (faster, slower, backwards)
+  // Sound at another speed that keeps its pitch, so a faster voice still sounds like the same person: short overlapping
+  // pieces are laid closer together, each one slid to where its wave carries on from the piece before.
+  function stretchPcm(src, rate, sp, n) {
+    sp = +sp || 1; n = n == null ? Math.round(src.length / sp) : n; const out = new Float32Array(Math.max(0, n)), L = src.length; if (!L || !n) return out;
+    if (Math.abs(sp - 1) < 0.001) { out.set(src.subarray(0, Math.min(L, n))); return out; }
+    const hop = Math.max(8, Math.round(rate * 0.02)), N = hop * 2, seek = Math.round(rate * 0.012), win = new Float32Array(N), sk = Math.max(1, Math.round(rate / 8000));
+    for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    let prev = 0;
+    for (let k = 0; k * hop < n + hop; k++) {
+      const o = (k - 1) * hop, want = Math.round(o * sp); let at = want;
+      if (k > 0) {   // the natural next piece is prev + hop: find the spot near "want" that looks most like it
+        const nx = prev + hop; let best = -Infinity;
+        const score = d => { let xy = 0, yy = 1e-9; for (let i = 0; i < N; i += sk) { const x = src[nx + i] || 0, y = src[want + d + i] || 0; xy += x * y; yy += y * y; } return xy / Math.sqrt(yy); };
+        let bd = 0; for (let d = -seek; d <= seek; d += sk) { const v = score(d); if (v > best) { best = v; bd = d; } }
+        const mid = bd; for (let d = mid - sk + 1; d < mid + sk; d++) { const v = score(d); if (v > best) { best = v; bd = d; } }
+        at = want + bd;
+      }
+      for (let i = 0; i < N; i++) { const j = o + i; if (j >= 0 && j < n) out[j] += (src[at + i] || 0) * win[i]; }
+      prev = at;
+    }
+    return out;
+  }
   function vmResample(src, rate, a, b, sp, rev, vol, n) {
+    if (Math.abs((sp || 1) - 1) > 0.001) {
+      const part = src.slice(Math.max(0, Math.round(a * rate)), Math.max(0, Math.round(b * rate))); if (rev) part.reverse();
+      const o = stretchPcm(part, rate, sp, n); if (vol !== 1) for (let j = 0; j < n; j++) o[j] *= vol; return o;
+    }
     const out = new Float32Array(n), base = a * rate, span = (b - a) * rate;
     for (let j = 0; j < n; j++) { const x = rev ? base + span - j * sp : base + j * sp, i0 = Math.floor(x), f = x - i0, v0 = src[i0] || 0, v1 = src[i0 + 1] || 0; out[j] = (v0 + (v1 - v0) * f) * vol; }
     return out;
@@ -25102,16 +25130,16 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     let W = U.UW, H = U.UH, vcodec = await MB.getFirstEncodableVideoCodec(order(output.format.getSupportedVideoCodecs(), ["avc", "hevc", "vp9", "av1"]), { width: W, height: H });
     if (!vcodec) { W = Math.round(U.UW * 2 / 3); H = Math.round(U.UH * 2 / 3); vcodec = await MB.getFirstEncodableVideoCodec(order(output.format.getSupportedVideoCodecs(), ["avc", "hevc", "vp9", "av1"]), { width: W, height: H }); }
     if (!vcodec) throw new Error("nocodec");
-    const K = W / U.UW, len0 = b - a;
+    const K = W / U.UW, len0 = b - a, SP = Math.max(1, Math.min(2, +o.speed || 1));   // SP: how much faster it plays
     const rel = (o.words || []).filter(w => w[1] > a && w[0] < b).map(w => [w[0] - a, w[1] - a, w[2]]);
     // the parts kept: everything, or only where someone is talking
     let R = [[0, len0]];
     if (o.cut) { onP && onP(0, "Finding the pauses"); const env = rel.length ? null : await stEnvelope(file, a, len0); R = stTalkRanges(env, len0, rel); }
     if (o.drop) { R = stMinus(R, o.drop); if (!R.length) throw new Error("short"); }
     onP && onP(0, wide ? "Polishing your video…" : "Making your Short…");
-    const segs = []; let acc = 0; for (const [x, y] of R) { segs.push({ x, y, o: acc }); acc += y - x; }
-    const total = acc, map = t => { for (const g of segs) if (t >= g.x - 0.001 && t <= g.y + 0.001) return t - g.x + g.o; return null; };
-    const words = []; for (const w of rel) { const s = map(Math.max(w[0], 0)), e = map(Math.min(w[1], len0)); if (s != null) words.push([s, e != null ? e : s + 0.3, w[2]]); }
+    const segs = []; let acc = 0; for (const [x, y] of R) { segs.push({ x, y, o: acc }); acc += (y - x) / SP; }
+    const total = acc, map = t => { for (const g of segs) if (t >= g.x - 0.001 && t <= g.y + 0.001) return (t - g.x) / SP + g.o; return null; };
+    const words = []; for (const w of rel) { const s = map(Math.max(w[0], 0)), e = map(Math.min(w[1], len0)); if (s != null) words.push([s, e != null ? e : s + 0.3 / SP, w[2]]); }
     const oo = Object.assign({}, o, { sz: U.sz, groups: o.caps === "off" ? null : stGroups(words, o.caps === "pop" ? 3 : 4), lines: capLines(words) });
     // where a photo or drawing lands once the pauses are gone
     const mapNear = t => { const m = map(t); if (m != null) return m; const g = segs.find(q => q.x >= t); return g ? g.o : total; };
@@ -25154,15 +25182,21 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     // a piece at a time (20 seconds at most): its sound, then its pictures
     const STEP = 20, fade = Math.round(sr * 0.006);
     for (const g of segs) {
+      let fast = null;   // faster: the whole stretch of talking is sped up once, then used a piece at a time
+      if (asrc && SP !== 1) { const P = await vmPcmOf(file, a + g.x, g.y - g.x).catch(() => null); if (P) { const lead = Math.max(0, Math.round((a + g.x - (P.t0 - P.f0)) * P.sr)); fast = stretchPcm(P.pcm.subarray(lead, lead + Math.round((g.y - g.x) * P.sr)), P.sr, SP); } }
       for (let x = g.x; x < g.y - 0.001; x += STEP) {
-        const y = Math.min(g.y, x + STEP), oo0 = g.o + (x - g.x);
-        if (asrc) {
+        const y = Math.min(g.y, x + STEP), oo0 = g.o + (x - g.x) / SP;
+        if (asrc && SP !== 1) {
+          const want = Math.round((oo0 + (y - x) / SP) * sr) - aOut, buf = new Float32Array(Math.max(1, want)), from = Math.round((x - g.x) / SP * sr);
+          if (fast) for (let i = 0; i < buf.length && from + i < fast.length; i++) { const e = segs.length > 1 ? Math.min(1, (from + i) / fade, (fast.length - from - i) / fade) : 1; buf[i] = fast[from + i] * e; }
+          const ab = new AudioBuffer({ length: buf.length, numberOfChannels: 1, sampleRate: sr }); ab.copyToChannel(buf, 0); await asrc.add(ab); aOut += buf.length;
+        } else if (asrc) {
           const want = Math.round((oo0 + (y - x)) * sr) - aOut, P = await vmPcmOf(file, a + x, y - x).catch(() => null), buf = new Float32Array(Math.max(1, want));
           if (P) { const src = P.pcm, cut = segs.length > 1; for (let i = 0; i < buf.length && i < src.length; i++) { let e = 1; if (cut) { const fromStart = Math.round((x - g.x) * sr) + i, toEnd = Math.round((g.y - x) * sr) - i; e = Math.min(1, fromStart / fade, toEnd / fade); } buf[i] = src[i] * e; } }
           const ab = new AudioBuffer({ length: buf.length, numberOfChannels: 1, sampleRate: sr }); ab.copyToChannel(buf, 0); await asrc.add(ab); aOut += buf.length;
         }
         for await (const w of sink.canvases(f0 + a + x, f0 + a + y)) {
-          const ts = Math.round((w.timestamp - f0 - a - x + oo0) * 1e6) / 1e6; if (ts < oo0 - 0.001 || ts <= last || ts >= total) continue;
+          const ts = Math.round(((w.timestamp - f0 - a - x) / SP + oo0) * 1e6) / 1e6; if (ts < oo0 - 0.001 || ts <= last || ts >= total) continue;
           if (last >= 0 && ts - last < 1 / 30 - 1e-4) continue; last = ts;
           draw(w.canvas, ts);
           await vsrc.add(ts, Math.min(1 / 30, total - ts), { keyFrame: n++ % 60 === 0 });
@@ -25234,11 +25268,12 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     </div>`;
   }
   // a live preview: the video, cropped as it will be, with the captions and the hook drawn on top
-  function StPreview({ file, a, b, L, hook, words, safe, fmt, vis, tref, seek, qa, qB }) {
+  function StPreview({ file, a, b, L, hook, words, safe, fmt, vis, tref, seek, qa, qB, speed }) {
     const vref = useRef(null), cref = useRef(null), url = useMemo(() => URL.createObjectURL(file), [file]), [play, setPlay] = useState(false), U = stUnits(fmt), wide = fmt === "wide";
     useEffect(() => () => URL.revokeObjectURL(url), [url]);
     const groups = useMemo(() => { const rel = (words || []).filter(w => w[1] > a && w[0] < b).map(w => [w[0] - a, w[1] - a, w[2]]); return { groups: stGroups(rel, L.caps === "pop" ? 3 : 4), lines: capLines(rel) }; }, [words, a, b, L.caps]);
     useEffect(() => { const v = vref.current; if (v) { v.currentTime = a; } }, [a]);
+    useEffect(() => { const v = vref.current; if (v) { v.preservesPitch = true; v.defaultPlaybackRate = speed || 1; v.playbackRate = speed || 1; } }, [speed, url]);
     useEffect(() => { const v = vref.current; if (v && seek && seek.t != null) { v.pause(); v.currentTime = Math.max(a, Math.min(b - 0.1, seek.t)); } }, [seek]);
     const zmOn = isZm(L) && !wide, [zs, setZs] = useState(window.ZS || null), endAt = useRef(0);
     useEffect(() => { if (zmOn) loadZS().then(z => z.fonts().then(() => setZs(z))).catch(() => {}); }, [zmOn]);
@@ -25333,12 +25368,38 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${pick ? html`<${ZmPicker} onPick=${chosen} onClose=${() => setPick(null)}/>` : null}`;
   }
 
+  const ST_FAST = [1, 1.1, 1.25, 1.5], m0 = (W, a, b) => (W || []).filter(w => w[1] > a && w[0] < b);
+  // ---- choosing a part yourself: play the video, mark where it starts and where it ends ----
+  function StOwnPart({ src, onUse, onBack }) {
+    useBack(onBack, true);
+    const vref = useRef(null), stop = useRef(null), url = useMemo(() => URL.createObjectURL(src.file), [src.file]); useEffect(() => () => URL.revokeObjectURL(url), [url]);
+    const [a, setA] = useState(null), [b, setB] = useState(null), [t, setT] = useState(0), dur = src.dur, tc = x => fmtDur(Math.floor(x)) + "." + Math.floor(x * 10 % 10), len = a != null && b != null ? b - a : 0;
+    const go = x => { const v = vref.current; if (v) { stop.current = null; v.pause(); v.currentTime = Math.max(0, Math.min(dur - 0.05, x)); } };
+    const here = () => { const v = vref.current; return v ? Math.min(dur, v.currentTime) : 0; };
+    const markA = () => { const x = here(); setA(x); if (b != null && b < x + 3) setB(null); }, markB = () => { const x = here(); if (a == null) { toast("First mark where it starts."); return; } if (x < a + 3) { toast("Play a little further, then mark the end."); return; } stop.current = null; vref.current.pause(); setB(x); };
+    const nudge = (w, d) => { if (w === "a") { const x = Math.max(0, Math.min((b == null ? dur : b) - 3, a + d)); setA(x); go(x); } else { const x = Math.min(dur, Math.max(a + 3, b + d)); setB(x); go(x); } };
+    const hear = () => { const v = vref.current; if (!v) return; v.currentTime = a; stop.current = b; v.play().catch(() => {}); };
+    const pc = x => (x / Math.max(0.1, dur) * 100) + "%";
+    return html`<div class="stwiz stown">
+      <h2>Choose your part</h2>
+      <video ref=${vref} class="stownv" src=${url} controls playsinline preload="metadata" onTimeUpdate=${e => { const x = e.target.currentTime; setT(x); if (stop.current != null && x >= stop.current) { e.target.pause(); stop.current = null; } }}></video>
+      <div class="stownbar" aria-hidden="true" onClick=${e => { const q = e.currentTarget.getBoundingClientRect(); go((e.clientX - q.left) / q.width * dur); }}>${a != null ? html`<i class="keep" style=${"left:" + pc(a) + ";width:" + pc((b == null ? Math.max(a, t) : b) - a)}></i>` : null}<i class="now" style=${"left:" + pc(t)}></i></div>
+      <div class="row2"><button class=${"btn" + (a == null ? "" : " sec")} onClick=${markA}>Starts here</button><button class=${"btn" + (a != null && b == null ? "" : " sec")} onClick=${markB}>Ends here</button></div>
+      ${a == null ? html`<p class="help">Play or slide to where your part begins, then tap <b>Starts here</b>.</p>` : html`<div class="stnudge"><span>Start ${tc(a)}</span><button class="chip2" aria-label="Start one second earlier" onClick=${() => nudge("a", -1)}>−1s</button><button class="chip2" aria-label="Start one second later" onClick=${() => nudge("a", 1)}>+1s</button></div>`}
+      ${a != null && b == null ? html`<p class="help">Now play to where it ends, then tap <b>Ends here</b>.</p>` : null}
+      ${b != null ? html`<div class="stnudge"><span>End ${tc(b)}</span><button class="chip2" aria-label="End one second earlier" onClick=${() => nudge("b", -1)}>−1s</button><button class="chip2" aria-label="End one second later" onClick=${() => nudge("b", 1)}>+1s</button><button class="chip2" onClick=${hear}>▶ Play my part</button></div>
+        <p class="help">${Math.round(len)} seconds.${len > 180 ? " YouTube Shorts can be up to 3 minutes: choose a shorter part, or it's posted as an ordinary video." : ""}</p>` : null}
+      <button class="btn stbig" disabled=${!(len >= 3)} onClick=${() => onUse(a, b)}>Use this part</button>
+      <button class="btn quiet" onClick=${onBack}>Back</button>
+    </div>`;
+  }
   // ---- Auto-Shorts: the best moments of a long video, made into Shorts ----
   function AutoShorts({ onClose, start }) {
     useBack(onClose, true);
     const [src, setSrc] = useState(start || null), [step, setStep] = useState(start ? "set" : "pick"), [prog, setProg] = useState(0), [msg, setMsg] = useState("");
     const [want, setWant] = useState(() => stLs("rc.stWant", 4)), [maxLen, setMaxLen] = useState(() => stLs("rc.stMax", 55)), [mom, setMom] = useState([]), [words, setWords] = useState(null), [open, setOpen] = useState(0), [L, setL] = useStLook(), [safe, setSafe] = useState(true);
     const [made, setMade] = useState([]), [recs, setRecs] = useState(null), [kit, setKit] = useState(null), tref = useRef(0), [seek, setSeek] = useState(null), [bad, setBad] = useState(""), zm = isZm(L);
+    const [speed, setSpeed0] = useState(() => { const v = +stLs("rc.stFast", 1); return ST_FAST.includes(v) ? v : 1; }), setSpeed = v => { setSpeed0(v); stLsSet("rc.stFast", v); };
     const org = store.s.orgInfo, academy = org && org.name && org.name !== "My classes" ? org.name : "Al-Halaqa";
     useEffect(() => { if (step === "pick") classRec.all("recs").then(l => setRecs(l.filter(r => r.status !== "recording").sort((x, y) => y.startedAt - x.startedAt).slice(0, 30))).catch(() => setRecs([])); }, [step]);
     async function fromRec(r) {
@@ -25374,6 +25435,25 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       } catch (e) { toast("Couldn't read that video. Try another copy of it."); setStep("set"); }
       setMsg("");
     }
+    // your own part: from where you say to where you say. Only that part is listened to, for its captions.
+    async function addOwn(a, b) {
+      setStep("listen"); setProg(0); setBad(""); let W = words, m = { id: "own" + uid(), own: true, on: true, a, b, title: "", hook: "", why: "Your choice" };
+      try {
+        if (src.words && src.words.length) W = src.words;
+        else if (stCanAi() && !m0(W, a, b).length) {
+          setMsg("Listening to your part…");
+          try { const x = Math.max(0, a - 5), y = Math.min(src.dur, b + 5), N = await stListen(src.file, x, y, setProg); W = (W || []).filter(w => w[1] <= x || w[0] >= y).concat(N).sort((p, q) => p[0] - q[0]); if (zm) { try { W = (await loadZS()).fixNames(W); } catch (e) {} } }
+          catch (e) { toast(stHearErr(e)); }
+        }
+        const said = m0(W, a, b); if (said.length) {
+          setMsg("Writing a hook…"); setProg(1); const first = stSentences(said)[0][2].replace(/[.,!?؟،]+$/, "").split(/\s+/).slice(0, 9).join(" "); m.title = m.hook = first;
+          if (stCanAi()) { try { const r = await stAi({ mode: "kit", brand: zm ? "zamarket" : "", title: first, text: said.map(w => w[2]).join(" ").slice(0, 4000) }); const t = (r.titles || [])[0]; if (t) { m.title = t; m.hook = t.replace(/#\S+/g, "").trim().slice(0, 80); } m.desc = r.desc || ""; m.tags = r.youtube || ""; } catch (e) {} }
+          if (zm && L.pics !== false) { setMsg("Choosing photos and drawings…"); try { m.vis = (await zmVisuals([m], W, setMsg))[0] || []; } catch (e) {} }
+        }
+      } catch (e) {}
+      if (!m.title) m.title = src.title;
+      setWords(W); setOpen(mom.length); setMom(mom.concat([m])); setMsg(""); setStep("moments");
+    }
     const upd = (i, p) => setMom(M => M.map((m, j) => (j === i ? Object.assign({}, m, p) : m)));
     async function make() {
       const list = mom.filter(m => m.on); if (!list.length) { toast("Tick at least one."); return; }
@@ -25381,7 +25461,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       for (let i = 0; i < list.length; i++) {
         const m = list[i]; setMsg("Making Short " + (i + 1) + " of " + list.length + ": " + (m.hook || m.title || "")); setProg(0);
         try {
-          const blob = await studioRender(src.file, m.a, m.b, Object.assign({}, L, { words: L.caps === "off" ? [] : words || [], hook: m.hook, vis: m.vis || [], logo: L.logo ? logo : false, academy }), p => setProg(p));
+          const blob = await studioRender(src.file, m.a, m.b, Object.assign({}, L, { speed, words: L.caps === "off" ? [] : words || [], hook: m.hook, vis: m.vis || [], logo: L.logo ? logo : false, academy }), p => setProg(p));
           const title = m.title || m.hook || src.title, id = await stKeep(blob, title, { kit: { title, desc: m.desc || "", tags: m.tags || "", brand: zm ? "zamarket" : "" }, from: src.title });
           out.push({ id, blob, url: URL.createObjectURL(blob), title, m });
           setMade(out.slice());
@@ -25409,8 +25489,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
           ${bad ? html`<div class="sthear" role="alert"><b>No captions yet</b><p>${bad}</p></div>` : null}
           <button class="btn stbig" onClick=${() => find()}>${bad ? "Try again" : "✨ Find the moments"}</button>
           ${bad ? html`<button class="btn quiet" onClick=${() => find(true)}>Go on without captions</button>` : null}
-          <button class="btn quiet" onClick=${() => { setBad(""); setSrc(null); setStep("pick"); }}>Choose another video</button>
+          <button class="btn sec" onClick=${() => setStep("own")}><${Ic.scissors} size=${18}/>I'll choose the part myself</button>
+          <button class="btn quiet" onClick=${() => { setBad(""); setSrc(null); setMom([]); setWords(null); setStep("pick"); }}>Choose another video</button>
         </div>` : null}
+        ${step === "own" && src ? html`<${StOwnPart} src=${src} onBack=${() => setStep(mom.length ? "moments" : "set")} onUse=${addOwn}/>` : null}
         ${step === "listen" || step === "make" ? html`<div class="stwiz c">
           <div class="stspin"></div><h2>${msg || "Working…"}</h2>
           <div class="stbar"><i style=${"width:" + Math.round(prog * 100) + "%"}></i></div><p class="help">${Math.round(prog * 100)}%. Keep this screen open.</p>
@@ -25418,13 +25500,15 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         </div>` : null}
         ${step === "moments" && M ? html`<div class="stmom">
           <div class="stmomprev">
-            <${StPreview} key=${M.id + "-" + M.a + "-" + M.b} file=${src.file} a=${M.a} b=${M.b} L=${L} hook=${M.hook} words=${L.caps === "off" ? [] : words} safe=${safe} vis=${M.vis} tref=${tref} seek=${seek}/>
+            <${StPreview} key=${M.id + "-" + M.a + "-" + M.b} file=${src.file} a=${M.a} b=${M.b} L=${L} hook=${M.hook} words=${L.caps === "off" ? [] : words} safe=${safe} vis=${M.vis} tref=${tref} seek=${seek} speed=${speed}/>
             <label class="stsafebtn"><input type="checkbox" checked=${safe} onChange=${e => setSafe(e.target.checked)}/> Show where the app's buttons sit</label>
           </div>
           <div class="stmomside">
             <div class="stmlist">${mom.map((m, i) => html`<button key=${m.id} class=${"stm" + (i === open ? " cur" : "") + (m.on ? "" : " off")} onClick=${() => setOpen(i)}>
               <span class=${"stmtick" + (m.on ? " on" : "")} role="checkbox" aria-checked=${m.on ? "true" : "false"} aria-label="Make this one" onClick=${e => { e.stopPropagation(); upd(i, { on: !m.on }); }}>${m.on ? html`<${Ic.tick} size=${14}/>` : null}</span>
-              <span class="dcm"><b dir="auto">${m.hook || m.title || "Moment " + (i + 1)}</b><small>${fmtDur(m.a)}–${fmtDur(m.b)} · ${Math.round(m.b - m.a)}s${m.why ? " · " + m.why : ""}</small></span></button>`)}</div>
+              <span class="dcm"><b dir="auto">${m.hook || m.title || "Moment " + (i + 1)}</b><small>${fmtDur(m.a)}–${fmtDur(m.b)} · ${Math.round((m.b - m.a) / speed)}s${m.why ? " · " + m.why : ""}</small></span></button>`)}
+              <button class="stm stmown" onClick=${() => setStep("own")}><span class="stmplus"><${Ic.plus} size=${16}/></span><span class="dcm"><b>Add my own part</b><small>Play the video and mark where it starts and ends</small></span></button></div>
+            <div class="stfast"><span class="mjlbl">How fast?</span><div class="seg" role="radiogroup" aria-label="How fast it plays">${ST_FAST.map(v => html`<button key=${v} role="radio" aria-checked=${speed === v ? "true" : "false"} class=${speed === v ? "on" : ""} onClick=${() => setSpeed(v)}>${v === 1 ? "Normal" : v + "×"}</button>`)}</div><small class="help">${speed === 1 ? "As you spoke." : "Your voice stays natural, only quicker."} Play it to hear. It's for all the Shorts made here.</small></div>
             <div class="card stmed">
               <div class="field"><label for="sthook">The hook (big, at the start)</label><input id="sthook" dir="auto" maxlength="80" value=${M.hook} placeholder="e.g. Nobody tells you this about Fajr" onInput=${e => upd(open, { hook: e.target.value })}/></div>
               <div class="stnudge"><span>Start ${fmtDur(M.a)}</span><button class="chip2" onClick=${() => upd(open, { a: Math.max(0, M.a - 1) })}>−1s</button><button class="chip2" onClick=${() => upd(open, { a: Math.min(M.b - 5, M.a + 1) })}>+1s</button>
@@ -27089,14 +27173,15 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       if (only && !only(c)) continue;
       const blob = await getBlob(c.mid); if (!blob) continue;
       const span = c.len * (c.speed || 1), Pc = await vmPcmOf(blob, c.in || 0, span + 0.05).catch(() => null); if (!Pc || !Pc.pcm.length) continue;
-      const buf = off.createBuffer(1, Pc.pcm.length, Pc.sr); buf.copyToChannel(Pc.pcm, 0);
-      const src = off.createBufferSource(); src.buffer = buf; src.playbackRate.value = c.speed || 1;
+      const sp = c.speed || 1, pcm = sp === 1 ? Pc.pcm : stretchPcm(Pc.pcm, Pc.sr, sp);
+      const buf = off.createBuffer(1, Math.max(1, pcm.length), Pc.sr); buf.copyToChannel(pcm, 0);
+      const src = off.createBufferSource(); src.buffer = buf;
       const fade = off.createGain(), duck = off.createGain(), vol = c.vol == null ? 1 : c.vol;
       src.connect(fade); fade.connect(duck); duck.connect(off.destination);
       fade.gain.setValueAtTime(c.fadeIn ? 0 : vol, c.at); if (c.fadeIn) fade.gain.linearRampToValueAtTime(vol, c.at + c.fadeIn);
       if (c.fadeOut) { fade.gain.setValueAtTime(vol, Math.max(c.at + (c.fadeIn || 0), tlEnd(c) - c.fadeOut)); fade.gain.linearRampToValueAtTime(0, tlEnd(c)); }
       if (c.duck) { duck.gain.setValueAtTime(1, 0); for (const [s, e] of voices) { if (e <= c.at || s >= tlEnd(c)) continue; duck.gain.setTargetAtTime(0.22, Math.max(0, s - 0.25), 0.08); duck.gain.setTargetAtTime(1, e, 0.2); } }
-      src.start(c.at, 0, span); any = true;
+      src.start(c.at, 0, c.len); any = true;
     }
     return any ? await off.startRendering() : null;
   }
@@ -27478,7 +27563,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${sl("Size", Math.round(((S.st || {}).size || 0.06) * 1000), 20, 200, 1, x => upd(S.id, c => ({ st: Object.assign({}, c.st, { size: x / 1000 }) })))}
       ${sl("Spacing", (S.st || {}).lsp || 0, -10, 60, 1, x => upd(S.id, c => ({ st: Object.assign({}, c.st, { lsp: x }) })))}
       ${sl("Up / down", Math.round((S.y || 0) * 100), -48, 48, 1, x => setLook({ y: x / 100 }))}`;
-    else if (S && panel === "speed") panelBody = html`<div class="tqspeeds">${[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3].map(x => html`<button key=${x} class=${"chip" + ((S.speed || 1) === x ? " on" : "")} onClick=${() => setSpeed(x)}>${x}×</button>`)}</div><p class="help">Slower than 1× is slow motion. The sound keeps its pitch while you watch here.</p>`;
+    else if (S && panel === "speed") panelBody = html`<div class="tqspeeds">${[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3].map(x => html`<button key=${x} class=${"chip" + ((S.speed || 1) === x ? " on" : "")} onClick=${() => setSpeed(x)}>${x}×</button>`)}</div><p class="help">Slower than 1× is slow motion. The voice keeps its natural pitch, here and in the finished video.</p>`;
     else if (S && panel === "vol") panelBody = html`${sl("Volume", Math.round((S.vol == null ? 1 : S.vol) * 100), 0, 200, 5, x => upd(S.id, { vol: x / 100 }), x => x + "%")}
       ${sl("Fade in", S.fadeIn || 0, 0, Math.min(5, S.len / 2), 0.1, x => upd(S.id, { fadeIn: x }), x => x.toFixed(1) + " s")}${sl("Fade out", S.fadeOut || 0, 0, Math.min(5, S.len / 2), 0.1, x => upd(S.id, { fadeOut: x }), x => x.toFixed(1) + " s")}
       ${S.track === "a" ? html`<div class="prow"><span class="dcm"><b>Goes quiet under voices</b><small>For music: it lowers itself while someone talks</small></span><button class=${"swt" + (S.duck ? " on" : "")} role="switch" aria-checked=${!!S.duck} onClick=${() => upd(S.id, { duck: !S.duck })}><i></i></button></div>` : null}
