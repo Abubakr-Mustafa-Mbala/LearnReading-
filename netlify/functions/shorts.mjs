@@ -30,6 +30,26 @@ function prompt(b) {
     return "There are " + u.length + " product photos, numbered 1 to " + u.length + " in order. Which of them show any person or part of a person's face or body, including models, mannequins with faces, or people printed on packaging? If unsure, include it.\n" + 'JSON: {"people":[1]}';
   }
   const lang = b.out === "English" ? "The talk will be posted with English subtitles: write every title, hook, reason, description and hashtag in English, whatever language is spoken. Say only what the speaker says." : b.lang === "ar" ? "Write the titles and hooks in Arabic." : "Write in the same language as the transcript (English if unsure).";
+  // a scholar's lecture: every point, whole, in the order it is taught. Nothing is chosen for being catchy.
+  if (b.mode === "points") {
+    const max = Math.max(60, Math.min(180, +b.maxLen || 175));
+    return "Below is part of an Islamic lecture with times in seconds, one sentence per line, as [start-end] text. It is being divided into short videos to spread knowledge, not to advertise anything.\n" +
+      "Go through it from beginning to end and give every point the speaker teaches in full, one by one, in order. Each video must carry ONE complete point, so that someone who watches only that video understands it correctly.\n" +
+      "Rules: start where the point begins (the question, the definition or the statement of the issue), and end only after the speaker has finished it: his evidence, conditions, exceptions and conclusion all belong inside. " +
+      "If he mentions an opinion and then answers it, both must be inside, never the opinion alone. Never leave out a part that changes the meaning. Never stop early to make people curious. " +
+      `Most points take between 30 and ${max} seconds. If a point honestly needs longer, give its true end anyway. Don't split one point in two. ` +
+      "Skip greetings, announcements, asides, and a point that starts before this part or is not finished in it. Don't overlap points. If there is no complete point, return an empty list.\n" +
+      lang + "\nFor each give: start and end (seconds, from the times), hook (max 8 words: simply what the point is about, a plain heading, no curiosity tricks), title (max 70 characters, plain and accurate), " +
+      "why (max 12 words: what is explained), desc (1 or 2 plain sentences, only what the speaker says), tags (4 to 6 relevant hashtags in one string).\n" +
+      'JSON: {"points":[{"start":0,"end":0,"hook":"","title":"","why":"","desc":"","tags":""}]}\n\nLECTURE:\n' + (b.lines || []).join("\n").slice(0, 14000);
+  }
+  // looking at one point again with what comes before and after it
+  if (b.mode === "whole") {
+    return "Below is a piece of an Islamic lecture, one sentence per line, as [start-end] text with times in seconds. A short video about \"" + String(b.title || "").slice(0, 120) + "\" is planned from " + (+b.start || 0).toFixed(1) + " to " + (+b.end || 0).toFixed(1) + ".\n" +
+      "Would someone who sees only that part understand the speaker's point fully and correctly? Move the start earlier if it opens in the middle of an idea or with a word like 'this' or 'he' that nobody could follow. Move the end later if his evidence, a condition, an exception, his answer to an opinion, or his conclusion comes just after. Don't add the next point. If it is already right, give the same times.\n" +
+      "Give start and end (from the times), and ok: false only if it still can't be understood on its own or would give a wrong idea of what the speaker holds.\n" +
+      'JSON: {"start":0,"end":0,"ok":true}\n\nLECTURE:\n' + (b.lines || []).join("\n").slice(0, 9000);
+  }
   if (b.mode === "moments") {
     const n = Math.max(1, Math.min(8, +b.count || 3)), max = Math.max(20, Math.min(180, +b.maxLen || 55));
     return "Below is a transcript with times in seconds, one sentence per line, as [start-end] text.\n" +
@@ -98,12 +118,12 @@ export default async (req) => {
   const p = prompt(b);
   if (!p) return json({ error: "bad mode" }, 400);
   const rules = b.brand === "zamarket" ? RULES_ZM : RULES, pics = b.mode === "people" ? b.pics : [];
-  const maxOut = b.mode === "visuals" ? 600 : b.mode === "people" ? 200 : b.mode === "moments" ? 1400 : b.mode === "ideas" ? 1000 : b.mode === "kit" && b.long ? 1400 : b.mode === "script" && +b.secs > 120 ? 2400 : 700;
+  const maxOut = b.mode === "visuals" ? 600 : b.mode === "people" ? 200 : b.mode === "moments" ? 1400 : b.mode === "points" ? 2200 : b.mode === "whole" ? 120 : b.mode === "ideas" ? 1000 : b.mode === "kit" && b.long ? 1400 : b.mode === "script" && +b.secs > 120 ? 2400 : 700;
   let reply = "", fail = null;
   if (openai) {
-    const model = env("SHORTS_MODEL") || "gpt-4.1-mini", thinking = /^(gpt-5|o\d)/.test(model);
+    const model = env("SHORTS_MODEL") || (b.mode === "whole" ? "gpt-4.1" : "gpt-4.1-mini"), thinking = /^(gpt-5|o\d)/.test(model);
     const body = { model, messages: [{ role: "system", content: rules }, { role: "user", content: pics.length ? [{ type: "text", text: p }].concat(pics.map(u => ({ type: "image_url", image_url: { url: u, detail: "low" } }))) : p }], response_format: { type: "json_object" } };
-    if (thinking) { body.max_completion_tokens = maxOut + 1500; body.reasoning_effort = "minimal"; } else { body.max_tokens = maxOut; body.temperature = b.mode === "people" ? 0 : b.mode === "visuals" ? 0.3 : 0.7; }
+    if (thinking) { body.max_completion_tokens = maxOut + 1500; body.reasoning_effort = "minimal"; } else { body.max_tokens = maxOut; body.temperature = b.mode === "people" || b.mode === "whole" ? 0 : b.mode === "points" ? 0.2 : b.mode === "visuals" ? 0.3 : 0.7; }
     const r = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { authorization: "Bearer " + openai, "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     if (!r || !r.ok) fail = { who: "ChatGPT", status: r ? r.status : 0, msg: (d.error && d.error.message) || "" };
@@ -123,6 +143,8 @@ export default async (req) => {
   const S = (x, n) => String(x == null ? "" : x).slice(0, n);
   if (b.mode === "visuals") return json({ visuals: (Array.isArray(o.visuals) ? o.visuals : []).slice(0, 3).map(v => ({ at: +v.at || 0, secs: Math.max(3, Math.min(5, +v.secs || 4)), name: S(v.name, 30).replace(/\s*\(.*$/, "").trim(), product: S(v.product, 200), text: S(v.text, 60) })) });
   if (b.mode === "people") return Array.isArray(o.people) ? json({ people: o.people.map(Number).filter(n => n >= 1 && n <= pics.length) }) : json({ error: "ai", msg: "unreadable reply" }, 502);
+  if (b.mode === "points") return Array.isArray(o.points) ? json({ points: o.points.slice(0, 25).map(m => ({ start: +m.start || 0, end: +m.end || 0, hook: S(m.hook, 90), title: S(m.title, 100), why: S(m.why, 140), desc: S(m.desc, 500), tags: S(m.tags, 300) })) }) : json({ error: "ai", msg: "unreadable reply" }, 502);
+  if (b.mode === "whole") return json({ start: +o.start || 0, end: +o.end || 0, ok: o.ok !== false });
   if (b.mode === "moments") return json({ moments: (Array.isArray(o.moments) ? o.moments : []).slice(0, 10).map(m => ({ start: +m.start || 0, end: +m.end || 0, score: +m.score || 0, hook: S(m.hook, 90), title: S(m.title, 100), why: S(m.why, 140), desc: S(m.desc, 500), tags: S(m.tags, 300) })) });
   if (b.mode === "kit" && b.long) return json({ titles: (Array.isArray(o.titles) ? o.titles : []).slice(0, 3).map(t => S(t, 100)), desc: S(o.desc, 1500), chapters: (Array.isArray(o.chapters) ? o.chapters : []).slice(0, 20).map(c => ({ t: Math.max(0, +c.t || 0), title: S(c.title, 60) })).sort((x, y) => x.t - y.t).map((c, i) => (i === 0 ? Object.assign(c, { t: 0 }) : c)), tags: S(o.tags, 500), youtube: S(o.youtube, 200), pinned: S(o.pinned, 400), time: S(o.time, 200) });
   if (b.mode === "kit") return json({ titles: (Array.isArray(o.titles) ? o.titles : []).slice(0, 3).map(t => S(t, 100)), desc: S(o.desc, 800), youtube: S(o.youtube, 300), tiktok: S(o.tiktok, 300), instagram: S(o.instagram, 500), time: S(o.time, 200) });

@@ -3019,7 +3019,7 @@ button.tql{border:0;background:none;text-align:left;cursor:pointer;flex-directio
 .stownv{width:100%;max-height:52vh;border-radius:16px;background:#000}.stownbar{position:relative;height:22px;border-radius:8px;background:var(--paper-2);overflow:hidden;cursor:pointer}.stownbar i{position:absolute;top:0;bottom:0}.stownbar .keep{background:var(--blue);opacity:.45}.stownbar .now{width:3px;margin-left:-1px;background:var(--ink)}
 .stnudge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.stnudge span{font-weight:700;margin-left:4px}
 .strange{display:flex;justify-content:space-between;color:var(--ink-3)}
-.sttr{display:flex;flex-direction:column;gap:8px}.trow{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.trow.mark{border-color:#C98A1B}.trtop{display:flex;align-items:center;gap:10px}.trtop small{font-weight:700;color:var(--ink-2)}.trow textarea{width:100%;resize:vertical}.trar{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:20px;line-height:1.7}
+.stwarn{display:block;color:#A8640A!important;font-weight:700}[data-theme=dark] .stwarn{color:#F0B45B!important}.sttr{display:flex;flex-direction:column;gap:8px}.trow{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.trow.mark{border-color:#C98A1B}.trtop{display:flex;align-items:center;gap:10px}.trtop small{font-weight:700;color:var(--ink-2)}.trow textarea{width:100%;resize:vertical}.trar{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:20px;line-height:1.7}
 .stdet{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
 .stdet summary{font-weight:700;cursor:pointer}
 .stlook{display:flex;flex-direction:column;gap:8px;margin-top:8px}
@@ -24871,16 +24871,19 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   ];
   const ST_LOOKS = [
     { k: "zamarket", t: "ZaMarket", d: "Your brand, photos, drawings, an ending" },
+    { k: "lecture", t: "Lecture", d: "Al-Halaqa's name, the topic on top, the words below" },
     { k: "fill", t: "Full screen", d: "Your video fills the phone" },
     { k: "blur", t: "Blurred edges", d: "Wide video, blurred copy behind" },
     { k: "band", t: "Lesson band", d: "Board video in the middle, title above" },
   ];
   // the ZaMarket look lives in its own file, fetched the first time it's needed
-  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=4"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
+  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=5"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
   const ST_ZM_TAGS = "#shorts #zambia #lusaka #affiliatemarketing #sellonline #zamarket";
   const zmMine = () => !!(store.s.platform || /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || ""));   // the ZaMarket look is offered only to you and ZaMarket's own academy
   const isZmOrg = () => /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || "");
   const isZm = L => !!L && L.look === "zamarket";
+  const isLec = L => !!L && L.look === "lecture";   // a scholar's lecture: every point whole, Al-Halaqa's name, no selling
+  const isZs = L => isZm(L) || isLec(L);
   const ST_KIT_TAGS = "#shorts #islam #learnarabic #muslim #quran #deen";
   const stLs = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const stLsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -25122,7 +25125,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     if (!(b - a > 0.3)) throw new Error("short");
     await Promise.all(["900 88px Inter", "800 76px Inter", "800 54px Inter", "900 62px Inter", "700 34px Inter", "900 80px Cairo", "700 54px Amiri"].map(f => document.fonts.load(f, /Amiri|Cairo/.test(f) ? "السلام" : undefined).catch(() => {})));
     const U = stUnits(o.fmt), wide = o.fmt === "wide", recId = o.recId || "tmp" + uid();
-    const zm = isZm(o) && !wide ? await loadZS() : null; if (zm) { await zm.fonts(); await Promise.all((o.vis || []).filter(v => v.kind === "photo").map(v => zm.pic(v.url))); }
+    const zm = isZs(o) && !wide ? await loadZS() : null, lec = isLec(o); if (zm) { await zm.fonts(); await Promise.all((o.vis || []).filter(v => v.kind === "photo").map(v => zm.pic(v.url))); }
     // written to storage a piece at a time
     let seq = 0, pos = 0, inOrder = true;
     const ws = new WritableStream({ write(ch) { if (ch.type !== "write") return; if (ch.position !== pos) inOrder = false; pos = ch.position + ch.data.byteLength; return classRec.put("chunks", { rec: recId, seq: seq++, blob: new Blob([ch.data.slice()]), pos: ch.position }); } });
@@ -25145,7 +25148,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     // where a photo or drawing lands once the pauses are gone
     const mapNear = t => { const m = map(t); if (m != null) return m; const g = segs.find(q => q.x >= t); return g ? g.o : total; };
     const subs = o.subs ? o.subs.map(q => [mapNear(Math.max(0, q[0] - a)), mapNear(Math.min(len0, q[1] - a)), q[2], q[3]]).filter(q => q[1] - q[0] > 0.05) : null;
-    const zo = zm ? { hook: o.hook, all: o.hookAll, academy: /zamarket/i.test(o.academy || "") ? o.academy : "ZaMarket Academy", focus: o.focus, fit: o.fit, end: o.end !== false, total, groups: oo.groups ? stGroups(words, 4) : null, vis: o.pics === false ? [] : zm.plan((o.vis || []).filter(v => v.kind !== "photo" || zm.pics[v.url]).map(v => Object.assign({}, v, { t: mapNear(Math.max(0, v.at - a)) })), total, o.hook) } : null;
+    const zo = zm ? { brand: lec ? "halaqa" : "", who: o.who, subs: lec ? subs : null, both: o.tr === "both", hook: o.hook, all: lec || o.hookAll, academy: /zamarket/i.test(o.academy || "") ? o.academy : "ZaMarket Academy", focus: o.focus, fit: o.fit, end: o.end !== false, total, groups: oo.groups && !(lec && subs) ? stGroups(words, 4) : null, vis: lec || o.pics === false ? [] : zm.plan((o.vis || []).filter(v => v.kind !== "photo" || zm.pics[v.url]).map(v => Object.assign({}, v, { t: mapNear(Math.max(0, v.at - a)) })), total, o.hook) } : null;
     const qB = o.qa ? qaBrand(o.qaZm ? await loadZS().catch(() => null) : null) : null; if (qB && qB.zs) await qB.zs.fonts().catch(() => {});
     const qL = o.qa ? o.qa.map(x => Object.assign({}, x, { t0: mapNear(x.t0), t1: mapNear(x.t1) })).filter(x => x.t1 - x.t0 > 0.3).map((x, i) => Object.assign(x, { n: i + 1 })) : null;
     const qG = qB && qB.zs && o.caps !== "off" && words.length ? stGroups(words, 4) : null;
@@ -25242,6 +25245,20 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 
   // ---- a talk in Arabic, its meaning in English under it ----
   // Units: a few words said in one breath. The translation is kept by unit, so moving the start or the end never loses it.
+  // every point of a lecture, whole and in order. Parts overlap, so a point on the join is never lost.
+  async function lecPoints(words, dur, maxLen, lang, out, onP) {
+    const S = stSentences(words), line = x => "[" + x[0].toFixed(1) + "-" + x[1].toFixed(1) + "] " + x[2], wins = []; let i = 0;
+    while (i < S.length) { let j = i, n = 0; while (j < S.length && (n += line(S[j]).length + 1) < 9500) j++; if (j === i) j = i + 1; wins.push([i, j]); if (j >= S.length) break; let k = j; const t = S[j][0]; while (k > i + 1 && t - S[k - 1][0] < 200 && k > j - 0.45 * (j - i)) k--; i = k; }
+    const R = [], missed = []; let next = 0, done = 0;
+    const lane = async () => { while (next < wins.length) { const w = next++, [x, y] = wins[w]; let r = null; for (let n = 0; n < 3 && !r; n++) { try { r = await stAi({ mode: "points", lines: S.slice(x, y).map(line), maxLen, lang, out }); } catch (e) { if (e && (e.code === "nokey" || e.code === "owner only" || /quota|billing|api key/i.test(e.msg || ""))) throw e; await new Promise(z => setTimeout(z, 1200 * (n + 1))); } } if (r) R.push(...(r.points || [])); else missed.push([S[x][0], S[y - 1][1]]); done++; onP && onP(done / wins.length * 0.7); } };
+    await Promise.all([lane(), lane()]);
+    const near = (t, k) => S.reduce((p, q) => (Math.abs(q[k] - t) < Math.abs(p[k] - t) ? q : p))[k];
+    let C = R.map(m => Object.assign({}, m, { a: near(+m.start || 0, 0), b: near(+m.end || 0, 1) })).filter(m => m.b - m.a >= 12).sort((p, q) => p.a - q.a || q.b - p.b);
+    const same = L => { const O = []; for (const m of L) { const p = O[O.length - 1]; if (p && Math.min(p.b, m.b) - Math.max(p.a, m.a) > 0.5 * Math.min(p.b - p.a, m.b - m.a)) { if (m.b - m.a > p.b - p.a) O[O.length - 1] = m; } else O.push(m); } return O; };
+    C = same(C); let c = 0, d2 = 0; const check = async () => { while (c < C.length) { const m = C[c++], near2 = S.filter(q => q[1] > m.a - 75 && q[0] < m.b + 75); try { const r = await stAi({ mode: "whole", title: m.title, start: m.a, end: m.b, lines: near2.map(line) }), a = near(r.start, 0), b = near(r.end, 1); if (a <= m.a + 6 && a >= m.a - 75 && b >= m.b - 6 && b <= m.b + 75 && b - a >= 12) { m.a = a; m.b = b; } m.sure = r.ok; } catch (e) { m.sure = false; } d2++; onP && onP(0.7 + d2 / C.length * 0.3); } };
+    await Promise.all([check(), check(), check()]);
+    return { list: same(C.sort((p, q) => p.a - q.a || q.b - p.b)).map(m => ({ a: Math.max(0, m.a), b: Math.min(dur, m.b + 0.35), title: m.title, hook: m.hook, why: m.why, desc: m.desc, tags: m.tags, sure: m.sure })), missed: missed.sort((p, q) => p[0] - q[0]) };
+  }
   function trUnits(words) {
     const U = []; let cur = []; const flush = () => { if (cur.length) { const text = cur.map(w => w[2]).join(" "); U.push({ s: cur[0][0], e: cur[cur.length - 1][1], text, k: cur[0][0].toFixed(2) + "|" + text }); } cur = []; };
     (words || []).forEach((w, i) => { const nx = words[i + 1]; cur.push(w); const gap = nx ? nx[0] - w[1] : 9; if (!nx || /[.!?؟؛]$/.test(w[2]) || gap > 0.9 || cur.length >= 14 || (cur.length >= 5 && (/[,،:]$/.test(w[2]) || gap > 0.4))) flush(); });
@@ -25302,10 +25319,16 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const [L, setL] = useState(() => Object.assign({ look: "fill", caps: "pop", hl: ST_HL[0], cut: true, zoom: true, bar: false, logo: true, hookAll: false, focus: 0.5 }, stLs("rc.stLook", {}), store.s.platform && !stLs("rc.stBrand", null) ? { look: "zamarket" } : {}));
     return [L, p => { if (p.look) stLsSet("rc.stBrand", 1); const n = Object.assign({}, L, p); setL(n); stLsSet("rc.stLook", n); }];
   }
-  const stSummary = L => isZm(L) ? ["✓ ZaMarket look", L.caps !== "off" ? "✓ Captions" : "No captions", L.pics !== false ? "✓ Photos and drawings" : null, L.cut ? "✓ Pauses cut" : null, L.end !== false ? "✓ Ending" : null].filter(Boolean).join("   ") : [L.caps !== "off" ? "✓ Captions (" + (ST_CAPS.find(x => x.k === L.caps) || {}).t + ")" : "No captions", L.cut ? "✓ Pauses cut" : null, L.zoom ? "✓ Zoom-ins" : null, L.logo ? "✓ Your logo" : null, L.bar ? "✓ Progress bar" : null].filter(Boolean).join("   ");
+  const stSummary = L => isLec(L) ? ["✓ Al-Halaqa's name", L.caps !== "off" ? "✓ Captions" : "No captions", L.cut ? "✓ Long pauses cut" : null, L.end !== false ? "✓ Ending" : null].filter(Boolean).join("   ") : isZm(L) ? ["✓ ZaMarket look", L.caps !== "off" ? "✓ Captions" : "No captions", L.pics !== false ? "✓ Photos and drawings" : null, L.cut ? "✓ Pauses cut" : null, L.end !== false ? "✓ Ending" : null].filter(Boolean).join("   ") : [L.caps !== "off" ? "✓ Captions (" + (ST_CAPS.find(x => x.k === L.caps) || {}).t + ")" : "No captions", L.cut ? "✓ Pauses cut" : null, L.zoom ? "✓ Zoom-ins" : null, L.logo ? "✓ Your logo" : null, L.bar ? "✓ Progress bar" : null].filter(Boolean).join("   ");
   function StLookPanel({ L, set, noLook, wide }) {
     const sw = (k, label, sub) => html`<div class="prow"><span class="dcm"><b>${label}</b><small>${sub}</small></span><button class=${"swt" + (L[k] ? " on" : "")} role="switch" aria-checked=${!!L[k]} aria-label=${label} onClick=${() => set({ [k]: !L[k] })}><i></i></button></div>`;
     const on = (k, label, sub) => html`<div class="prow"><span class="dcm"><b>${label}</b><small>${sub}</small></span><button class=${"swt" + (L[k] !== false ? " on" : "")} role="switch" aria-checked=${L[k] !== false} aria-label=${label} onClick=${() => set({ [k]: L[k] === false })}><i></i></button></div>`;
+    if (isLec(L) && !wide) return html`<div class="stlook">
+      ${noLook ? null : html`<span class="mjlbl">Layout</span><div class="stchips">${ST_LOOKS.filter(x => x.k !== "zamarket" || zmMine()).map(x => html`<button key=${x.k} class=${"stchip" + (L.look === x.k ? " on" : "")} onClick=${() => set({ look: x.k })}><b>${x.t}</b><small>${x.d}</small></button>`)}</div>`}
+      <div class="prow"><span class="dcm"><b>Captions</b><small>What is said, word by word</small></span><button class=${"swt" + (L.caps !== "off" ? " on" : "")} role="switch" aria-checked=${L.caps !== "off"} aria-label="Captions" onClick=${() => set({ caps: L.caps === "off" ? "pop" : "off" })}><i></i></button></div>
+      ${on("end", "The ending", "3 seconds: Al-Halaqa and the speaker's name")}
+      ${sw("cut", "Cut the silences", "Only the pauses come out, never a word")}
+    </div>`;
     if (isZm(L) && !wide) return html`<div class="stlook">
       ${noLook ? null : html`<span class="mjlbl">Layout</span><div class="stchips">${ST_LOOKS.map(x => html`<button key=${x.k} class=${"stchip" + (L.look === x.k ? " on" : "")} onClick=${() => set({ look: x.k })}><b>${x.t}</b><small>${x.d}</small></button>`)}</div>`}
       <div class="prow"><span class="dcm"><b>Captions</b><small>Word by word, in ZaMarket's colours</small></span><button class=${"swt" + (L.caps !== "off" ? " on" : "")} role="switch" aria-checked=${L.caps !== "off"} aria-label="Captions" onClick=${() => set({ caps: L.caps === "off" ? "pop" : "off" })}><i></i></button></div>
@@ -25327,14 +25350,14 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     </div>`;
   }
   // a live preview: the video, cropped as it will be, with the captions and the hook drawn on top
-  function StPreview({ file, a, b, L, hook, words, safe, fmt, vis, tref, seek, qa, qB, speed, subs }) {
+  function StPreview({ file, a, b, L, hook, words, safe, fmt, vis, tref, seek, qa, qB, speed, subs, who }) {
     const vref = useRef(null), cref = useRef(null), url = useMemo(() => URL.createObjectURL(file), [file]), [play, setPlay] = useState(false), U = stUnits(fmt), wide = fmt === "wide";
     useEffect(() => () => URL.revokeObjectURL(url), [url]);
     const groups = useMemo(() => { const rel = (words || []).filter(w => w[1] > a && w[0] < b).map(w => [w[0] - a, w[1] - a, w[2]]); return { groups: stGroups(rel, L.caps === "pop" ? 3 : 4), lines: capLines(rel) }; }, [words, a, b, L.caps]);
     useEffect(() => { const v = vref.current; if (v) { v.currentTime = a; } }, [a]);
     useEffect(() => { const v = vref.current; if (v) { v.preservesPitch = true; v.defaultPlaybackRate = speed || 1; v.playbackRate = speed || 1; } }, [speed, url]);
     useEffect(() => { const v = vref.current; if (v && seek && seek.t != null) { v.pause(); v.currentTime = Math.max(a, Math.min(b - 0.1, seek.t)); } }, [seek]);
-    const zmOn = isZm(L) && !wide, [zs, setZs] = useState(window.ZS || null), endAt = useRef(0);
+    const zmOn = isZs(L) && !wide, lec = isLec(L), relSubs = useMemo(() => (lec && subs ? subs.map(q => [q[0] - a, q[1] - a, q[2], q[3]]) : null), [lec, subs, a]), [zs, setZs] = useState(window.ZS || null), endAt = useRef(0);
     useEffect(() => { if (zmOn) loadZS().then(z => z.fonts().then(() => setZs(z))).catch(() => {}); }, [zmOn]);
     useEffect(() => { if (zmOn && zs) (vis || []).forEach(x => x.kind === "photo" && zs.pic(x.url)); }, [zmOn, zs, vis]);
     const zplan = useMemo(() => { if (!zmOn || !zs) return null; const rel = (words || []).filter(w => w[1] > a && w[0] < b).map(w => [w[0] - a, w[1] - a, w[2]]); return { groups: rel.length ? stGroups(rel, 4) : null, vis: L.pics === false ? [] : zs.plan((vis || []).map(x => Object.assign({}, x, { t: Math.max(0, x.at - a) })), b - a, hook) }; }, [zmOn, zs, words, a, b, vis, hook, L.pics]);
@@ -25346,8 +25369,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
             if (zs && zplan) {
               const k = W / 1080; c.setTransform(k, 0, 0, k, 0, 0); const now = performance.now();
               if (t >= b - a - 0.03 && L.end !== false && !v.paused && !endAt.current) { endAt.current = now; v.pause(); }
-              if (endAt.current) { const e = (now - endAt.current) / 1000; zs.ending(c, e, {}); if (e > zs.END) { endAt.current = 0; v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } }
-              else { if (t > b - a) v.currentTime = a; zs.frame(c, v, { hook, all: L.hookAll, focus: L.focus, fit: L.fit, total: b - a, end: L.end !== false, groups: zplan.groups, vis: zplan.vis }, Math.max(0, t)); }
+              if (endAt.current) { const e = (now - endAt.current) / 1000; zs.ending(c, e, lec ? { brand: "halaqa", who } : {}); if (e > zs.END) { endAt.current = 0; v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } }
+              else { if (t > b - a) v.currentTime = a; zs.frame(c, v, { brand: lec ? "halaqa" : "", who, subs: relSubs, both: L.tr === "both", hook, all: lec || L.hookAll, focus: L.focus, fit: L.fit, total: b - a, end: L.end !== false, groups: relSubs ? null : zplan.groups, vis: lec ? [] : zplan.vis }, Math.max(0, t)); }
             }
             raf = requestAnimationFrame(tick); return;
           }
@@ -25364,7 +25387,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         }
         raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
-    }, [L, hook, groups, a, b, zs, zplan, qa, qB, subs]);
+    }, [L, hook, groups, a, b, zs, zplan, qa, qB, subs, relSubs, who]);
     const toggle = () => { const v = vref.current; if (!v) return; if (endAt.current) { endAt.current = 0; v.currentTime = a; setPlay(false); return; } if (v.paused) { if (v.currentTime < a || v.currentTime > b) v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } else { v.pause(); setPlay(false); } };
     return html`<div class=${"stprev" + (wide ? " wide" : "")} onClick=${toggle}>
       <video ref=${vref} src=${url} playsinline preload="auto" onLoadedData=${e => { e.target.currentTime = a; }} onPause=${() => { if (!endAt.current) setPlay(false); }}></video>
@@ -25457,8 +25480,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     useBack(onClose, true);
     const [src, setSrc] = useState(start || null), [step, setStep] = useState(start ? "set" : "pick"), [prog, setProg] = useState(0), [msg, setMsg] = useState("");
     const [want, setWant] = useState(() => stLs("rc.stWant", 4)), [maxLen, setMaxLen] = useState(() => stLs("rc.stMax", 55)), [mom, setMom] = useState([]), [words, setWords] = useState(null), [open, setOpen] = useState(0), [L, setL] = useStLook(), [safe, setSafe] = useState(true);
-    const [made, setMade] = useState([]), [recs, setRecs] = useState(null), [kit, setKit] = useState(null), tref = useRef(0), [seek, setSeek] = useState(null), [bad, setBad] = useState(""), zm = isZm(L);
-    const [speed, setSpeed0] = useState(() => { const v = +stLs("rc.stFast", 1); return ST_FAST.includes(v) ? v : 1; }), setSpeed = v => { setSpeed0(v); stLsSet("rc.stFast", v); };
+    const [made, setMade] = useState([]), [recs, setRecs] = useState(null), [kit, setKit] = useState(null), tref = useRef(0), [seek, setSeek] = useState(null), [bad, setBad] = useState(""), zm = isZm(L), lec = isLec(L), [who, setWho] = useState("");
+    const [speed0, setSpeed0] = useState(() => { const v = +stLs("rc.stFast", 1); return ST_FAST.includes(v) ? v : 1; }), speed = lec ? Math.min(speed0, 1.1) : speed0, setSpeed = v => { setSpeed0(v); stLsSet("rc.stFast", v); };   // a scholar is never rushed
     const org = store.s.orgInfo, academy = org && org.name && org.name !== "My classes" ? org.name : "Al-Halaqa";
     // the translation: only the parts being made are translated
     const trOn = !zm && !!L.tr && stCanAi(), [tr, setTr] = useState({}), trR = useRef({}), [trBusy, setTrBusy] = useState(false), [trErr, setTrErr] = useState(""), trGo = useRef(null), units = useMemo(() => trUnits(words), [words]);
@@ -25488,6 +25511,15 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         if (src.words && src.words.length) W = src.words;
         else if (stCanAi() && plain !== true) { setMsg("Listening to every word…"); try { W = await stListen(src.file, 0, src.dur, setProg); if (W.length <= 10) throw { code: "few" }; } catch (e) { setBad(stHearErr(e)); setMsg(""); setStep("set"); return; } }
         let M = [];
+        if (lec) {   // the points of a lecture are found by what is said, or not at all: never by guessing
+          if (!W || W.length <= 10) { setBad(stCanAi() ? "It heard almost no talking in this video." : "Finding the points of a lecture needs the AI (your OpenAI key in Netlify). You can still choose the part yourself."); setMsg(""); setStep("set"); return; }
+          setMsg("Finding each full point…"); setProg(0); let R;
+          try { R = await lecPoints(W, src.dur, 175, isArT(W.slice(0, 30).map(w => w[2]).join(" ")) ? "ar" : "en", trOn ? "English" : "", setProg); } catch (e) { setWords(W); src.words = W; setBad(stAiErr(e)); setMsg(""); setStep("set"); return; }
+          src.words = W; const miss = R.missed.map(x => fmtDur(x[0]) + " to " + fmtDur(x[1])).join(", ");
+          if (!R.list.length) { setWords(W); setBad(miss ? "The AI didn't answer for " + miss + ". Try again; it won't listen to the lecture a second time." : "It found no point that stands on its own. Choose the part yourself."); setMsg(""); setStep("set"); return; }
+          if (miss) toast("The AI didn't answer for " + miss + ". Add anything from there yourself.");
+          setWords(W); setMom(R.list.map((m, i) => Object.assign({ id: i, on: m.sure !== false }, m))); setOpen(0); setMsg(""); setStep("moments"); return;
+        }
         if (W && W.length > 10) {
           setMsg("Finding the moments worth posting…"); setProg(1);
           if (zm) { try { W = (await loadZS()).fixNames(W); } catch (e) {} }
@@ -25532,8 +25564,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       for (let i = 0; i < list.length; i++) {
         const m = list[i]; setMsg("Making Short " + (i + 1) + " of " + list.length + ": " + (m.hook || m.title || "")); setProg(0);
         try {
-          const blob = await studioRender(src.file, m.a, m.b, Object.assign({}, L, { speed, words: trOn ? words || [] : L.caps === "off" ? [] : words || [], subs: subsOf(m), hook: m.hook, vis: m.vis || [], logo: L.logo ? logo : false, academy }), p => setProg(p));
-          const title = m.title || m.hook || src.title, id = await stKeep(blob, title, { kit: { title, desc: m.desc || "", tags: m.tags || "", brand: zm ? "zamarket" : "" }, from: src.title });
+          const blob = await studioRender(src.file, m.a, m.b, Object.assign({}, L, { speed, who: lec ? who.trim() : "", words: trOn ? words || [] : L.caps === "off" ? [] : words || [], subs: subsOf(m), hook: m.hook, vis: m.vis || [], logo: L.logo ? logo : false, academy }), p => setProg(p));
+          const title = m.title || m.hook || src.title, id = await stKeep(blob, title, { kit: { title, desc: (m.desc || "") + (lec && who.trim() ? (m.desc ? "\n\n" : "") + "From a lecture by " + who.trim() + "." : ""), tags: m.tags || "", brand: zm ? "zamarket" : "" }, from: src.title });
           out.push({ id, blob, url: URL.createObjectURL(blob), title, m });
           setMade(out.slice());
         } catch (e) { toast(e && e.message === "nocodec" ? "This browser can't make videos. Try Chrome on a computer or a newer phone." : "Couldn't make one of them. The others carry on."); }
@@ -25553,17 +25585,19 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         </div>` : null}
         ${step === "set" && src ? html`<div class="stwiz">
           <h2 dir="auto">${src.title}</h2><p class="help">${fmtDur(src.dur)} long.</p>
-          ${zmMine() ? html`<span class="mjlbl">Made for</span><div class="seg"><button class=${zm ? "on" : ""} onClick=${() => setL({ look: "zamarket" })}>ZaMarket</button><button class=${zm ? "" : "on"} onClick=${() => { if (zm) setL({ look: "fill" }); }}>My other videos</button></div>` : null}
-          <span class="mjlbl">How many Shorts?</span><div class="seg">${[2, 3, 4, 6, 8].map(n => html`<button key=${n} class=${want === n ? "on" : ""} onClick=${() => setWant(n)}>${n}</button>`)}</div>
-          <span class="mjlbl">How long each?</span><div class="seg">${[[30, "Up to 30s"], [55, "Up to 60s"], [90, "Up to 90s"], [170, "Up to 3 min"]].map(([n, t]) => html`<button key=${n} class=${maxLen === n ? "on" : ""} onClick=${() => setMaxLen(n)}>${t}</button>`)}</div>
+          <span class="mjlbl">What is it?</span><div class="seg" role="radiogroup" aria-label="What is it?">${[zmMine() ? ["zamarket", "ZaMarket"] : null, ["lecture", "Lecture"], ["fill", "Other"]].filter(Boolean).map(([k, t]) => { const on = k === "fill" ? !zm && !lec : L.look === k; return html`<button key=${k} role="radio" aria-checked=${on ? "true" : "false"} class=${on ? "on" : ""} onClick=${() => { if (!on) setL({ look: k }); }}>${t}</button>`; })}</div>
+          ${lec ? html`<div class="field"><label for="stwho">Who is speaking?</label><input id="stwho" dir="auto" maxlength="60" value=${who} placeholder="The scholar's name, shown on every Short" onInput=${e => setWho(e.target.value)}/></div>` : null}
+          ${lec ? null : html`<span class="mjlbl">How many Shorts?</span><div class="seg">${[2, 3, 4, 6, 8].map(n => html`<button key=${n} class=${want === n ? "on" : ""} onClick=${() => setWant(n)}>${n}</button>`)}</div>
+          <span class="mjlbl">How long each?</span><div class="seg">${[[30, "Up to 30s"], [55, "Up to 60s"], [90, "Up to 90s"], [170, "Up to 3 min"]].map(([n, t]) => html`<button key=${n} class=${maxLen === n ? "on" : ""} onClick=${() => setMaxLen(n)}>${t}</button>`)}</div>`}
           ${!zm && stCanAi() ? html`<span class="mjlbl">Words on the video</span><div class="seg" role="radiogroup" aria-label="Words on the video">${ST_TR.map(([k, t]) => html`<button key=${k} role="radio" aria-checked=${(L.tr || "") === k ? "true" : "false"} class=${(L.tr || "") === k ? "on" : ""} onClick=${() => setL({ tr: k })}>${t}</button>`)}</div>
             ${L.tr ? html`<p class="help">For a talk in Arabic or another language. The voice stays; the English shows as subtitles, and the hook, title and hashtags are in English too. You check every line before it's made.</p>` : null}` : null}
-          <p class="help">${stCanAi() ? "The AI reads what's said and picks the moments with a strong start, one clear idea and a good ending. It also writes a hook, a title and hashtags for each." : "Without the AI it picks by where the talking is. With your OpenAI key in Netlify it picks by what's said."}</p>
+          ${lec ? html`<p class="help">It goes through the whole lecture and takes each point in full, in the order it is taught: the question, the evidence, the exceptions and the conclusion together. Each is checked again with what comes before and after it.</p>` : null}
+          ${lec ? null : html`<p class="help">${stCanAi() ? "The AI reads what's said and picks the moments with a strong start, one clear idea and a good ending. It also writes a hook, a title and hashtags for each." : "Without the AI it picks by where the talking is. With your OpenAI key in Netlify it picks by what's said."}</p>`}
           ${bad ? html`<div class="sthear" role="alert"><b>No captions yet</b><p>${bad}</p></div>` : null}
-          <button class="btn stbig" onClick=${() => find()}>${bad ? "Try again" : "✨ Find the moments"}</button>
-          ${bad ? html`<button class="btn quiet" onClick=${() => find(true)}>Go on without captions</button>` : null}
+          <button class="btn stbig" onClick=${() => find()}>${bad ? "Try again" : lec ? "Find every point" : "✨ Find the moments"}</button>
+          ${bad && !lec ? html`<button class="btn quiet" onClick=${() => find(true)}>Go on without captions</button>` : null}
           <button class="btn sec" onClick=${() => setStep("own")}><${Ic.scissors} size=${18}/>I'll choose the part myself</button>
-          <button class="btn quiet" onClick=${() => { setBad(""); setSrc(null); setMom([]); setWords(null); setStep("pick"); }}>Choose another video</button>
+          <button class="btn quiet" onClick=${() => { setBad(""); setSrc(null); setWho(""); setMom([]); setWords(null); setStep("pick"); }}>Choose another video</button>
         </div>` : null}
         ${step === "own" && src ? html`<${StOwnPart} src=${src} onBack=${() => setStep(mom.length ? "moments" : "set")} onUse=${addOwn}/>` : null}
         ${step === "listen" || step === "make" ? html`<div class="stwiz c">
@@ -25573,17 +25607,17 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         </div>` : null}
         ${step === "moments" && M ? html`<div class="stmom">
           <div class="stmomprev">
-            <${StPreview} key=${M.id + "-" + M.a + "-" + M.b} file=${src.file} a=${M.a} b=${M.b} L=${L} hook=${M.hook} words=${L.caps === "off" ? [] : words} safe=${safe} vis=${M.vis} tref=${tref} seek=${seek} speed=${speed} subs=${curSubs}/>
+            <${StPreview} key=${M.id + "-" + M.a + "-" + M.b} file=${src.file} a=${M.a} b=${M.b} L=${L} hook=${M.hook} words=${L.caps === "off" ? [] : words} safe=${safe} vis=${M.vis} tref=${tref} seek=${seek} speed=${speed} subs=${curSubs} who=${lec ? who : ""}/>
             <label class="stsafebtn"><input type="checkbox" checked=${safe} onChange=${e => setSafe(e.target.checked)}/> Show where the app's buttons sit</label>
           </div>
           <div class="stmomside">
             <div class="stmlist">${mom.map((m, i) => html`<button key=${m.id} class=${"stm" + (i === open ? " cur" : "") + (m.on ? "" : " off")} onClick=${() => setOpen(i)}>
               <span class=${"stmtick" + (m.on ? " on" : "")} role="checkbox" aria-checked=${m.on ? "true" : "false"} aria-label="Make this one" onClick=${e => { e.stopPropagation(); upd(i, { on: !m.on }); }}>${m.on ? html`<${Ic.tick} size=${14}/>` : null}</span>
-              <span class="dcm"><b dir="auto">${m.hook || m.title || "Moment " + (i + 1)}</b><small>${fmtDur(m.a)}–${fmtDur(m.b)} · ${Math.round((m.b - m.a) / speed)}s${m.why ? " · " + m.why : ""}</small></span></button>`)}
+              <span class="dcm"><b dir="auto">${m.hook || m.title || "Moment " + (i + 1)}</b><small>${fmtDur(m.a)}–${fmtDur(m.b)} · ${Math.round((m.b - m.a) / speed)}s${m.why ? " · " + m.why : ""}</small>${lec && m.sure === false ? html`<small class="stwarn">Listen to this one: it may need more before or after it</small>` : null}${lec && (m.b - m.a) / speed > 178 ? html`<small class="stwarn">Over 3 minutes: YouTube posts it as an ordinary video</small>` : null}</span></button>`)}
               <button class="stm stmown" onClick=${() => setStep("own")}><span class="stmplus"><${Ic.plus} size=${16}/></span><span class="dcm"><b>Add my own part</b><small>Play the video and mark where it starts and ends</small></span></button></div>
-            <div class="stfast"><span class="mjlbl">How fast?</span><div class="seg" role="radiogroup" aria-label="How fast it plays">${ST_FAST.map(v => html`<button key=${v} role="radio" aria-checked=${speed === v ? "true" : "false"} class=${speed === v ? "on" : ""} onClick=${() => setSpeed(v)}>${v === 1 ? "Normal" : v + "×"}</button>`)}</div><small class="help">${speed === 1 ? "As you spoke." : "Your voice stays natural, only quicker."} Play it to hear. It's for all the Shorts made here.</small></div>
+            <div class="stfast"><span class="mjlbl">How fast?</span><div class="seg" role="radiogroup" aria-label="How fast it plays">${(lec ? ST_FAST.slice(0, 2) : ST_FAST).map(v => html`<button key=${v} role="radio" aria-checked=${speed === v ? "true" : "false"} class=${speed === v ? "on" : ""} onClick=${() => setSpeed(v)}>${v === 1 ? "Normal" : v + "×"}</button>`)}</div><small class="help">${speed === 1 ? "As you spoke." : "Your voice stays natural, only quicker."} Play it to hear. It's for all the Shorts made here.</small></div>
             <div class="card stmed">
-              <div class="field"><label for="sthook">The hook (big, at the start)</label><input id="sthook" dir="auto" maxlength="80" value=${M.hook} placeholder="e.g. Nobody tells you this about Fajr" onInput=${e => upd(open, { hook: e.target.value })}/></div>
+              <div class="field"><label for="sthook">${lec ? "The topic (stays on top)" : "The hook (big, at the start)"}</label><input id="sthook" dir="auto" maxlength="80" value=${M.hook} placeholder=${lec ? "e.g. The conditions of prayer" : "e.g. Nobody tells you this about Fajr"} onInput=${e => upd(open, { hook: e.target.value })}/></div>
               <div class="stnudge"><span>Start ${fmtDur(M.a)}</span><button class="chip2" onClick=${() => upd(open, { a: Math.max(0, M.a - 1) })}>−1s</button><button class="chip2" onClick=${() => upd(open, { a: Math.min(M.b - 5, M.a + 1) })}>+1s</button>
                 <span>End ${fmtDur(M.b)}</span><button class="chip2" onClick=${() => upd(open, { b: Math.max(M.a + 5, M.b - 1) })}>−1s</button><button class="chip2" onClick=${() => upd(open, { b: Math.min(src.dur, M.b + 1) })}>+1s</button></div>
               ${!zm && stCanAi() && words && words.length ? html`<div class="field"><label>Words on the video</label><div class="seg" role="radiogroup" aria-label="Words on the video">${ST_TR.map(([k, t]) => html`<button key=${k} role="radio" aria-checked=${(L.tr || "") === k ? "true" : "false"} class=${(L.tr || "") === k ? "on" : ""} onClick=${() => setL({ tr: k })}>${t}</button>`)}</div></div>` : null}

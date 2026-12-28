@@ -105,13 +105,29 @@
     }
     c.restore(); c.lineWidth = 2; c.strokeStyle = LINE; rr(c, x, y, w, h, 60); c.stroke(); c.restore();
   }
+  // Al-Halaqa's own sign (a circle round a book) in the same colours. Lectures carry this name only.
+  function ring(c, x, y, r, a) {
+    c.save(); c.globalAlpha *= a == null ? 1 : a; c.fillStyle = INK; for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2; c.beginPath(); c.arc(x + Math.cos(q) * r * 0.82, y + Math.sin(q) * r * 0.82, r * 0.14, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = VIO; c.fillRect(x - r * 0.35, y - r * 0.22, r * 0.32, r * 0.46); c.fillRect(x + r * 0.03, y - r * 0.22, r * 0.32, r * 0.46); c.restore();
+  }
+  // the translation under the picture: [start, end, English, Arabic]
+  function talk(c, L, t, both) {
+    let x = null; for (let i = 0; i < (L || []).length; i++) { const q = L[i], nx = L[i + 1], end = Math.min(q[1] + 0.7, nx ? nx[0] - 0.01 : 1e9); if (t >= q[0] - 0.05 && t <= end) { x = q; break; } } if (!x) return;
+    const F = fit(c, x[2], 700, 66, 48, CW - 40, 3); let A = []; if (both && x[3]) { c.font = "700 56px Amiri, serif"; A = wrap(c, x[3], CW - 40).slice(0, 2); }
+    const lh = F.size * 1.26, al = 84, h = F.L.length * lh + (A.length ? A.length * al + 22 : 0); let y = 1378 - h / 2 + (A.length ? 10 : 0);
+    c.save(); c.textAlign = "center"; c.textBaseline = "top"; if (A.length) { c.font = "700 56px Amiri, serif"; c.fillStyle = INK2; c.direction = "rtl"; A.forEach((l, i) => c.fillText(l, W / 2, y + 8 + i * al)); y += A.length * al + 22; }
+    c.direction = "ltr"; c.font = "700 " + F.size + "px " + FONT; c.fillStyle = INK; F.L.forEach((l, i) => c.fillText(l, W / 2, y + i * lh)); c.restore();
+  }
   // one frame. o: { hook, vis (from plan), groups, total, all, zoom, focus, fit, end }
   function frame(c, src, o, t) {
-    c.save(); c.fillStyle = BG; c.fillRect(0, 0, W, H); mark(c, 470, 1330, 760, 0.05);
-    mark(c, X, 92, 118); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(o.academy || "ZaMarket Academy", X + 136, 152);
-    const caps = o.groups && o.groups.length, bottom = caps ? 1330 : 1560, hk = o.hook ? (o.all ? 1 : ease((HOOK - t) / 0.35)) : 0;
+    c.save(); c.fillStyle = BG; c.fillRect(0, 0, W, H); const lec = o.brand === "halaqa";
+    if (lec) {
+      ring(c, 850, 1690, 330, 0.05); ring(c, X + 44, 152, 44); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("Al-Halaqa", X + 110, 152);
+      const who = String(o.who || "").trim(); if (who) { const ar = rtlOf(who); let z = 38; do { c.font = "600 " + z + "px " + (ar ? "Cairo, Amiri" : FONT); z -= 2; } while (z > 22 && c.measureText(who).width > 560); c.fillStyle = INK2; c.textAlign = "right"; c.direction = ar ? "rtl" : "ltr"; c.fillText(who, W - X, 152); c.direction = "ltr"; }
+    } else { mark(c, 470, 1330, 760, 0.05); mark(c, X, 92, 118); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(o.academy || "ZaMarket Academy", X + 136, 152); }
+    const caps = (o.groups && o.groups.length) || (o.subs && o.subs.length), bottom = lec ? (caps ? 1190 : 1480) : caps ? 1330 : 1560, hk = o.hook ? (o.all ? 1 : ease((HOOK - t) / 0.35)) : 0;
     let hb = 250;
-    if (o.hook) { const F = fit(c, o.hook, 800, 108, 64, CW, 3); hb = 240 + F.L.length * F.size * 1.13 + 46; if (hk > 0) { const rtl = rtlOf(o.hook); c.save(); c.direction = rtl ? "rtl" : "ltr"; c.globalAlpha = hk; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? W - X : X, 240 + i * F.size * 1.13)); c.restore(); } }
+    if (o.hook) { const F = lec ? fit(c, o.hook, 800, 84, 56, CW, 2) : fit(c, o.hook, 800, 108, 64, CW, 3); hb = 240 + F.L.length * F.size * 1.13 + 46; if (hk > 0) { const rtl = rtlOf(o.hook); c.save(); c.direction = rtl ? "rtl" : "ltr"; c.globalAlpha = hk; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? W - X : X, 240 + i * F.size * 1.13)); c.restore(); } }
     const v = (o.vis || []).find(z => t >= z.s && t <= z.e), ck = v ? Math.min(ease((t - v.s) / 0.3), ease((v.e - t) / 0.3)) : 0;
     const top = mix(mix(250, hb, hk), 1010, ck), h = bottom - top;
     c.save(); rr(c, X, top, CW, h, 60); c.fillStyle = CARD; c.fill(); c.clip();
@@ -122,11 +138,16 @@
       c.scale(z, z); if (whole) contain(c, src, -CW / 2, -h / 2, CW, h); else cover(c, src, -CW / 2, -h / 2, CW, h, o.focus, 0.35);
     }
     c.restore(); if (v) card(c, v, t);
-    if (caps) captions(c, o.groups, t, 1478);
+    if (o.subs) talk(c, o.subs, t, o.both); else if (caps) captions(c, o.groups, t, lec ? 1366 : 1478);
     c.fillStyle = LINE; c.fillRect(0, H - 18, W, 18); c.fillStyle = VIO; c.fillRect(0, H - 18, W * clamp(t / Math.max(0.1, o.total + (o.end ? END : 0)), 0, 1), 18);
     c.restore();
   }
   function ending(c, t, o) {
+    if (o && o.brand === "halaqa") {   // no selling: the name, and whose words these are
+      const a = ease(t / 0.35); c.save(); c.fillStyle = BG; c.fillRect(0, 0, W, H); ring(c, W / 2, 900, 900, 0.035); c.globalAlpha = a; c.translate(0, (1 - a) * 30); ring(c, W / 2, 700, 150); c.textAlign = "center"; c.textBaseline = "top"; c.fillStyle = INK; c.font = "800 104px " + FONT; c.fillText("Al-Halaqa", W / 2, 910);
+      let y = 1070; const who = String(o.who || "").trim(); if (who) { c.font = "500 40px " + FONT; c.fillStyle = INK3; c.fillText("From a lecture by", W / 2, y); y += 66; const F = fit(c, who, 700, 58, 38, 900, 2); c.fillStyle = INK2; c.direction = rtlOf(who) ? "rtl" : "ltr"; F.L.forEach(l => { c.fillText(l, W / 2, y); y += F.size * 1.25; }); c.direction = "ltr"; }
+      c.restore(); c.fillStyle = VIO; c.fillRect(0, H - 18, W, 18); return;
+    }
     const a = ease(t / 0.35), up = (1 - a) * 40; c.save(); c.fillStyle = BG; c.fillRect(0, 0, W, H); mark(c, -260, 1000, 1500, 0.04); c.globalAlpha = a; c.translate(0, up);
     mark(c, 300, 330, 480); c.textAlign = "center"; c.textBaseline = "top";
     const T = fit(c, (o && o.endTitle) || "Learn the whole lesson, free", 800, 108, 70, 900, 3); let y = 830; c.fillStyle = INK; T.L.forEach(l => { c.fillText(l, W / 2, y); y += T.size * 1.15; });
@@ -186,5 +207,5 @@
     const a = ease(t / 0.4), s = w > h ? 420 : 480; c.save(); c.fillStyle = BG; c.fillRect(0, 0, w, h); mark(c, w * 0.42, h * 0.3, w > h ? 1300 : 1200, 0.05);
     c.globalAlpha = a; c.translate(0, (1 - a) * 30); mark(c, (w - s) / 2, h / 2 - s * 0.55 - 40, s); c.textAlign = "center"; c.textBaseline = "top"; c.fillStyle = INK; c.font = "800 76px " + FONT; c.fillText(academy || "ZaMarket Academy", w / 2, h / 2 + 88); c.fillStyle = "#B9A8FF"; c.font = "700 44px " + FONT; c.fillText("zamarket.shop", w / 2, h / 2 + 194); c.restore();
   }
-  window.ZS = { fit, ease, rr, captions, title, line, outro, OUT, END, DRAW, svg, fonts, mark, pic, pics, plan, frame, ending, products, fixNames, realign, guess, W, H };
+  window.ZS = { talk, ring, fit, ease, rr, captions, title, line, outro, OUT, END, DRAW, svg, fonts, mark, pic, pics, plan, frame, ending, products, fixNames, realign, guess, W, H };
 })();
