@@ -118,16 +118,40 @@
     c.save(); c.textAlign = "center"; c.textBaseline = "top"; if (A.length) { c.font = "700 56px Amiri, serif"; c.fillStyle = INK2; c.direction = "rtl"; A.forEach((l, i) => c.fillText(l, W / 2, y + 8 + i * al)); y += A.length * al + 22; }
     c.direction = "ltr"; c.font = "700 " + F.size + "px " + FONT; c.fillStyle = INK; F.L.forEach((l, i) => c.fillText(l, W / 2, y + i * lh)); c.restore();
   }
+  // Faceless: the words are the picture. The line being said is bright, the one before and the next are faint, and they move up as he speaks.
+  const PG = new WeakMap();
+  function page(o) {
+    const src = o.subs || o.groups; if (!src) return []; let P = PG.get(src); if (P) return P; P = [];
+    if (o.subs) for (const q of src) P.push({ s: q[0], e: q[1], t: q[2], ar: o.both ? q[3] || "" : "" });
+    else { let cur = []; const W0 = src.flat(), out = () => { if (cur.length) P.push({ s: cur[0][0], e: cur[cur.length - 1][1], w: cur, t: cur.map(x => x[2]).join(" ") }); cur = []; }; W0.forEach((x, i) => { const n = W0[i + 1]; cur.push(x); if (!n || cur.length >= 9 || /[.!?؟]$/.test(x[2]) || n[0] - x[1] > 0.7 || (cur.length >= 5 && /[,،؛;]$/.test(x[2]))) out(); }); }
+    PG.set(src, P); return P;
+  }
+  function words(c, o, t, y0, y1) {
+    const P = page(o); if (!P.length) return; let k = 0; while (k + 1 < P.length && t >= P[k + 1].s - 0.12) k++;
+    const size = g => { if (g.h) return; g.rtl = rtlOf(g.t); let z = 92; do { z -= 4; c.font = "800 " + z + "px " + (g.rtl ? "Cairo, Amiri" : FONT); g.z = z; g.L = [[]]; let x = 0; const sp = c.measureText(" ").width; for (const q of g.w || g.t.split(/\s+/).map(v => [0, 0, v])) { const w = c.measureText(q[2]).width; if (g.L[g.L.length - 1].length && x + w > CW) { g.L.push([]); x = 0; } g.L[g.L.length - 1].push({ t: q[2], a: q[0], x, w }); x += w + sp; } } while (z > 56 && g.L.length > 5); g.lh = z * (g.rtl ? 1.5 : 1.2); g.A = []; if (g.ar) { c.font = "700 66px Amiri, serif"; g.A = wrap(c, g.ar, CW); } g.h = g.L.length * g.lh + (g.A.length ? g.A.length * 100 + 24 : 0); };
+    for (let i = Math.max(0, k - 3); i < Math.min(P.length, k + 4); i++) size(P[i]);
+    const GAP = 74, mid = (y0 + 1500) / 2, m = k ? ease((t - P[k].s + 0.12) / 0.45) : 1, shift = k ? (1 - m) * ((P[k - 1].h + P[k].h) / 2 + GAP) : 0;
+    const one = (g, y, a) => {
+      if (y > y1 || y + g.h < y0 || a <= 0) return; c.save(); const tone = (r, g2, b) => "rgb(" + [[14, r], [16, g2], [19, b]].map(q => Math.round(q[0] + (q[1] - q[0]) * a)).join(",") + ")"; c.textBaseline = "top"; const R0 = g.rtl ? W - X : X; c.textAlign = g.rtl ? "right" : "left";
+      if (g.A.length) { c.font = "700 66px Amiri, serif"; c.fillStyle = tone(194, 200, 208); c.direction = "rtl"; c.textAlign = "right"; g.A.forEach((l, i) => c.fillText(l, W - X, y + i * 100)); y += g.A.length * 100 + 24; c.textAlign = g.rtl ? "right" : "left"; }
+      c.direction = g.rtl ? "rtl" : "ltr"; c.font = "800 " + g.z + "px " + (g.rtl ? "Cairo, Amiri" : FONT);
+      g.L.forEach((l, i) => l.forEach(q => { c.fillStyle = g.w && g === P[k] && t < q.a - 0.03 ? tone(92, 99, 109) : tone(250, 249, 246); c.fillText(q.t, R0 + (g.rtl ? -q.x : q.x), y + i * g.lh); })); c.restore();
+    };
+    c.save(); c.beginPath(); c.rect(0, y0, W, y1 - y0); c.clip(); const top = mid - P[k].h / 2 + shift; one(P[k], top, 0.28 + 0.72 * m);
+    let y = top; for (let i = k - 1; i >= Math.max(0, k - 3); i--) { y -= P[i].h + GAP; one(P[i], y, i === k - 1 ? 0.24 + 0.76 * (1 - m) : 0.24); } y = top + P[k].h + GAP; for (let i = k + 1; i < Math.min(P.length, k + 4); i++) { one(P[i], y, 0.24); y += P[i].h + GAP; }
+    for (const [a, b] of [[y0, y0 + 130], [y1, y1 - 130]]) { const g = c.createLinearGradient(0, a, 0, b); g.addColorStop(0, BG); g.addColorStop(1, "rgba(14,16,19,0)"); c.fillStyle = g; c.fillRect(0, Math.min(a, b), W, 130); } c.restore();
+  }
   // one frame. o: { hook, vis (from plan), groups, total, all, zoom, focus, fit, end }
   function frame(c, src, o, t) {
     c.save(); c.fillStyle = BG; c.fillRect(0, 0, W, H); const lec = o.brand === "halaqa";
     if (lec) {
-      ring(c, 850, 1690, 330, 0.05); ring(c, X + 44, 152, 44); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("Al-Halaqa", X + 110, 152);
+      if (!o.faceless) ring(c, 850, 1690, 330, 0.05); ring(c, X + 44, 152, 44); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("Al-Halaqa", X + 110, 152);
       const who = String(o.who || "").trim(); if (who) { const ar = rtlOf(who); let z = 38; do { c.font = "600 " + z + "px " + (ar ? "Cairo, Amiri" : FONT); z -= 2; } while (z > 22 && c.measureText(who).width > 560); c.fillStyle = INK2; c.textAlign = "right"; c.direction = ar ? "rtl" : "ltr"; c.fillText(who, W - X, 152); c.direction = "ltr"; }
     } else { mark(c, 470, 1330, 760, 0.05); mark(c, X, 92, 118); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(o.academy || "ZaMarket Academy", X + 136, 152); }
     const caps = (o.groups && o.groups.length) || (o.subs && o.subs.length), bottom = lec ? (caps ? 1190 : 1480) : caps ? 1330 : 1560, hk = o.hook ? (o.all ? 1 : ease((HOOK - t) / 0.35)) : 0;
     let hb = 250;
     if (o.hook) { const F = lec ? fit(c, o.hook, 800, 84, 56, CW, 2) : fit(c, o.hook, 800, 108, 64, CW, 3); hb = 240 + F.L.length * F.size * 1.13 + 46; if (hk > 0) { const rtl = rtlOf(o.hook); c.save(); c.direction = rtl ? "rtl" : "ltr"; c.globalAlpha = hk; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? W - X : X, 240 + i * F.size * 1.13)); c.restore(); } }
+    if (lec && o.faceless) { c.fillStyle = VIO; c.fillRect(X, hb + 4, 120, 10); words(c, o, t, hb + 50, 1880); c.fillStyle = LINE; c.fillRect(0, H - 18, W, 18); c.fillStyle = VIO; c.fillRect(0, H - 18, W * clamp(t / Math.max(0.1, o.total + (o.end ? END : 0)), 0, 1), 18); c.restore(); return; }
     const v = (o.vis || []).find(z => t >= z.s && t <= z.e), ck = v ? Math.min(ease((t - v.s) / 0.3), ease((v.e - t) / 0.3)) : 0;
     const top = mix(mix(250, hb, hk), 1010, ck), h = bottom - top;
     c.save(); rr(c, X, top, CW, h, 60); c.fillStyle = CARD; c.fill(); c.clip();
