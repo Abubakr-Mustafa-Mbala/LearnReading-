@@ -25293,12 +25293,52 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     await Promise.all([check(), check(), check()]);
     return { list: same(C.sort((p, q) => p.a - q.a || q.b - p.b)).map(m => ({ a: Math.max(0, m.a), b: Math.min(dur, m.b + 0.35), title: m.title, hook: m.hook, why: m.why, desc: m.desc, tags: m.tags, sure: m.sure })), missed: missed.sort((p, q) => p[0] - q[0]) };
   }
+  // ---- the ayat: what the machine heard is replaced by the words of the Mushaf, and the ayah is known by its number ----
+  const ayLoose = t => qBare(t).replace(/[اء]/g, "").replace(/[^\u0621-\u064A]/g, "");
+  const ayShow = t => String(t).replace(/[\u06D6-\u06DC\u06DE\u06E9]/g, "").trim();
+  let ayIx = null;
+  function ayIndex(Q) {
+    if (ayIx && ayIx.Q === Q) return ayIx; const L = [], G = new Map();
+    for (const su of Q.surahs) { for (const a of su.ayahs) noBasmala(a.t).split(/\s+/).forEach(x => { const l = ayLoose(x); if (l) L.push({ l, t: ayShow(x), s: su.n, a: a.n }); }); L.push({ l: "|", t: "", s: 0, a: 0 }); }
+    const add = (k, i) => { const g = G.get(k); if (g) g.push(i); else G.set(k, [i]); }; for (let i = 0; i + 1 < L.length; i++) if (L[i].l.length > 4 && L[i + 1].l.length > 4) add(L[i].l + " " + L[i + 1].l, i);   // two long words are enough to start from
+    for (let i = 0; i + 2 < L.length; i++) { const k = L[i].l + " " + L[i + 1].l + " " + L[i + 2].l; if (!k.includes("|")) add(k, i); }
+    return (ayIx = { Q, L, G });
+  }
+  // words -> words, where a recited word is [start, end, the Mushaf's word, voice start, voice end, "2:155", a word he may have left out]
+  function ayFix(words, Q) {
+    const { L, G } = ayIndex(Q), T = words.map(w => ayLoose(w[2])), out = [], near = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && Math.abs(a.length - b.length) < 2 && qLev(a, b) < 2);
+    // from here, how far do his words follow the Mushaf? [[his word, how many of his, the Mushaf's word], ...]
+    const walk = (i, k, d) => { const R = []; while (i >= 0 && i < T.length && k >= 0 && k < L.length && L[k].l !== "|") {
+      if (!T[i]) { i += d; continue; }
+      if (near(T[i], L[k].l)) { R.push([i, 1, k]); i += d; k += d; continue; }
+      const j = i + d; if (T[j] && (d > 0 ? T[i] + T[j] : T[j] + T[i]) === L[k].l) { R.push([Math.min(i, j), 2, k]); i += 2 * d; k += d; continue; }   // يا أيها is one word in the Mushaf
+      let hop = 0; for (let h = 1; h <= 2 && !hop; h++) { const k2 = k + h * d, q = L[k2], q2 = L[k2 + d]; if (q && q2 && T[i] === q.l && T[j] && near(T[j], q2.l) && q.l.length > 2 && L.slice(Math.min(k, k2), Math.max(k, k2) + 1).every(z => z.l !== "|")) hop = h; } if (hop && (R.length > 2 || (R.length === 2 && R.reduce((m, z) => m + L[z[2]].l.length, 0) > 11))) { k += hop * d; continue; }
+      const a = i + d, b = k + d; if (R.length > 2 && T[a] && L[b] && T[a] === L[b].l && T[a].length > 2 && T[a + d] && L[b + d] && near(T[a + d], L[b + d].l) && qLev(T[i], L[k].l) <= Math.ceil(L[k].l.length / 2)) { R.push([i, 1, k]); i += d; k += d; continue; }   // one word badly misheard inside an ayah
+      break; } return R; };
+    let i = 0; while (i < words.length) {
+      let best = null; const at = T[i] && T[i + 1] ? (G.get(T[i] + " " + T[i + 1] + " " + (T[i + 2] || "?")) || G.get(T[i] + " " + T[i + 1]) || []) : [];
+      for (const k of at) { const back = walk(i - 1, k - 1, -1).reverse().filter(q => q[0] >= out.next || out.next == null), R = back.concat(walk(i, k, 1)); if (!best || R.length > best.length) best = R; }
+      const n = best ? best.length : 0, say = best ? best.map(q => L[q[2]].l).join(" ") : "";
+      if (n >= 5 || (n === 4 && best.reduce((m, q) => m + L[q[2]].l.length, 0) >= 15 && !/^ل له ل لله/.test(say))) if (!(/^له لملك وله لحمد/.test(say) && T[best[0][0] - 1] === "له")) {   // the dhikr after لا شريك له isn't recitation
+        const first = best[0][0]; while (out.length && out[out.length - 1].i >= first) out.pop();
+        best.forEach(([a, c, k], x) => { const w = words[a], z = words[a + c - 1], nx = best[x + 1], gone = nx && nx[2] - k > 1 ? L.slice(k + 1, nx[2]).map(q => q.t).join(" ") : ""; out.push({ i: a, w: [w[0], z[1], L[k].t, w.length > 4 ? w[3] : w[0], z.length > 4 ? z[4] : z[1], L[k].s + ":" + L[k].a].concat(gone ? [gone] : []) }); });
+        const l = best[n - 1]; i = l[0] + l[1]; out.next = i; continue;
+      }
+      out.push({ i, w: words[i] }); i++;
+    }
+    return out.map(x => x.w);
+  }
+  async function stAyat(words) { try { if (!words || !isArT(words.slice(0, 400).map(w => w[2]).join(" "))) return words; return ayFix(words, await quranData()); } catch (e) { return words; } }
+  // two words that belong together are never parted: جل وعلا, رضي الله عنه, عبد الرحمن بن عوف, and a small word never ends a line
+  const GLUE = new Set("الله تعالي|الله عز|الله جل|الله سبحانه|الله تبارك|الله عنه|الله عنها|الله عنهم|الله عنهما|الله عليه|الله عليهم|الله وبركاته|عز وجل|جل وعلا|جل جلاله|جل في|سبحانه وتعالي|تبارك وتعالي|وعلا وتقدس|عليه وسلم|عليه واله|عليه وعلي|عليه الصلاه|عليه السلام|واله وسلم|واصحابه وسلم|الصلاه والسلام|ايها الاخوه|الاخوه والاخوات|اخواني واخواتي".split("|"));
+  const LEAN = new Set("في من علي الي عن ان لا ما لم لن قد ثم او مع الذي الذين التي كما هذا هذه وهذا وهذه هو هي وهو وهي يا كل بعد قبل بين بن ابن ابي ابو عبد رضي صلي رحمه رحمهم رسول يقول قال ويقول وقال ولا وما ومن وفي وان فان ولقد وقد حتي اذا اذ لو بل ام غير سوي مثل عند هل كان كانت ذلك ولذلك لكن ولكن لان جل عز".split(" "));
+  const glued = (a, b) => { const x = qBare(a).replace(/[^\u0621-\u064A ]/g, ""), y = qBare(b).replace(/[^\u0621-\u064A ]/g, ""); return GLUE.has(x + " " + y) || LEAN.has(x) || y === "بن" || y === "وجل" || y === "وعلا" || y === "رضي"; };
   function trUnits(words) {
     const U = [], S = w => (w.length > 4 ? w[3] : w[0]), E = w => (w.length > 4 ? w[4] : w[1]); let cur = [];
-    const flush = () => { if (cur.length) { const text = cur.map(w => w[2]).join(" "); U.push({ s: S(cur[0]), e: E(cur[cur.length - 1]), text, at: cur.map(w => [S(w), E(w), w[2]]), k: cur[0][0].toFixed(2) + "|" + text }); } cur = []; };
+    const flush = () => { if (cur.length) { const text = cur.map(w => w[2]).join(" "); U.push({ s: S(cur[0]), e: E(cur[cur.length - 1]), text, at: cur.map(w => [S(w), E(w), w[2]]), k: cur[0][0].toFixed(2) + "|" + text, ay: [...new Set(cur.map(w => w[5]).filter(Boolean))], gone: cur.map(w => w[6]).filter(Boolean).join(" … ") }); } cur = []; };
     // a long run with no stop is cut at the longest little pause, best before "and" or "so" (و ف), never in the middle of a phrase
-    const split = () => { let best = 0, k = 0; for (let i = 6; i <= cur.length - 3; i++) { const q = S(cur[i]) - E(cur[i - 1]) + (/^(و|ف)\S{2}/.test(cur[i][2]) || /^(and|but|so|because|then|which|who)$/i.test(cur[i][2]) ? 0.3 : 0) + i * 0.004; if (!k || q > best) { best = q; k = i; } } const rest = cur.slice(k); cur = cur.slice(0, k); flush(); cur = rest; };
-    (words || []).forEach((w, i) => { const nx = words[i + 1]; cur.push(w); const gap = nx ? S(nx) - E(w) : 9; if (!nx || /[.!?؟؛]$/.test(w[2]) || gap > 0.9 || (cur.length >= 5 && (/[,،:]$/.test(w[2]) || gap > 0.4))) flush(); else if (cur.length >= 17) split(); });
+    const split = () => { let best = 0, k = 0; for (let i = 6; i <= cur.length - 3; i++) { const q = (glued(cur[i - 1][2], cur[i][2]) ? -9 : 0) + S(cur[i]) - E(cur[i - 1]) + (/^(و|ف)\S{2}/.test(cur[i][2]) || /^(and|but|so|because|then|which|who)$/i.test(cur[i][2]) ? 0.3 : 0) + i * 0.004; if (!k || q > best) { best = q; k = i; } } const rest = cur.slice(k); cur = cur.slice(0, k); flush(); cur = rest; };
+    (words || []).forEach((w, i) => { const nx = words[i + 1]; cur.push(w); const gap = nx ? S(nx) - E(w) : 9, tied = nx && gap < 1.6 && !(w[5] && !nx[5]) && glued(w[2], nx[2]), turn = nx && !!nx[5] !== !!w[5] && cur.length >= 2; if (!nx || turn || (!tied && (/[.!?؟؛]$/.test(w[2]) || gap > 0.9 || (cur.length >= 5 && (/[,،:]$/.test(w[2]) || gap > 0.4))))) flush(); else if (cur.length >= 17) split(); });
     return U;
   }
   const trIn = (U, a, b) => (U || []).filter(u => u.e > a + 0.05 && u.s < b - 0.05);
@@ -25327,9 +25367,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     for (let i = 0; i + 1 < out.length; i++) if (out[i][1] > out[i + 1][0]) out[i][1] = Math.max(out[i][0] + 0.05, out[i + 1][0]);
     return out;
   }
-  async function trFetch(lines, before) {
+  let ayMean = null; const ayNeed = async U => { if (!ayMean && U.some(u => u.ay && u.ay.length)) { try { ayMean = await quranMeaning(); } catch (e) {} } };
+  const aySay = u => (ayMean && u.ay ? u.ay.map(k => ({ ref: k, published: ayMean.get(k) || "" })).filter(x => x.published) : []);
+  async function trFetch(lines, before, ayat) {
     const { data } = await sb.auth.getSession(), tok = data && data.session && data.session.access_token;
-    const r = await fetch("/.netlify/functions/translate", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (tok || "") }, body: JSON.stringify({ mode: "talk", to: "English", lines, before }) }).catch(() => null), j = r ? await r.json().catch(() => ({})) : {};
+    const r = await fetch("/.netlify/functions/translate", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (tok || "") }, body: JSON.stringify({ mode: "talk", to: "English", lines, before, ayat }) }).catch(() => null), j = r ? await r.json().catch(() => ({})) : {};
     if (j.off) throw { code: "nokey" };
     if (!r || !r.ok || !Array.isArray(j.talk) || j.talk.length !== lines.length) throw { code: (j && j.error) || "failed", msg: (j && j.msg) || "" };
     return j.talk;
@@ -25337,7 +25379,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   async function trAll(U, need, onOne) {   // 8 at a time, each try twice, and what's done stays done
     let next = 0, bad = null; const lane = async () => { while (next < need.length && !bad) {
       const part = need.slice(next, next += 8), at = U.indexOf(part[0]), before = U.slice(Math.max(0, at - 6), at).map(u => u.text).join(" "); let R = null;
-      for (let n = 1; !R; n++) { try { R = await trFetch(part.map(u => u.text), before); } catch (e) { if (e.code === "nokey" || e.code === "owner only" || n >= 2) { bad = e; return; } await new Promise(z => setTimeout(z, 1200)); } }
+      for (let n = 1; !R; n++) { try { await ayNeed(part); R = await trFetch(part.map(u => u.text), before, part.map(aySay)); } catch (e) { if (e.code === "nokey" || e.code === "owner only" || n >= 2) { bad = e; return; } await new Promise(z => setTimeout(z, 1200)); } }
       const add = {}; part.forEach((u, j) => { add[u.k] = R[j]; }); onOne(add);
     } };
     await Promise.all([lane(), lane(), lane()]); if (bad) throw bad;
@@ -25360,10 +25402,12 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${busy ? html`<p class="help" role="status">Translating…</p>` : err ? html`<div class="sthear" role="alert"><b>Not translated yet</b><p>${err}</p></div><button class="btn sec slim" onClick=${again}>Try again</button>` : html`<p class="help">Read it against the Arabic before you post: these are a scholar's words.${bad ? " Check the " + (bad === 1 ? "marked line" : bad + " marked lines") + " with extra care." : ""}</p>
         <div class="prow"><span class="dcm"><b>Timing</b><small>${Math.abs(shift) < 0.05 ? "If the English comes late, tap Earlier." : Math.abs(shift).toFixed(1) + " seconds " + (shift < 0 ? "earlier" : "later")}</small></span><button class="chip2" disabled=${shift <= -1.95} onClick=${() => setShift(Math.round((shift - 0.2) * 10) / 10)}>Earlier</button><button class="chip2" disabled=${shift >= 1.95} onClick=${() => setShift(Math.round((shift + 0.2) * 10) / 10)}>Later</button></div>`}
       ${units.map(u => { const x = tr[u.k]; if (!x) return null; const src = x.src == null ? u.text : x.src; return html`<div key=${u.k} class=${"trow" + (x.kind || !x.sure ? " mark" : "")}>
-        <div class="trtop"><button class="chip2" onClick=${() => onSeek(u.s)}>▶ ${fmtDur(Math.max(0, u.s - a))}</button>${x.kind === "quran" ? html`<small>Ayah: use a published translation</small>` : x.kind === "hadith" ? html`<small>Hadith: check the wording</small>` : !x.sure ? html`<small>May be misheard</small>` : null}</div>
+        <div class="trtop"><button class="chip2" onClick=${() => onSeek(u.s)}>▶ ${fmtDur(Math.max(0, u.s - a))}</button>${u.ay && u.ay.length ? html`<small>Ayah ${u.ay.map(k => SURA_N[+k.split(":")[0] - 1] + " " + k).join(", ")}</small>` : x.kind === "quran" ? html`<small>Ayah: use a published translation</small>` : x.kind === "hadith" ? html`<small>Hadith: check the wording</small>` : !x.sure ? html`<small>May be misheard</small>` : null}</div>
         <textarea class="qain trar" dir="rtl" rows=${Math.max(1, Math.ceil(src.length / 28))} value=${src} aria-label="What is said" onInput=${e => put(u.k, { src: e.target.value })}></textarea>
         ${src.trim() !== (x.of || u.text) ? html`<button class="btn sec slim" disabled=${one === u.k} onClick=${async () => { setOne(u.k); await redo(u, src.trim()); setOne(null); }}>${one === u.k ? "Translating…" : "Translate this line again"}</button>` : null}
-        <textarea class="qain" dir="ltr" rows=${Math.max(1, Math.ceil(x.t.length / 30))} value=${x.t} aria-label="In English" onInput=${e => put(u.k, { t: e.target.value })}></textarea></div>`; })}</div>`;
+        <textarea class="qain" dir="ltr" rows=${Math.max(1, Math.ceil(x.t.length / 30))} value=${x.t} aria-label="In English" onInput=${e => put(u.k, { t: e.target.value })}></textarea>
+        ${u.gone ? html`<small class="stwarn">In the Mushaf there is also <span class="arabic" dir="rtl">${u.gone}</span> here. Listen: did he recite it?</small>` : null}
+        ${aySay(u).length ? html`<details class="stdet"><summary>The published meaning (Saheeh International)</summary>${aySay(u).map(q => html`<p key=${q.ref} class="help">${q.ref}. ${q.published}</p>`)}</details>` : null}</div>`; })}</div>`;
   }
   // who speaks in this Short, and where another one takes over
   function StSpeakers({ m, names, addName, upd, tref, seek, lec }) {
@@ -25560,7 +25604,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     useEffect(() => { setOld(null); if (!src || !src.file) return; let on = true; stKv.get(stWorkKey(src.file)).then(x => { if (on && x && x.words && x.words.length) setOld(x); }); return () => { on = false; }; }, [src && src.file]);
     function carryOn() { const x = old; if (x.full) src.words = x.words; trR.current = x.tr || {}; setTr(trR.current); setNames(x.names && x.names.length ? x.names : [""]); setTrShift(x.shift || 0); setL({ look: x.look, tr: x.tl }); setWords(x.words); setMom(x.mom); setOpen(0); setBad(""); setStep("moments"); }
     const trSay = e => (e && (e.code === "nokey" || e.code === "owner only") ? stAiErr(e) : /quota|billing/i.test((e && e.msg) || "") ? "The OpenAI account has no credit left. Add credit at platform.openai.com, then try again. The Shorts marked Translated can be made now, without credit." : "The translation didn't come through. Check the internet and try again. It carries on from where it stopped.");
-    const trRedo = async (u, src) => { try { const at = units.indexOf(u), R = await trFetch([src], units.slice(Math.max(0, at - 4), at).map(x => x.text).join(" ")); trPut(u.k, Object.assign({}, R[0], { src, of: src })); } catch (e) { toast(trSay(e)); } };
+    const trRedo = async (u, src) => { try { const at = units.indexOf(u), R = await trFetch([src], units.slice(Math.max(0, at - 4), at).map(x => x.text).join(" "), [aySay(u)]); trPut(u.k, Object.assign({}, R[0], { src, of: src })); } catch (e) { toast(trSay(e)); } };
     const cur0 = mom[open]; useEffect(() => { if (trOn && step === "moments" && cur0 && units.length) { const id = setTimeout(() => trDo([cur0]).catch(e => setTrErr(trSay(e))), 500); return () => clearTimeout(id); } }, [trOn, step, open, units, cur0 && cur0.a, cur0 && cur0.b]);
     const subsOf = m => (trOn ? trShow(trIn(units, m.a, m.b), trR.current, L.tr === "both", trShift) : null), curSubs = useMemo(() => (cur0 ? subsOf(cur0) : null), [trOn, L.tr, units, tr, trShift, cur0 && cur0.a, cur0 && cur0.b]);
     useEffect(() => { if (step === "pick") classRec.all("recs").then(l => setRecs(l.filter(r => r.status !== "recording").sort((x, y) => y.startedAt - x.startedAt).slice(0, 30))).catch(() => setRecs([])); }, [step]);
@@ -25582,7 +25626,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       try {
         if (src.words && src.words.length) W = src.words;
         else if (old && old.full && plain !== true) W = src.words = old.words;
-        else if (stCanAi() && plain !== true) { setMsg("Listening to every word…"); try { W = await stListen(src.file, 0, src.dur, setProg); if (W.length <= 10) throw { code: "few" }; src.words = W; } catch (e) { setBad(stHearErr(e)); setMsg(""); setStep("set"); return; } }
+        else if (stCanAi() && plain !== true) { setMsg("Listening to every word…"); try { W = await stListen(src.file, 0, src.dur, setProg); if (W.length <= 10) throw { code: "few" }; if (!zm) W = await stAyat(W); src.words = W; } catch (e) { setBad(stHearErr(e)); setMsg(""); setStep("set"); return; } }
         let M = [];
         if (lec) {   // the points of a lecture are found by what is said, or not at all: never by guessing
           if (!W || W.length <= 10) { setBad(stCanAi() ? "It heard almost no talking in this video." : "Finding the points of a lecture needs the AI (your OpenAI key in Netlify). You can still choose the part yourself."); setMsg(""); setStep("set"); return; }
@@ -25614,7 +25658,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         if (src.words && src.words.length) W = src.words;
         else if (stCanAi() && !m0(W, a, b).length) {
           setMsg("Listening to your part…");
-          try { const x = Math.max(0, a - 5), y = Math.min(src.dur, b + 5), N = await stListen(src.file, x, y, setProg); W = (W || []).filter(w => w[1] <= x || w[0] >= y).concat(N).sort((p, q) => p[0] - q[0]); if (zm) { try { W = (await loadZS()).fixNames(W); } catch (e) {} } }
+          try { const x = Math.max(0, a - 5), y = Math.min(src.dur, b + 5), N0 = await stListen(src.file, x, y, setProg), N = zm ? N0 : await stAyat(N0); W = (W || []).filter(w => w[1] <= x || w[0] >= y).concat(N).sort((p, q) => p[0] - q[0]); if (zm) { try { W = (await loadZS()).fixNames(W); } catch (e) {} } }
           catch (e) { toast(stHearErr(e)); }
         }
         const said = m0(W, a, b); if (said.length) {
