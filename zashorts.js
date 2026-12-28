@@ -40,10 +40,14 @@
   function fonts() {
     if (!fontP) fontP = (async () => {
       if (!document.getElementById("zsfont")) { const l = document.createElement("link"); l.id = "zsfont"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"; const p = new Promise(r => { l.onload = l.onerror = r; setTimeout(r, 5000); }); document.head.appendChild(l); await p; }
-      await Promise.all(["500", "700", "800"].map(w => document.fonts.load(w + " 60px 'Plus Jakarta Sans'").catch(() => {})).concat([document.fonts.load("800 60px Cairo", "سلام").catch(() => {})]));
+      await Promise.all(["500", "700", "800"].map(w => document.fonts.load(w + " 60px 'Plus Jakarta Sans'").catch(() => {})).concat([document.fonts.load("800 60px Cairo", "سلام").catch(() => {}), document.fonts.load("700 60px Amiri", "سلام").catch(() => {})]));
     })();
     return fontP;
   }
+  // an ayah in the Mushaf's script needs a font that has every one of its marks
+  const arF = t => (/[\u0670\u0671\u06D6-\u06ED]/.test(t || "") ? "Amiri, 'Amiri Quran', serif" : "Cairo, Amiri");
+  // one Arabic font for the whole video: if any of it is an ayah, all of it is Amiri
+  const oneF = G => (G.arf || (G.arf = arF(G.map(g => (Array.isArray(g) ? g.map(w => w[2]).join(" ") : g.t)).join(" "))));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
   const rtlOf = t => { const m = /[A-Za-z\u0600-\u06FF]/.exec(t || ""); return !!m && /[\u0600-\u06FF]/.test(m[0]); };
@@ -52,7 +56,7 @@
     c.fillStyle = INK; c.fill(M1, "evenodd"); c.fillStyle = VIO; c.fill(M2, "evenodd"); c.restore();
   }
   function wrap(c, text, w) { const out = []; let ln = ""; for (const x of String(text || "").trim().split(/\s+/)) { const t = ln ? ln + " " + x : x; if (ln && c.measureText(t).width > w) { out.push(ln); ln = x; } else ln = t; } if (ln) out.push(ln); return out; }
-  function fit(c, text, weight, size, min, w, lines) { let L; const fam = rtlOf(text) ? "Cairo, Amiri" : FONT; for (; ; size -= 4) { c.font = weight + " " + size + "px " + fam; L = wrap(c, text, w); if (size <= min || (L.length <= lines && L.every(l => c.measureText(l).width <= w))) return { size, L: L.slice(0, lines) }; } }
+  function fit(c, text, weight, size, min, w, lines) { let L; const fam = rtlOf(text) ? arF(text) : FONT; for (; ; size -= 4) { c.font = weight + " " + size + "px " + fam; L = wrap(c, text, w); if (size <= min || (L.length <= lines && L.every(l => c.measureText(l).width <= w))) return { size, L: L.slice(0, lines) }; } }
 
   // ---- photos ----
   const pics = {}, waiting = {};
@@ -79,7 +83,7 @@
     let g = null; for (let i = 0; i < groups.length; i++) { const G = groups[i], nx = groups[i + 1], end = Math.min(G[G.length - 1][1] + 0.5, nx ? nx[0][0] - 0.02 : 1e9); if (t >= G[0][0] - 0.06 && t <= end) { g = G; break; } }
     if (!g) return;
     const rtl = rtlOf(g.map(w => w[2]).join(" ")); let size = o.size || 92, L; const least = o.size ? 40 : 56, sp = () => size * (o.W ? 0.44 : 0.4);
-    for (; ; size -= 6) { c.font = "800 " + size + "px " + (rtl ? "Cairo, Amiri" : FONT); L = [[]]; let w0 = 0; for (const w of g) { const ww = c.measureText(w[2]).width; if (L[L.length - 1].length && w0 + ww > MX) { L.push([]); w0 = 0; } L[L.length - 1].push({ t: w[2], a: w[0], w: ww }); w0 += ww + sp(); } if (size <= least || (L.length <= 2 && L.every(l => l.every(w => w.w <= MX)))) break; }
+    for (; ; size -= 6) { c.font = "800 " + size + "px " + (rtl ? oneF(groups) : FONT); L = [[]]; let w0 = 0; for (const w of g) { const ww = c.measureText(w[2]).width; if (L[L.length - 1].length && w0 + ww > MX) { L.push([]); w0 = 0; } L[L.length - 1].push({ t: w[2], a: w[0], w: ww }); w0 += ww + sp(); } if (size <= least || (L.length <= 2 && L.every(l => l.every(w => w.w <= MX)))) break; }
     L = L.slice(0, 3); let now = null; for (const l of L) for (const w of l) if (t >= w.a - 0.03) now = w;
     const lh = size * 1.32, top = y0 - (L.length - 1) * lh / 2, k = 0.94 + 0.06 * ease((t - g[0][0] + 0.06) / 0.12);
     c.save(); c.direction = rtl ? "rtl" : "ltr"; c.translate(W1 / 2, y0); c.scale(k, k); c.translate(-W1 / 2, -y0); c.textBaseline = "middle"; c.textAlign = "center";
@@ -133,7 +137,7 @@
   }
   function words(c, o, t, y0, y1) {
     const P = page(o), LD = o.subs ? 0.1 : 0.2; if (!P.length) return; let k = 0; while (k + 1 < P.length && t >= P[k + 1].s - LD) k++;
-    const size = g => { if (g.h) return; g.rtl = rtlOf(g.t); let z = 92; do { z -= 4; c.font = "800 " + z + "px " + (g.rtl ? "Cairo, Amiri" : FONT); g.z = z; g.L = [[]]; let x = 0; const sp = c.measureText(" ").width; for (const q of g.w || g.t.split(/\s+/).map(v => [0, 0, v])) { const w = c.measureText(q[2]).width; if (g.L[g.L.length - 1].length && x + w > CW) { g.L.push([]); x = 0; } g.L[g.L.length - 1].push({ t: q[2], a: q[0], x, w }); x += w + sp; } } while (z > 56 && g.L.length > 5); g.lh = z * (g.rtl ? 1.5 : 1.2); g.A = []; if (g.ar) { c.font = "700 66px Amiri, serif"; g.A = wrap(c, g.ar, CW); } g.h = g.L.length * g.lh + (g.A.length ? g.A.length * 100 + 24 : 0); };
+    const size = g => { if (g.h) return; g.rtl = rtlOf(g.t); let z = 92; do { z -= 4; c.font = "800 " + z + "px " + (g.rtl ? oneF(P) : FONT); g.z = z; g.L = [[]]; let x = 0; const sp = c.measureText(" ").width; for (const q of g.w || g.t.split(/\s+/).map(v => [0, 0, v])) { const w = c.measureText(q[2]).width; if (g.L[g.L.length - 1].length && x + w > CW) { g.L.push([]); x = 0; } g.L[g.L.length - 1].push({ t: q[2], a: q[0], x, w }); x += w + sp; } } while (z > 56 && g.L.length > 5); g.lh = z * (g.rtl ? 1.5 : 1.2); g.A = []; if (g.ar) { c.font = "700 66px Amiri, serif"; g.A = wrap(c, g.ar, CW); } g.h = g.L.length * g.lh + (g.A.length ? g.A.length * 100 + 24 : 0); };
     for (let i = Math.max(0, k - 3); i < Math.min(P.length, k + 4); i++) size(P[i]);
     const GAP = 96, mid = (y0 + 1500) / 2, m = k ? ease((t - P[k].s + LD) / 0.3) : 1, shift = k ? (1 - m) * ((P[k - 1].h + P[k].h) / 2 + GAP) : 0;
     const one = (g, y, a) => {
@@ -141,7 +145,7 @@
       if (lit > 0.01) { c.save(); c.globalAlpha = lit; c.fillStyle = VIO; rr(c, g.rtl ? W - 34 : 22, y + 8, 12, g.h - 16, 6); c.fill(); c.restore(); }   // one thin line beside what is being said
       c.textBaseline = "top"; const R0 = g.rtl ? W - X : X; c.textAlign = g.rtl ? "right" : "left";
       if (g.A.length) { c.font = "700 66px Amiri, serif"; c.fillStyle = tone(250, 249, 246); c.direction = "rtl"; c.textAlign = "right"; c.textBaseline = "middle"; g.A.forEach((l, i) => c.fillText(l, W - X, y + 52 + i * 100)); y += g.A.length * 100 + 24; c.textAlign = g.rtl ? "right" : "left"; }
-      c.direction = g.rtl ? "rtl" : "ltr"; c.textBaseline = "middle"; c.font = "800 " + g.z + "px " + (g.rtl ? "Cairo, Amiri" : FONT);
+      c.direction = g.rtl ? "rtl" : "ltr"; c.textBaseline = "middle"; c.font = "800 " + g.z + "px " + (g.rtl ? oneF(P) : FONT);
       let nowW = null; if (g.w && g === P[k]) for (const l of g.L) for (const q of l) if (t >= q.a - 0.03) nowW = q;
       g.L.forEach((l, i) => l.forEach(q => { c.fillStyle = q === nowW ? VIO : g.w && g === P[k] && t < q.a - 0.03 ? tone(112, 119, 129) : tone(250, 249, 246); c.fillText(q.t, R0 + (g.rtl ? -q.x : q.x), y + (i + 0.5) * g.lh); })); c.restore();
     };
@@ -158,7 +162,7 @@
     } else { mark(c, 470, 1330, 760, 0.05); mark(c, X, 92, 118); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(o.academy || "ZaMarket Academy", X + 136, 152); }
     const caps = (o.groups && o.groups.length) || (o.subs && o.subs.length), bottom = lec ? (caps ? 1190 : 1480) : caps ? 1330 : 1560, hk = o.hook ? (o.all ? 1 : ease((HOOK - t) / 0.35)) : 0;
     let hb = 250;
-    if (o.hook) { const F = lec ? fit(c, o.hook, 800, 84, 56, CW, 2) : fit(c, o.hook, 800, 108, 64, CW, 3); hb = 240 + F.L.length * F.size * 1.13 + 46; if (hk > 0) { const rtl = rtlOf(o.hook); c.save(); c.direction = rtl ? "rtl" : "ltr"; c.globalAlpha = hk; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? W - X : X, 240 + i * F.size * 1.13)); c.restore(); } }
+    if (o.hook) { const F = lec ? fit(c, o.hook, 800, 84, 56, CW, 2) : fit(c, o.hook, 800, 108, 64, CW, 3); hb = 240 + F.L.length * F.size * 1.13 + 46; if (hk > 0) { const rtl = rtlOf(o.hook); c.save(); c.direction = rtl ? "rtl" : "ltr"; c.globalAlpha = hk; c.font = "800 " + F.size + "px " + (rtl ? arF(o.hook) : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? W - X : X, 240 + i * F.size * 1.13)); c.restore(); } }
     if (lec && o.faceless) { words(c, o, t, hb + 20, 1880); c.fillStyle = LINE; c.fillRect(0, H - 18, W, 18); c.fillStyle = VIO; c.fillRect(0, H - 18, W * clamp(t / Math.max(0.1, o.total + (o.end ? END : 0)), 0, 1), 18); c.restore(); return; }
     const v = (o.vis || []).find(z => t >= z.s && t <= z.e), ck = v ? Math.min(ease((t - v.s) / 0.3), ease((v.e - t) / 0.3)) : 0;
     const top = mix(mix(250, hb, hk), 1010, ck), h = bottom - top;
@@ -231,7 +235,7 @@
     const wide = w > h, rtl = rtlOf(text), x = wide ? 120 : X, F = fit(c, text, 800, wide ? 96 : 100, 56, wide ? 1500 : 860, 3), lh = F.size * 1.14, hh = F.L.length * lh, y = (wide ? h - 110 : h - 420) - hh;
     c.save(); c.globalAlpha = k; const g = c.createLinearGradient(0, y - 220, 0, h); g.addColorStop(0, "rgba(14,16,19,0)"); g.addColorStop(0.5, "rgba(14,16,19,.8)"); g.addColorStop(1, "rgba(14,16,19,.94)"); c.fillStyle = g; c.fillRect(0, y - 220, w, h - y + 220);
     c.translate(0, (1 - ease(t / 0.4)) * 40); c.fillStyle = VIO; rr(c, rtl ? w - x - 110 : x, y - 44, 110, 12, 6); c.fill();
-    c.direction = rtl ? "rtl" : "ltr"; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? w - x : x, y + i * lh)); c.restore();
+    c.direction = rtl ? "rtl" : "ltr"; c.font = "800 " + F.size + "px " + (rtl ? arF(o.hook) : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? w - x : x, y + i * lh)); c.restore();
   }
   function line(c, p, w, h) { c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(0, h - 10, w, 10); c.fillStyle = VIO; c.fillRect(0, h - 10, w * clamp(p, 0, 1), 10); }
   const OUT = 2.6;

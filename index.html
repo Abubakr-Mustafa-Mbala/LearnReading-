@@ -366,6 +366,7 @@ img{max-width:100%}
 .livepanel .who{flex:1;min-width:150px;font-size:14px;color:var(--ink-2);display:flex;align-items:center}
 .pres{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ink-3);margin-right:6px;flex:0 0 auto}
 .pres.on{background:#2E9E6B}
+.trar{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:20px;line-height:1.9}
 .stall{align-items:center;gap:8px;margin-bottom:8px}.stall small{color:var(--ink-2)}.stgood{display:block;color:#15803D!important;font-weight:700}[data-theme=dark] .stgood{color:#4ADE80!important}.stold{padding:14px;margin:0 0 14px}.stold p{margin:4px 0 10px}
 .stwhor{display:flex;gap:8px;align-items:center;margin-top:8px}.stwhor input,.stwhor select{flex:1;min-width:0}.stwhor select{height:44px;padding:0 12px;line-height:normal}.chip2.stwhoc{margin-top:6px;min-height:40px}.chip2.stwhoc.on{background:var(--ink);color:var(--card);font-weight:700}
 .chip2{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:99px;padding:8px 12px;background:var(--paper-2);color:var(--ink-2);font-size:14px}
@@ -24879,7 +24880,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     { k: "band", t: "Lesson band", d: "Board video in the middle, title above" },
   ];
   // the ZaMarket look lives in its own file, fetched the first time it's needed
-  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=10"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
+  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=11"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
   const ST_ZM_TAGS = "#shorts #zambia #lusaka #affiliatemarketing #sellonline #zamarket";
   const zmMine = () => !!(store.s.platform || /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || ""));   // the ZaMarket look is offered only to you and ZaMarket's own academy
   // your Shorts are always in your colours: violet, black and white. Other academies keep the gold.
@@ -25079,6 +25080,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   const stUnits = fmt => (fmt === "wide" ? { UW: 1920, UH: 1080, sz: 0.74 } : { UW: 1080, UH: 1920, sz: 1 });
   // ---- drawing a Short ----
   function stWrapWords(c, ws, maxW) { const lines = [[]]; let w0 = 0; for (const w of ws) { const ww = c.measureText(w.t + " ").width; if (lines[lines.length - 1].length && w0 + ww > maxW) { lines.push([]); w0 = 0; } lines[lines.length - 1].push(w); w0 += ww; } return lines; }
+  const stArF = t => (/[\u0670\u0671\u06D6-\u06ED]/.test(t || "") ? "Amiri, 'Amiri Quran', serif" : "Cairo, Amiri");
   function stCaption(c, o, t, W, H, y0) {
     if (o.caps === "off" || !o.groups) return;
     const hl = stHl(o);
@@ -25095,7 +25097,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     let g = null; for (let i = 0; i < o.groups.length; i++) { const G = o.groups[i], nx = o.groups[i + 1], end = Math.min(G[G.length - 1][1] + 0.3, nx ? nx[0][0] - 0.02 : 1e9); if (t >= G[0][0] - 0.06 && t <= end) { g = G; break; } }
     if (!g) return;
     const txt = g.map(w => w[2]).join(" "), rtl = isArT(txt), pop = o.caps === "pop", size = (pop ? 88 : 76) * (o.sz || 1);
-    const font = (pop ? "900 " : "800 ") + size + "px " + (rtl ? "Cairo, Amiri" : "Inter, sans-serif");
+    const font = (pop ? "900 " : "800 ") + size + "px " + (rtl ? (o.groups.arf || (o.groups.arf = stArF(o.groups.map(G => G.map(w => w[2]).join(" ")).join(" ")))) : "Inter, sans-serif");
     c.direction = rtl ? "rtl" : "ltr"; c.font = font; c.textBaseline = "middle"; c.lineJoin = "round";
     const ws = g.map(w => ({ t: rtl ? w[2] : pop ? w[2].toUpperCase() : w[2], a: w[0], b: w[1] }));
     const L = stWrapWords(c, ws, W * (o.sz < 1 ? 0.7 : 0.86)).slice(0, 2), lh = size * 1.22, top = y0 - (L.length - 1) * lh / 2;
@@ -25295,7 +25297,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   }
   // ---- the ayat: what the machine heard is replaced by the words of the Mushaf, and the ayah is known by its number ----
   const ayLoose = t => qBare(t).replace(/[اء]/g, "").replace(/[^\u0621-\u064A]/g, "");
-  const ayShow = t => String(t).replace(/[\u06D6-\u06DC\u06DE\u06E9]/g, "").trim();
+  const ayShow = t => String(t).replace(/[\u06D6-\u06DC\u06DE\u06E9]/g, "").replace(/\u06E1/g, "\u0652").trim();
   let ayIx = null;
   function ayIndex(Q) {
     if (ayIx && ayIx.Q === Q) return ayIx; const L = [], G = new Map();
