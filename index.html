@@ -17218,6 +17218,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       let s0;
       try { s0 = await vmTimeout(navigator.mediaDevices.getUserMedia({ video: { facingMode: facing || "user", width: { ideal: VM_WEAK ? 1280 : 1920 }, height: { ideal: VM_WEAK ? 960 : 1440 }, frameRate: { ideal: 30, max: 30 }, resizeMode: "none" } }), 12000, "camslow"); }
       catch (e) { if (e && e.name === "NotAllowedError") throw e; s0 = await vmTimeout(navigator.mediaDevices.getUserMedia({ video: { facingMode: facing || "user" } }), 12000, "camslow"); }
+      if ((!facing || facing === "user") && !camPref()) rememberCam(s0);
       try { const tr = s0.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.zoom && cap.zoom.min != null) await tr.applyConstraints({ advanced: [{ zoom: cap.zoom.min }] }); } catch (e) {}
       return s0;
     },
@@ -23567,6 +23568,38 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const video = !voiceOnly && /video/.test(blob.type);
     return new Blob([output.target.buffer], { type: (video ? "video/" : "audio/") + (mp4 ? "mp4" : "webm") });
   }
+  // ── which camera to use on a computer with more than one (built-in + webcam) ──
+  // The choice is kept on this device. The video studio saves the camera it opened, so the other recorders use the same one.
+  const CAM_KEY = "ah.cam";
+  function camPref() { try { return localStorage.getItem(CAM_KEY) || ""; } catch (e) { return ""; } }
+  function setCamPref(id) { try { if (id) localStorage.setItem(CAM_KEY, id); else localStorage.removeItem(CAM_KEY); } catch (e) {} }
+  function rememberCam(st) { try { const t = st && st.getVideoTracks()[0], id = t && t.getSettings ? t.getSettings().deviceId : ""; if (id) setCamPref(id); } catch (e) {} }
+  // open the camera: the saved one first (front-facing only), else what the browser picks
+  async function openCam(video, audio, facing) {
+    const id = camPref();
+    if (video && id && (!facing || facing === "user")) {
+      const v = Object.assign({}, video, { deviceId: { exact: id } }); delete v.facingMode;
+      try { return await navigator.mediaDevices.getUserMedia({ video: v, audio }); }
+      catch (e) { if (e && e.name === "NotAllowedError") throw e; if (e && (e.name === "NotFoundError" || e.name === "OverconstrainedError")) setCamPref(""); }
+    }
+    return navigator.mediaDevices.getUserMedia({ video, audio });
+  }
+  // a small "Camera" chooser, shown only on a computer that has two or more cameras
+  function CamPick({ onPick }) {
+    const [list, setList] = useState([]), [sel, setSel] = useState(camPref());
+    useEffect(() => { let alive = true;
+      const load = () => navigator.mediaDevices && navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices().then(d => { if (alive) setList(d.filter(x => x.kind === "videoinput")); }).catch(() => {}) : null;
+      load(); const t = setTimeout(load, 1500);
+      if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", load);
+      return () => { alive = false; clearTimeout(t); if (navigator.mediaDevices && navigator.mediaDevices.removeEventListener) navigator.mediaDevices.removeEventListener("devicechange", load); }; }, []);
+    const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    if (touch || list.length < 2) return null;
+    const cur = list.some(x => x.deviceId === sel) ? sel : "";
+    return html`<select class="chipsel" aria-label="Camera" value=${cur} onChange=${e => { setSel(e.target.value); setCamPref(e.target.value); onPick && onPick(e.target.value); }}>
+      <option value="">Camera: automatic</option>
+      ${list.map((x, i) => html`<option key=${x.deviceId || i} value=${x.deviceId}>${x.label || "Camera " + (i + 1)}</option>`)}</select>`;
+  }
+
   function QaSession({ s, questions: qs0, byName, onClose }) {
     const [questions] = useState(() => qs0.slice().sort((a, b) => (a.at || 0) - (b.at || 0)));   // the oldest first; kept as they were when the session began
     useBack(() => { if (phase !== "rec") { if (phase !== "saving") onClose(); } else if (window.confirm("End the session? What you recorded is kept to save.")) end(); }, true, true);
@@ -23580,7 +23613,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     useEffect(() => () => { try { if (rec.current && rec.current.state !== "inactive") rec.current.stop(); } catch (e) {} (stream.current ? stream.current.getTracks() : []).forEach(t => t.stop()); }, []);
     async function begin() {
       try {
-        const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: cam ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } : false });
+        const st = await openCam(cam ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } : false, { echoCancellation: true, noiseSuppression: true }, "user");
         stream.current = st; if (vref.current && cam) { vref.current.srcObject = st; vref.current.play().catch(() => {}); }
         const types = cam ? ["video/mp4;codecs=avc1,mp4a", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
         const mt = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
@@ -23625,6 +23658,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${phase === "ready" ? html`<div class="sbody"><div class="ed">
           <div class="qsintro"><b>${questions.length} question${questions.length === 1 ? "" : "s"} waiting</b><p class="help">Each question is shown big, for you or a reader to read out (share this screen in your Zoom or Meet so everyone sees it). Answer it, then tap <b>Answered</b>. <b>Skip</b> sends it to the back; <b>Later</b> keeps it for another day. One recording runs the whole time, and at the end each answer is cut out by itself and saved to its question.</p></div>
           <div class="prow"><span class="dcm"><b>Record the camera too</b><small>For clips your media team can post. Answers in the app are saved as voice.</small></span><button class=${"swt" + (cam ? " on" : "")} role="switch" aria-checked=${cam ? "true" : "false"} onClick=${() => setCam(!cam)}><i></i></button></div>
+          ${cam ? html`<div class="prow"><span class="dcm"><b>Which camera</b><small>Pick your webcam if the computer has two.</small></span><${CamPick}/></div>` : null}
           <button class="btn big1" disabled=${!questions.length} onClick=${begin}><${Ic.mic} size=${20}/>Start the session</button></div></div>`
       : phase === "rec" ? html`<div class="qsstage">
           ${cam ? html`<video ref=${vref} class="qscam" muted playsinline autoplay></video>` : null}
@@ -25853,7 +25887,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const qPlan = useMemo(() => { if (!take || !take.qa) return null; let n = 0; return { show: take.qa.filter(x => x.ok && x.keep !== false).map(x => ({ id: x.id, text: x.text, t0: x.t0, t1: x.t1, n: ++n })), drop: take.qa.filter(x => !x.ok || x.keep === false).map(x => [x.t0, x.t1]) }; }, [take]);
     async function cam(f, w) {
       try { if (strm.current) strm.current.getTracks().forEach(t => t.stop());
-        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: { echoCancellation: true, noiseSuppression: true } });
+        const s = await openCam({ facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 } }, { echoCancellation: true, noiseSuppression: true }, f);
         strm.current = s; if (vref.current) { vref.current.srcObject = s; vref.current.play().catch(() => {}); } setErr(""); setCamN(n => n + 1); }
       catch (e) { setErr("The camera didn't open. Allow the camera and microphone for this site, then try again."); }
     }
@@ -25937,7 +25971,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       return html`<div class=${"full strecord qarec" + (wide ? " wide" : " tall")} role="dialog" aria-label="Record your answers">
       <div class="qatop"><button class="iconbtn" onClick=${() => { if (!rec) onClose(); }} disabled=${rec} aria-label="Close"><${Ic.x}/></button>
         ${rec ? html`<span class=${"strec" + (paused ? " paused" : "")}><i></i>${paused ? "Paused · " : ""}${fmtDur(secs)}</span>` : html`<div class="stfmt" role="radiogroup" aria-label="Shape"><button role="radio" aria-checked=${wide ? "true" : "false"} class=${wide ? "on" : ""} onClick=${() => setFmt("wide")}>Video 16:9</button><button role="radio" aria-checked=${!wide ? "true" : "false"} class=${!wide ? "on" : ""} onClick=${() => setFmt("tall")}>Short 9:16</button></div>`}
-        ${rec ? html`<span class="qaleft">${queue.length} left</span>` : html`<button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
+        ${rec ? html`<span class="qaleft">${queue.length} left</span>` : html`<${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/><button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
       <div class="qastage"><div class="qaframe"><video ref=${vref} class=${facing === "user" ? "mirror" : ""} playsinline muted autoplay></video><canvas ref=${qcv} width=${U.UW * (wide ? 0.6667 : 1)} height=${U.UH * (wide ? 0.6667 : 1)}></canvas>
         ${count ? html`<div class="stcount">${count}</div>` : null}
         ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide video</div>` : null}${err ? html`<p class="sterr">${err}</p>` : null}${msg && !rec ? html`<p class="sterr">${msg}</p>` : null}</div></div>
@@ -25959,7 +25993,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide YouTube video</div>` : null}
       <div class="sttop"><button class="iconbtn" onClick=${() => { if (!rec) onClose(); }} aria-label="Close"><${Ic.x}/></button>
         ${rec ? html`<span class=${"strec" + (paused ? " paused" : "")}><i></i>${paused ? "Paused · " : ""}${fmtDur(secs)}${wide ? "" : " / 3:00"}</span>` : html`<div class="stfmt" role="radiogroup" aria-label="Shape"><button role="radio" aria-checked=${!wide ? "true" : "false"} class=${!wide ? "on" : ""} onClick=${() => setFmt("tall")}>Short 9:16</button><button role="radio" aria-checked=${wide ? "true" : "false"} class=${wide ? "on" : ""} onClick=${() => setFmt("wide")}>Video 16:9</button></div>`}
-        ${rec ? null : html`<button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
+        ${rec ? null : html`<${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/><button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
       ${script.trim() && !edit ? html`<div class=${"stprompt" + (hold ? " hold" : "")} ref=${scr} style=${"font-size:" + size + "px"} onClick=${() => setHold(!hold)} title="Tap to hold or carry on scrolling"><div dir="auto">${script}</div><div class="stpad"></div>${hold ? html`<span class="sthold">Held · tap to carry on</span>` : null}</div>` : null}
       ${err ? html`<p class="sterr">${err}</p>` : null}
       ${msg && !rec ? html`<p class="sterr">${msg}</p>` : null}
