@@ -5378,7 +5378,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   // lines of a few words each, for the screen and for a YouTube subtitles file
   function capLines(words) {
     const lines = []; let cur = [];
-    for (const w of words || []) { cur.push(w); const txt = cur.map(x => x[2]).join(" "); if (cur.length >= 7 || txt.length > 38 || /[.!?]$/.test(w[2])) { lines.push(cur); cur = []; } }
+    for (const w of words || []) { cur.push(w); const txt = cur.map(x => x[2]).join(" "); if (cur.length >= 7 || txt.length > 38 || /[.!?؟]$/.test(w[2])) { lines.push(cur); cur = []; } }
     if (cur.length) lines.push(cur);
     return lines;
   }
@@ -16636,7 +16636,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   function vmCapLines(words, mode, tall) {
     const lines = []; let cur = [];
     const pop = mode === "pop" || mode === "hl", maxN = mode === "word" ? 1 : pop ? (tall ? 3 : 4) : tall ? 5 : 7, maxC = pop ? (tall ? 18 : 26) : tall ? 26 : 40;
-    for (const w of words || []) { cur.push(w); const txt = cur.map(x => x[2]).join(" "); if (cur.length >= maxN || txt.length > maxC || /[.!?,]$/.test(w[2])) { lines.push(cur); cur = []; } }
+    for (const w of words || []) { cur.push(w); const txt = cur.map(x => x[2]).join(" "); if (cur.length >= maxN || txt.length > maxC || /[.!?,؟،؛]$/.test(w[2])) { lines.push(cur); cur = []; } }
     if (cur.length) lines.push(cur);
     return lines;
   }
@@ -24875,7 +24875,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     { k: "band", t: "Lesson band", d: "Board video in the middle, title above" },
   ];
   // the ZaMarket look lives in its own file, fetched the first time it's needed
-  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=3"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
+  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=4"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
   const ST_ZM_TAGS = "#shorts #zambia #lusaka #affiliatemarketing #sellonline #zamarket";
   const zmMine = () => !!(store.s.platform || /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || ""));   // the ZaMarket look is offered only to you and ZaMarket's own academy
   const isZmOrg = () => /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || "");
@@ -24960,7 +24960,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       let j = i; while (j + 1 < S.length && S[j + 1][1] - S[i][0] <= maxLen) j++;
       const a = S[i][0], b = S[j][1], len = b - a; if (len < Math.min(15, maxLen * 0.5)) continue;
       const txt = S.slice(i, j + 1).map(s => s[2]).join(" "), n = txt.split(/\s+/).length;
-      const score = n / len * 2 + (/\?/.test(S[i][2]) ? 2 : 0) + (ST_HOOKY.test(S[i][2]) ? 2 : 0) + (/[!?]/.test(txt) ? 0.5 : 0);
+      const score = n / len * 2 + (/[?؟]/.test(S[i][2]) ? 2 : 0) + (ST_HOOKY.test(S[i][2]) ? 2 : 0) + (/[!?]/.test(txt) ? 0.5 : 0);
       C.push({ a, b, score, title: S[i][2].replace(/[.,!?]+$/, "").split(/\s+/).slice(0, 9).join(" "), why: "Lively talking" });
     }
     return stPick(C, want);
@@ -25054,18 +25054,18 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     if (o.caps === "box") {   // a sentence line on a dark band
       let ln = null; for (const l of o.lines) { if (l[0][0] - 0.1 <= t && t <= l[l.length - 1][1] + 0.5) { ln = l; break; } }
       if (!ln) return; const txt = ln.map(w => w[2]).join(" "), rtl = isArT(txt), size = 54 * (o.sz || 1);
-      c.font = "800 " + size + "px " + (rtl ? "Amiri" : "Inter, sans-serif");
+      c.direction = rtl ? "rtl" : "ltr"; c.font = "800 " + size + "px " + (rtl ? "Amiri" : "Inter, sans-serif");
       const L = stWrapWords(c, ln.map(w => ({ t: w[2], a: w[0], b: w[1] })), W * (o.sz < 1 ? 0.62 : 0.84)).slice(0, 2), lh = size * 1.3, hh = L.length * lh + 32, bw = W * (o.sz < 1 ? 0.68 : 0.9), bx = (W - bw) / 2, by = y0 - hh / 2;
       c.fillStyle = "rgba(0,0,0,.62)"; c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, hh, 22) : c.rect(bx, by, bw, hh); c.fill();
       c.textBaseline = "top"; L.forEach((line, li) => { const lw = c.measureText(line.map(w => w.t).join(" ")).width; let x = rtl ? W / 2 + lw / 2 : W / 2 - lw / 2;
         for (const w of line) { const ww = c.measureText(w.t + " ").width; c.fillStyle = t >= w.a && t <= w.b + 0.05 ? hl : "#fff"; c.textAlign = rtl ? "right" : "left"; c.fillText(w.t, x, by + 16 + li * lh); x += rtl ? -ww : ww; } });
-      c.textAlign = "left"; return;
+      c.textAlign = "left"; c.direction = "ltr"; return;
     }
     let g = null; for (let i = 0; i < o.groups.length; i++) { const G = o.groups[i], nx = o.groups[i + 1], end = Math.min(G[G.length - 1][1] + 0.3, nx ? nx[0][0] - 0.02 : 1e9); if (t >= G[0][0] - 0.06 && t <= end) { g = G; break; } }
     if (!g) return;
     const txt = g.map(w => w[2]).join(" "), rtl = isArT(txt), pop = o.caps === "pop", size = (pop ? 88 : 76) * (o.sz || 1);
     const font = (pop ? "900 " : "800 ") + size + "px " + (rtl ? "Cairo, Amiri" : "Inter, sans-serif");
-    c.font = font; c.textBaseline = "middle"; c.lineJoin = "round";
+    c.direction = rtl ? "rtl" : "ltr"; c.font = font; c.textBaseline = "middle"; c.lineJoin = "round";
     const ws = g.map(w => ({ t: rtl ? w[2] : pop ? w[2].toUpperCase() : w[2], a: w[0], b: w[1] }));
     const L = stWrapWords(c, ws, W * (o.sz < 1 ? 0.7 : 0.86)).slice(0, 2), lh = size * 1.22, top = y0 - (L.length - 1) * lh / 2;
     const age = t - g[0][0], s0 = pop ? Math.min(1, 0.86 + Math.max(0, age) * 1.4) : 1;   // the group pops in
@@ -25082,7 +25082,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         x += rtl ? -ww : ww;
       }
     });
-    c.textAlign = "left"; c.textBaseline = "alphabetic";
+    c.textAlign = "left"; c.direction = "ltr"; c.textBaseline = "alphabetic";
   }
   function stHook(c, text, t, W, H, all, y, sz) {
     if (!text) return; const fade = all ? 1 : Math.max(0, Math.min(1, (3.6 - t) / 0.35)); if (fade <= 0) return;

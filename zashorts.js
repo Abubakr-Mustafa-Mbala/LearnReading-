@@ -40,7 +40,7 @@
   function fonts() {
     if (!fontP) fontP = (async () => {
       if (!document.getElementById("zsfont")) { const l = document.createElement("link"); l.id = "zsfont"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"; const p = new Promise(r => { l.onload = l.onerror = r; setTimeout(r, 5000); }); document.head.appendChild(l); await p; }
-      await Promise.all(["500", "700", "800"].map(w => document.fonts.load(w + " 60px 'Plus Jakarta Sans'").catch(() => {})));
+      await Promise.all(["500", "700", "800"].map(w => document.fonts.load(w + " 60px 'Plus Jakarta Sans'").catch(() => {})).concat([document.fonts.load("800 60px Cairo", "سلام").catch(() => {})]));
     })();
     return fontP;
   }
@@ -52,7 +52,7 @@
     c.fillStyle = INK; c.fill(M1, "evenodd"); c.fillStyle = VIO; c.fill(M2, "evenodd"); c.restore();
   }
   function wrap(c, text, w) { const out = []; let ln = ""; for (const x of String(text || "").trim().split(/\s+/)) { const t = ln ? ln + " " + x : x; if (ln && c.measureText(t).width > w) { out.push(ln); ln = x; } else ln = t; } if (ln) out.push(ln); return out; }
-  function fit(c, text, weight, size, min, w, lines) { let L; for (; ; size -= 4) { c.font = weight + " " + size + "px " + FONT; L = wrap(c, text, w); if (size <= min || (L.length <= lines && L.every(l => c.measureText(l).width <= w))) return { size, L: L.slice(0, lines) }; } }
+  function fit(c, text, weight, size, min, w, lines) { let L; const fam = rtlOf(text) ? "Cairo, Amiri" : FONT; for (; ; size -= 4) { c.font = weight + " " + size + "px " + fam; L = wrap(c, text, w); if (size <= min || (L.length <= lines && L.every(l => c.measureText(l).width <= w))) return { size, L: L.slice(0, lines) }; } }
 
   // ---- photos ----
   const pics = {}, waiting = {};
@@ -82,7 +82,7 @@
     for (; ; size -= 6) { c.font = "800 " + size + "px " + (rtl ? "Cairo, Amiri" : FONT); L = [[]]; let w0 = 0; for (const w of g) { const ww = c.measureText(w[2]).width; if (L[L.length - 1].length && w0 + ww > MX) { L.push([]); w0 = 0; } L[L.length - 1].push({ t: w[2], a: w[0], w: ww }); w0 += ww + sp(); } if (size <= least || (L.length <= 2 && L.every(l => l.every(w => w.w <= MX)))) break; }
     L = L.slice(0, 3); let now = null; for (const l of L) for (const w of l) if (t >= w.a - 0.03) now = w;
     const lh = size * 1.32, top = y0 - (L.length - 1) * lh / 2, k = 0.94 + 0.06 * ease((t - g[0][0] + 0.06) / 0.12);
-    c.save(); c.translate(W1 / 2, y0); c.scale(k, k); c.translate(-W1 / 2, -y0); c.textBaseline = "middle"; c.textAlign = "center";
+    c.save(); c.direction = rtl ? "rtl" : "ltr"; c.translate(W1 / 2, y0); c.scale(k, k); c.translate(-W1 / 2, -y0); c.textBaseline = "middle"; c.textAlign = "center";
     L.forEach((l, i) => { const lw = l.reduce((n, w) => n + w.w, 0) + sp() * (l.length - 1), y = top + i * lh; let x = rtl ? W1 / 2 + lw / 2 : W1 / 2 - lw / 2;
       for (const w of l) { const cx = rtl ? x - w.w / 2 : x + w.w / 2; if (w === now) { c.fillStyle = VIO; { const p = o.W ? size * 0.17 : 20; rr(c, cx - w.w / 2 - p, y - size * 0.6, w.w + p * 2, size * 1.2, 24 * Math.min(1, size / 80)); }; c.fill(); } if (o.W) { c.shadowColor = w === now ? "transparent" : "rgba(0,0,0,.75)"; c.shadowBlur = size * 0.3; c.shadowOffsetY = 3; } c.fillStyle = INK; c.fillText(w.t, cx, y + size * 0.03); c.shadowColor = "transparent"; x += (w.w + sp()) * (rtl ? -1 : 1); } });
     c.restore();
@@ -91,17 +91,17 @@
     const k = Math.min(ease((t - v.s) / 0.3), ease((v.e - t) / 0.3)); if (k <= 0) return;
     const x = X, y = 250, w = CW, h = 720; c.save(); c.globalAlpha = k; c.translate(W / 2, y + h / 2); c.scale(0.95 + 0.05 * k, 0.95 + 0.05 * k); c.translate(-W / 2, -(y + h / 2));
     rr(c, x, y, w, h, 60); c.fillStyle = CARD; c.fill(); c.save(); c.clip();
-    const im = v.kind === "photo" ? pics[v.url] : null, txt = String(v.text || "").trim();
+    const im = v.kind === "photo" ? pics[v.url] : null, txt = String(v.text || "").trim(), rtl = rtlOf(txt), fam = rtl ? "Cairo, Amiri" : FONT; c.direction = rtl ? "rtl" : "ltr";
     if (im) {
       const slow = 1 + 0.05 * clamp((t - v.s) / Math.max(1, v.e - v.s), 0, 1); soft(c, im, x, y, w, h);
       c.save(); c.translate(W / 2, y + h / 2); c.scale(slow, slow); c.translate(-W / 2, -(y + h / 2)); contain(c, im, x, y, w, h); c.restore();
-      if (txt) { const F = fit(c, txt, 800, 62, 40, w - 110, 2), hh = F.L.length * F.size * 1.22 + 90, g = c.createLinearGradient(0, y + h - hh - 90, 0, y + h); g.addColorStop(0, "rgba(14,16,19,0)"); g.addColorStop(0.45, "rgba(14,16,19,.82)"); g.addColorStop(1, "rgba(14,16,19,.94)"); c.fillStyle = g; c.fillRect(x, y + h - hh - 90, w, hh + 90); c.font = "800 " + F.size + "px " + FONT; c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "top"; F.L.forEach((l, i) => c.fillText(l, W / 2, y + h - hh + 36 + i * F.size * 1.22)); }
+      if (txt) { const F = fit(c, txt, 800, 62, 40, w - 110, 2), hh = F.L.length * F.size * 1.22 + 90, g = c.createLinearGradient(0, y + h - hh - 90, 0, y + h); g.addColorStop(0, "rgba(14,16,19,0)"); g.addColorStop(0.45, "rgba(14,16,19,.82)"); g.addColorStop(1, "rgba(14,16,19,.94)"); c.fillStyle = g; c.fillRect(x, y + h - hh - 90, w, hh + 90); c.font = "800 " + F.size + "px " + fam; c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "top"; F.L.forEach((l, i) => c.fillText(l, W / 2, y + h - hh + 36 + i * F.size * 1.22)); }
     } else {
       const D = DRAW[v.name] || DRAW.checklist, F = txt ? fit(c, txt, 800, 66, 44, w - 130, 2) : { L: [], size: 0 }, th = F.L.length * F.size * 1.25, s = txt ? 2.35 : 2.9, ah = 190 * s, gap = txt ? 34 : 0, y1 = y + (h - ah - gap - th) / 2, x1 = W / 2 - 150 * s;
       c.save(); c.translate(x1, y1); c.scale(s, s); c.lineWidth = 5; c.lineCap = "round"; c.lineJoin = "round";
       const p = clamp((t - v.s) / 0.8, 0, 1) * D[1].length;   // drawn stroke by stroke
       D[1].forEach((d, i) => { const q = ease(p - i); if (q <= 0) return; c.strokeStyle = d[1] ? VIO : INK; c.setLineDash(q < 1 ? [900 * q, 900] : []); c.stroke(pathOf(d[0])); }); c.restore();
-      c.font = "800 " + F.size + "px " + FONT; c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "top"; F.L.forEach((l, i) => c.fillText(l, W / 2, y1 + ah + gap + i * F.size * 1.25));
+      c.font = "800 " + F.size + "px " + fam; c.fillStyle = INK; c.textAlign = "center"; c.textBaseline = "top"; F.L.forEach((l, i) => c.fillText(l, W / 2, y1 + ah + gap + i * F.size * 1.25));
     }
     c.restore(); c.lineWidth = 2; c.strokeStyle = LINE; rr(c, x, y, w, h, 60); c.stroke(); c.restore();
   }
@@ -111,7 +111,7 @@
     mark(c, X, 92, 118); c.fillStyle = INK; c.font = "700 44px " + FONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(o.academy || "ZaMarket Academy", X + 136, 152);
     const caps = o.groups && o.groups.length, bottom = caps ? 1330 : 1560, hk = o.hook ? (o.all ? 1 : ease((HOOK - t) / 0.35)) : 0;
     let hb = 250;
-    if (o.hook) { const F = fit(c, o.hook, 800, 108, 64, CW, 3); hb = 240 + F.L.length * F.size * 1.13 + 46; if (hk > 0) { const rtl = rtlOf(o.hook); c.save(); c.globalAlpha = hk; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? W - X : X, 240 + i * F.size * 1.13)); c.restore(); } }
+    if (o.hook) { const F = fit(c, o.hook, 800, 108, 64, CW, 3); hb = 240 + F.L.length * F.size * 1.13 + 46; if (hk > 0) { const rtl = rtlOf(o.hook); c.save(); c.direction = rtl ? "rtl" : "ltr"; c.globalAlpha = hk; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? W - X : X, 240 + i * F.size * 1.13)); c.restore(); } }
     const v = (o.vis || []).find(z => t >= z.s && t <= z.e), ck = v ? Math.min(ease((t - v.s) / 0.3), ease((v.e - t) / 0.3)) : 0;
     const top = mix(mix(250, hb, hk), 1010, ck), h = bottom - top;
     c.save(); rr(c, X, top, CW, h, 60); c.fillStyle = CARD; c.fill(); c.clip();
@@ -178,7 +178,7 @@
     const wide = w > h, rtl = rtlOf(text), x = wide ? 120 : X, F = fit(c, text, 800, wide ? 96 : 100, 56, wide ? 1500 : 860, 3), lh = F.size * 1.14, hh = F.L.length * lh, y = (wide ? h - 110 : h - 420) - hh;
     c.save(); c.globalAlpha = k; const g = c.createLinearGradient(0, y - 220, 0, h); g.addColorStop(0, "rgba(14,16,19,0)"); g.addColorStop(0.5, "rgba(14,16,19,.8)"); g.addColorStop(1, "rgba(14,16,19,.94)"); c.fillStyle = g; c.fillRect(0, y - 220, w, h - y + 220);
     c.translate(0, (1 - ease(t / 0.4)) * 40); c.fillStyle = VIO; rr(c, rtl ? w - x - 110 : x, y - 44, 110, 12, 6); c.fill();
-    c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? w - x : x, y + i * lh)); c.restore();
+    c.direction = rtl ? "rtl" : "ltr"; c.font = "800 " + F.size + "px " + (rtl ? "Cairo, Amiri" : FONT); c.fillStyle = INK; c.textBaseline = "top"; c.textAlign = rtl ? "right" : "left"; F.L.forEach((l, i) => c.fillText(l, rtl ? w - x : x, y + i * lh)); c.restore();
   }
   function line(c, p, w, h) { c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(0, h - 10, w, 10); c.fillStyle = VIO; c.fillRect(0, h - 10, w * clamp(p, 0, 1), 10); }
   const OUT = 2.6;
