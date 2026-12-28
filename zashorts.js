@@ -127,10 +127,10 @@
     PG.set(src, P); return P;
   }
   function words(c, o, t, y0, y1) {
-    const P = page(o); if (!P.length) return; let k = 0; while (k + 1 < P.length && t >= P[k + 1].s - 0.12) k++;
+    const P = page(o), LD = o.subs ? 0.1 : 0.2; if (!P.length) return; let k = 0; while (k + 1 < P.length && t >= P[k + 1].s - LD) k++;
     const size = g => { if (g.h) return; g.rtl = rtlOf(g.t); let z = 92; do { z -= 4; c.font = "800 " + z + "px " + (g.rtl ? "Cairo, Amiri" : FONT); g.z = z; g.L = [[]]; let x = 0; const sp = c.measureText(" ").width; for (const q of g.w || g.t.split(/\s+/).map(v => [0, 0, v])) { const w = c.measureText(q[2]).width; if (g.L[g.L.length - 1].length && x + w > CW) { g.L.push([]); x = 0; } g.L[g.L.length - 1].push({ t: q[2], a: q[0], x, w }); x += w + sp; } } while (z > 56 && g.L.length > 5); g.lh = z * (g.rtl ? 1.5 : 1.2); g.A = []; if (g.ar) { c.font = "700 66px Amiri, serif"; g.A = wrap(c, g.ar, CW); } g.h = g.L.length * g.lh + (g.A.length ? g.A.length * 100 + 24 : 0); };
     for (let i = Math.max(0, k - 3); i < Math.min(P.length, k + 4); i++) size(P[i]);
-    const GAP = 74, mid = (y0 + 1500) / 2, m = k ? ease((t - P[k].s + 0.12) / 0.45) : 1, shift = k ? (1 - m) * ((P[k - 1].h + P[k].h) / 2 + GAP) : 0;
+    const GAP = 74, mid = (y0 + 1500) / 2, m = k ? ease((t - P[k].s + LD) / 0.3) : 1, shift = k ? (1 - m) * ((P[k - 1].h + P[k].h) / 2 + GAP) : 0;
     const one = (g, y, a) => {
       if (y > y1 || y + g.h < y0 || a <= 0) return; c.save(); const tone = (r, g2, b) => "rgb(" + [[14, r], [16, g2], [19, b]].map(q => Math.round(q[0] + (q[1] - q[0]) * a)).join(",") + ")"; c.textBaseline = "top"; const R0 = g.rtl ? W - X : X; c.textAlign = g.rtl ? "right" : "left";
       if (g.A.length) { c.font = "700 66px Amiri, serif"; c.fillStyle = tone(194, 200, 208); c.direction = "rtl"; c.textAlign = "right"; g.A.forEach((l, i) => c.fillText(l, W - X, y + i * 100)); y += g.A.length * 100 + 24; c.textAlign = g.rtl ? "right" : "left"; }

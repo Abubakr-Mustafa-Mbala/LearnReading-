@@ -24877,7 +24877,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     { k: "band", t: "Lesson band", d: "Board video in the middle, title above" },
   ];
   // the ZaMarket look lives in its own file, fetched the first time it's needed
-  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=6"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
+  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=7"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
   const ST_ZM_TAGS = "#shorts #zambia #lusaka #affiliatemarketing #sellonline #zamarket";
   const zmMine = () => !!(store.s.platform || /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || ""));   // the ZaMarket look is offered only to you and ZaMarket's own academy
   const isZmOrg = () => /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || "");
@@ -24918,6 +24918,15 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     return vmWav(o, R);
   }
   // Each piece is tried three times, and the pieces already heard are remembered, so "Try again" carries on from where it stopped.
+  // The AI's word times often run into the pause before or after a word. Where the sound is truly silent, the time moves to
+  // where the voice really starts or stops. Kept beside the word (4th and 5th), for subtitles only: cutting never uses it.
+  function stSnap(words, pcm, sr) {
+    const fr = Math.round(sr / 50), n = Math.floor(pcm.length / fr); if (n < 25) return words; const E = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let q = 0; for (let k = 0; k < fr; k += 2) { const v = pcm[i * fr + k]; q += v * v; } E[i] = Math.sqrt(q / Math.ceil(fr / 2)); }
+    const so = Array.from(E).sort((x, y) => x - y), th = Math.max(0.0015, Math.min((so[Math.floor(n * 0.08)] || 0) * 2.2, (so[Math.floor(n * 0.9)] || 0) * 0.12)), Q = []; let on = -1;
+    for (let i = 0; i <= n; i++) { const quiet = i < n && E[i] < th; if (quiet && on < 0) on = i; if (!quiet && on >= 0) { if (i - on >= 13) Q.push([on / 50, i / 50]); on = -1; } }
+    return words.map(w => { let a = w[0], b = w[1]; for (const q of Q) { if (q[1] < a - 0.1 || q[0] > b + 0.1) continue; if (a >= q[0] - 0.12 && a < q[1] && q[1] < b - 0.04) a = q[1]; if (b > q[0] && b <= q[1] + 0.12 && q[0] > a + 0.04) b = q[0]; } return [w[0], w[1], w[2], a, b]; });
+  }
   const stHeard = new Map();
   async function stListen(file, a, b, onP) {
     const PIECE = 60, id = [file.name, file.size, file.lastModified].join("|"), pieces = []; for (let t = a; t < b - 0.3; t += PIECE) pieces.push([t, Math.min(b, t + PIECE)]);
@@ -24930,10 +24939,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         if (P && P.pcm.length >= P.sr * 0.3) {
           sound++; const au = await stSpeechBlob(P.pcm, P.sr), body = { audio: await blobB64(au), type: au.type };
           for (let n = 1; ; n++) { try { words = await transcribe(body); break; } catch (e) { if ((e && (e.code === "nokey" || /quota|billing|api key/i.test(e.msg || ""))) || n >= 3 || stop) throw e; await new Promise(r => setTimeout(r, 1500 * n)); } }
+          try { words = stSnap(words, P.pcm, P.sr); } catch (e) {}
           if (id.length > 4) stHeard.set(key, words);
         } else words = [];
       }
-      res[i] = words.filter(w => w[0] < y - x).map(w => [Math.round((w[0] + x) * 100) / 100, Math.round((w[1] + x) * 100) / 100, w[2]]);
+      res[i] = words.filter(w => w[0] < y - x).map(w => [Math.round((w[0] + x) * 100) / 100, Math.round((w[1] + x) * 100) / 100, w[2]].concat(w.length > 4 ? [w[3] + x, w[4] + x] : []));
       done++; onP && onP(done / pieces.length);
     };
     let next = 0; const lane = async () => { while (next < pieces.length && !stop) { const i = next++; try { await one(i); } catch (e) { stop = stop || e || { code: "failed" }; } } };
@@ -25260,21 +25270,37 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     return { list: same(C.sort((p, q) => p.a - q.a || q.b - p.b)).map(m => ({ a: Math.max(0, m.a), b: Math.min(dur, m.b + 0.35), title: m.title, hook: m.hook, why: m.why, desc: m.desc, tags: m.tags, sure: m.sure })), missed: missed.sort((p, q) => p[0] - q[0]) };
   }
   function trUnits(words) {
-    const U = []; let cur = []; const flush = () => { if (cur.length) { const text = cur.map(w => w[2]).join(" "); U.push({ s: cur[0][0], e: cur[cur.length - 1][1], text, k: cur[0][0].toFixed(2) + "|" + text }); } cur = []; };
-    (words || []).forEach((w, i) => { const nx = words[i + 1]; cur.push(w); const gap = nx ? nx[0] - w[1] : 9; if (!nx || /[.!?؟؛]$/.test(w[2]) || gap > 0.9 || cur.length >= 14 || (cur.length >= 5 && (/[,،:]$/.test(w[2]) || gap > 0.4))) flush(); });
+    const U = [], S = w => (w.length > 4 ? w[3] : w[0]), E = w => (w.length > 4 ? w[4] : w[1]); let cur = [];
+    const flush = () => { if (cur.length) { const text = cur.map(w => w[2]).join(" "); U.push({ s: S(cur[0]), e: E(cur[cur.length - 1]), text, at: cur.map(w => [S(w), E(w), w[2]]), k: cur[0][0].toFixed(2) + "|" + text }); } cur = []; };
+    // a long run with no stop is cut at the longest little pause, best before "and" or "so" (و ف), never in the middle of a phrase
+    const split = () => { let best = 0, k = 0; for (let i = 6; i <= cur.length - 3; i++) { const q = S(cur[i]) - E(cur[i - 1]) + (/^(و|ف)\S{2}/.test(cur[i][2]) || /^(and|but|so|because|then|which|who)$/i.test(cur[i][2]) ? 0.3 : 0) + i * 0.004; if (!k || q > best) { best = q; k = i; } } const rest = cur.slice(k); cur = cur.slice(0, k); flush(); cur = rest; };
+    (words || []).forEach((w, i) => { const nx = words[i + 1]; cur.push(w); const gap = nx ? S(nx) - E(w) : 9; if (!nx || /[.!?؟؛]$/.test(w[2]) || gap > 0.9 || (cur.length >= 5 && (/[,،:]$/.test(w[2]) || gap > 0.4))) flush(); else if (cur.length >= 17) split(); });
     return U;
   }
   const trIn = (U, a, b) => (U || []).filter(u => u.e > a + 0.05 && u.s < b - 0.05);
-  // what shows on the picture: [start, end, English, Arabic], at most two or three short lines at a time
-  function trShow(U, tr, both) {
-    const out = [];
+  // cut a text into pieces at these shares of its length, always between two words
+  function trCut(t, shares) {
+    const ws = t.trim().split(/\s+/), tot = ws.join(" ").length, O = []; let i = 0, len = 0;
+    shares.forEach((f, k) => { const p = []; while (i < ws.length && (k === shares.length - 1 || !p.length || len + ws[i].length / 2 < f * tot)) { len += ws[i].length + 1; p.push(ws[i++]); } O.push(p.join(" ")); });
+    return O;
+  }
+  // what shows on the picture: [start, end, English, Arabic]. Each piece of English sits exactly on the Arabic words it says:
+  // it comes just before the first of them is heard and stays until the last. `shift` moves all of it (seconds).
+  const TR_LEAD = 0.12;
+  function trShow(U, tr, both, shift) {
+    const out = [], max = both ? 70 : 84;
     for (const u of U) {
-      const x = tr[u.k]; if (!x || !String(x.t || "").trim()) continue; const src = x.src || u.text, max = both ? 70 : 84;
-      const ws = x.t.trim().split(/\s+/), n = Math.max(1, Math.ceil(x.t.trim().length / max)), size = Math.ceil(x.t.trim().length / n) + 4, P = []; let cur = "";
-      for (const w of ws) { if (cur && (cur + " " + w).length > size && P.length < n - 1) { P.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; } P.push(cur);
-      const aw = src.split(/\s+/), tot = P.reduce((q, z) => q + z.length, 0); let done = 0;
-      P.forEach(z => { const f0 = done / tot; done += z.length; const f1 = done / tot; out.push([u.s + (u.e - u.s) * f0, u.s + (u.e - u.s) * f1, z, both ? aw.slice(Math.round(aw.length * f0), Math.round(aw.length * f1)).join(" ") : ""]); });
+      const x = tr[u.k]; if (!x || !String(x.t || "").trim()) continue; const src = String(x.src || u.text).trim(), aw = src.split(/\s+/), W = u.at, N = W.length, t = x.t.trim().replace(/\s+/g, " "); let P = [];   // [English, up to which word]
+      if (x.p && x.p.length) { const n = x.n || N, tot = x.p.map(q => q[0]).join(" "), same = tot.replace(/\s+/g, " ") === t; let c = 0; const T = same ? x.p.map(q => q[0]) : trCut(t, x.p.map(q => (c += q[0].length + 1) / (tot.length + 1))); x.p.forEach((q, i) => P.push([T[i], n === N ? q[1] : Math.max(1, Math.round(q[1] / n * N))])); }
+      else P = [[t, N]];
+      // a piece too quick to read joins its neighbour; one too long for the screen is cut where the words are
+      const M = []; let from = 0; for (const [pi, [z, to]] of P.entries()) { const l = M[M.length - 1], e = Math.min(N, Math.max(to, from)); if (!z) { if (l) l.to = Math.max(l.to, e); from = Math.max(from, e); continue; } if (l && (e <= from || ((W[l.to - 1][1] - W[l.from][0] < 1 || (W[e - 1][1] - W[from][0] < 0.7 && (pi === P.length - 1 || !/[.,!?;:،]$/.test(l.z)))) && (l.z + " " + z).length <= max))) { l.z += " " + z; l.to = Math.max(l.to, e); } else M.push({ z, from: Math.min(from, N - 1), to: Math.max(e, Math.min(from, N - 1) + 1) }); from = Math.max(from, e); }
+      for (const m of M) {
+        const n = Math.min(m.to - m.from, Math.max(1, Math.ceil(m.z.length / max))), Z = n > 1 ? trCut(m.z, Array.from({ length: n }, (_, i) => (i + 1) / n)) : [m.z]; let f = m.from;
+        Z.forEach((z, i) => { const g = i === n - 1 ? m.to : Math.max(f + 1, m.from + Math.round((m.to - m.from) * (i + 1) / n)); if (z) out.push([W[f][0] - TR_LEAD + (shift || 0), W[g - 1][1] + (shift || 0), z, both ? aw.slice(Math.round(aw.length * f / N), Math.round(aw.length * g / N)).join(" ") : ""]); f = g; });
+      }
     }
+    for (let i = 0; i + 1 < out.length; i++) if (out[i][1] > out[i + 1][0]) out[i][1] = Math.max(out[i][0] + 0.05, out[i + 1][0]);
     return out;
   }
   async function trFetch(lines, before) {
@@ -25284,12 +25310,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     if (!r || !r.ok || !Array.isArray(j.talk) || j.talk.length !== lines.length) throw { code: (j && j.error) || "failed", msg: (j && j.msg) || "" };
     return j.talk;
   }
-  async function trAll(U, need, onOne) {   // 20 at a time, each try twice, and what's done stays done
-    for (let i = 0; i < need.length; i += 20) {
-      const part = need.slice(i, i + 20), at = U.indexOf(part[0]), before = U.slice(Math.max(0, at - 6), at).map(u => u.text).join(" "); let R = null;
-      for (let n = 1; !R; n++) { try { R = await trFetch(part.map(u => u.text), before); } catch (e) { if (e.code === "nokey" || e.code === "owner only" || n >= 2) throw e; await new Promise(z => setTimeout(z, 1200)); } }
+  async function trAll(U, need, onOne) {   // 8 at a time, each try twice, and what's done stays done
+    let next = 0, bad = null; const lane = async () => { while (next < need.length && !bad) {
+      const part = need.slice(next, next += 8), at = U.indexOf(part[0]), before = U.slice(Math.max(0, at - 6), at).map(u => u.text).join(" "); let R = null;
+      for (let n = 1; !R; n++) { try { R = await trFetch(part.map(u => u.text), before); } catch (e) { if (e.code === "nokey" || e.code === "owner only" || n >= 2) { bad = e; return; } await new Promise(z => setTimeout(z, 1200)); } }
       const add = {}; part.forEach((u, j) => { add[u.k] = R[j]; }); onOne(add);
-    }
+    } };
+    await Promise.all([lane(), lane(), lane()]); if (bad) throw bad;
   }
   function stSub(c, subs, t, W, H, y0, sz, both) {
     if (!subs || !subs.length) return; let x = null; for (let i = 0; i < subs.length; i++) { const q = subs[i], nx = subs[i + 1], end = Math.min(q[1] + 0.7, nx ? nx[0] - 0.01 : 1e9); if (t >= q[0] - 0.05 && t <= end) { x = q; break; } } if (!x) return;
@@ -25303,10 +25330,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     c.direction = "ltr"; c.font = "700 " + size + "px Inter, sans-serif"; c.fillStyle = "#fff"; L.forEach((l, i) => c.fillText(l, W / 2, y + (lh - size) / 2 + i * lh)); c.restore();
   }
   // checking it: every line of this Short, the Arabic and its English, to correct
-  function StTrans({ units, tr, put, redo, busy, err, again, onSeek, a }) {
+  function StTrans({ units, tr, put, redo, busy, err, again, onSeek, a, shift, setShift }) {
     const [one, setOne] = useState(null), bad = units.filter(u => tr[u.k] && (tr[u.k].kind || !tr[u.k].sure)).length;
     return html`<div class="field sttr"><label>The translation</label>
-      ${busy ? html`<p class="help" role="status">Translating…</p>` : err ? html`<div class="sthear" role="alert"><b>Not translated yet</b><p>${err}</p></div><button class="btn sec slim" onClick=${again}>Try again</button>` : html`<p class="help">Read it against the Arabic before you post: these are a scholar's words.${bad ? " Check the " + (bad === 1 ? "marked line" : bad + " marked lines") + " with extra care." : ""}</p>`}
+      ${busy ? html`<p class="help" role="status">Translating…</p>` : err ? html`<div class="sthear" role="alert"><b>Not translated yet</b><p>${err}</p></div><button class="btn sec slim" onClick=${again}>Try again</button>` : html`<p class="help">Read it against the Arabic before you post: these are a scholar's words.${bad ? " Check the " + (bad === 1 ? "marked line" : bad + " marked lines") + " with extra care." : ""}</p>
+        <div class="prow"><span class="dcm"><b>Timing</b><small>${Math.abs(shift) < 0.05 ? "The English comes with his words. If it's behind him, tap Earlier." : Math.abs(shift).toFixed(1) + " seconds " + (shift < 0 ? "earlier" : "later")}</small></span><button class="chip2" disabled=${shift <= -1.95} onClick=${() => setShift(Math.round((shift - 0.2) * 10) / 10)}>Earlier</button><button class="chip2" disabled=${shift >= 1.95} onClick=${() => setShift(Math.round((shift + 0.2) * 10) / 10)}>Later</button></div>`}
       ${units.map(u => { const x = tr[u.k]; if (!x) return null; const src = x.src == null ? u.text : x.src; return html`<div key=${u.k} class=${"trow" + (x.kind || !x.sure ? " mark" : "")}>
         <div class="trtop"><button class="chip2" onClick=${() => onSeek(u.s)}>▶ ${fmtDur(Math.max(0, u.s - a))}</button>${x.kind === "quran" ? html`<small>Ayah: use a published translation</small>` : x.kind === "hadith" ? html`<small>Hadith: check the wording</small>` : !x.sure ? html`<small>May be misheard</small>` : null}</div>
         <textarea class="qain trar" dir="rtl" rows=${Math.max(1, Math.ceil(src.length / 28))} value=${src} aria-label="What is said" onInput=${e => put(u.k, { src: e.target.value })}></textarea>
@@ -25484,20 +25512,20 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     const [speed0, setSpeed0] = useState(() => { const v = +stLs("rc.stFast", 1); return ST_FAST.includes(v) ? v : 1; }), speed = lec ? Math.min(speed0, 1.1) : speed0, setSpeed = v => { setSpeed0(v); stLsSet("rc.stFast", v); };   // a scholar is never rushed
     const org = store.s.orgInfo, academy = org && org.name && org.name !== "My classes" ? org.name : "Al-Halaqa";
     // the translation: only the parts being made are translated
-    const trOn = !zm && !!L.tr && stCanAi(), [tr, setTr] = useState({}), trR = useRef({}), [trBusy, setTrBusy] = useState(false), [trErr, setTrErr] = useState(""), trGo = useRef(null), units = useMemo(() => trUnits(words), [words]);
+    const trOn = !zm && !!L.tr && stCanAi(), [tr, setTr] = useState({}), trR = useRef({}), [trBusy, setTrBusy] = useState(false), [trErr, setTrErr] = useState(""), trGo = useRef(null), units = useMemo(() => trUnits(words), [words]), [trShift, setTrShift] = useState(0);
     const trAdd = p => { trR.current = Object.assign({}, trR.current, p); setTr(trR.current); }, trPut = (k, p) => trAdd({ [k]: Object.assign({}, trR.current[k], p) });
     const trDo = (list) => { const run = (trGo.current || Promise.resolve()).catch(() => {}).then(async () => { const need = units.filter(u => !trR.current[u.k] && list.some(m => u.e > m.a + 0.05 && u.s < m.b - 0.05)); if (!need.length) return; setTrBusy(true); setTrErr(""); try { await trAll(units, need, trAdd); } finally { setTrBusy(false); } }); trGo.current = run; return run; };
     const trSay = e => (e && (e.code === "nokey" || e.code === "owner only") ? stAiErr(e) : /quota|billing/i.test((e && e.msg) || "") ? "The OpenAI account has no credit left. Add credit at platform.openai.com, then try again." : "The translation didn't come through. Check the internet and try again. It carries on from where it stopped.");
     const trRedo = async (u, src) => { try { const at = units.indexOf(u), R = await trFetch([src], units.slice(Math.max(0, at - 4), at).map(x => x.text).join(" ")); trPut(u.k, Object.assign({}, R[0], { src, of: src })); } catch (e) { toast(trSay(e)); } };
     const cur0 = mom[open]; useEffect(() => { if (trOn && step === "moments" && cur0 && units.length) { const id = setTimeout(() => trDo([cur0]).catch(e => setTrErr(trSay(e))), 500); return () => clearTimeout(id); } }, [trOn, step, open, units, cur0 && cur0.a, cur0 && cur0.b]);
-    const subsOf = m => (trOn ? trShow(trIn(units, m.a, m.b), trR.current, L.tr === "both") : null), curSubs = useMemo(() => (cur0 ? subsOf(cur0) : null), [trOn, L.tr, units, tr, cur0 && cur0.a, cur0 && cur0.b]);
+    const subsOf = m => (trOn ? trShow(trIn(units, m.a, m.b), trR.current, L.tr === "both", trShift) : null), curSubs = useMemo(() => (cur0 ? subsOf(cur0) : null), [trOn, L.tr, units, tr, trShift, cur0 && cur0.a, cur0 && cur0.b]);
     useEffect(() => { if (step === "pick") classRec.all("recs").then(l => setRecs(l.filter(r => r.status !== "recording").sort((x, y) => y.startedAt - x.startedAt).slice(0, 30))).catch(() => setRecs([])); }, [step]);
     async function fromRec(r) {
       try { const parts = await classRec.chunks(r.id); if (!parts.length) throw 0; let f = new File(parts, recFileName(r), { type: r.mime || "video/webm" });
         if (!r.fixed) { setMsg("Getting the video ready…"); f = await fixVideo(f, () => {}).then(bl => new File([bl], f.name, { type: bl.type })).catch(() => f); setMsg(""); }
         await useFile(f, r.title || "Recording"); } catch (e) { toast("That recording is empty."); }
     }
-    async function useFile(f, title) {
+    async function useFile(f, title) { setTrShift(0);
       const dur = await new Promise(res => { const v = document.createElement("video"), u = URL.createObjectURL(f); v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => { const d = v.duration; URL.revokeObjectURL(u); res(isFinite(d) ? d : 0); }; v.onerror = () => { URL.revokeObjectURL(u); res(0); }; v.src = u; });
       let d = dur; if (!d) { try { const MB = await loadMux(); d = await new MB.Input({ source: new MB.BlobSource(f), formats: MB.ALL_FORMATS }).computeDuration(); } catch (e) {} }
       if (!d) { toast("This phone can't open that video. Try another copy of it."); return; }
@@ -25623,7 +25651,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
               <div class="stnudge"><span>Start ${fmtDur(M.a)}</span><button class="chip2" onClick=${() => upd(open, { a: Math.max(0, M.a - 1) })}>−1s</button><button class="chip2" onClick=${() => upd(open, { a: Math.min(M.b - 5, M.a + 1) })}>+1s</button>
                 <span>End ${fmtDur(M.b)}</span><button class="chip2" onClick=${() => upd(open, { b: Math.max(M.a + 5, M.b - 1) })}>−1s</button><button class="chip2" onClick=${() => upd(open, { b: Math.min(src.dur, M.b + 1) })}>+1s</button></div>
               ${!zm && stCanAi() && words && words.length ? html`<div class="field"><label>Words on the video</label><div class="seg" role="radiogroup" aria-label="Words on the video">${ST_TR.map(([k, t]) => html`<button key=${k} role="radio" aria-checked=${(L.tr || "") === k ? "true" : "false"} class=${(L.tr || "") === k ? "on" : ""} onClick=${() => setL({ tr: k })}>${t}</button>`)}</div></div>` : null}
-              ${trOn && words && words.length ? html`<${StTrans} key=${"tr" + M.id} a=${M.a} units=${trIn(units, M.a, M.b)} tr=${tr} put=${trPut} redo=${trRedo} busy=${trBusy} err=${trErr} again=${() => trDo([M]).catch(e => setTrErr(trSay(e)))} onSeek=${t => setSeek({ t })}/>` : null}
+              ${trOn && words && words.length ? html`<${StTrans} key=${"tr" + M.id} a=${M.a} units=${trIn(units, M.a, M.b)} tr=${tr} put=${trPut} redo=${trRedo} shift=${trShift} setShift=${setTrShift} busy=${trBusy} err=${trErr} again=${() => trDo([M]).catch(e => setTrErr(trSay(e)))} onSeek=${t => setSeek({ t })}/>` : null}
               ${zm ? html`<${ZmEdit} key=${M.id} m=${M} words=${words} setWords=${setWords} upd=${p => upd(open, p)} tref=${tref} onSeek=${t => setSeek({ t })}/>
                 <div class="field"><label>The lesson video</label><div class="seg"><button class=${L.fit !== "fill" ? "on" : ""} onClick=${() => setL({ fit: "whole" })}>Show all of it</button><button class=${L.fit === "fill" ? "on" : ""} onClick=${() => setL({ fit: "fill" })}>Fill the space</button></div></div>` : null}
               ${L.look === "fill" || (zm && L.fit === "fill") ? html`<div class="field"><label>What stays in the picture (for a wide video)</label><input type="range" min="0" max="1" step="0.05" value=${L.focus} onInput=${e => setL({ focus: +e.target.value })}/><div class="strange"><small>Left</small><small>Middle</small><small>Right</small></div></div>` : null}
