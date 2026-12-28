@@ -2086,7 +2086,7 @@ details.script>div{white-space:pre-wrap;margin-top:6px;max-height:30vh;overflow:
 .qsq small{color:#E2B04F;font:700 13px var(--font);letter-spacing:.08em;text-transform:uppercase}.qsq p{margin:0;font:700 clamp(26px,5.4vw,52px)/1.25 Fraunces,Georgia,serif}.qsq p.ar{font-family:Amiri,serif;line-height:1.7}
 .qsq.done{background:var(--card);color:var(--ink);border:1px dashed var(--line)}.qsq.done p{font-size:26px}
 .qsbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.qsbar .big{width:56px;height:56px}
-.qscam{position:absolute;right:24px;top:24px;width:min(30vw,220px);aspect-ratio:4/3;object-fit:cover;border-radius:14px;transform:scaleX(-1);z-index:2;box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
+.qscam{position:absolute;right:24px;top:24px;width:min(30vw,220px);aspect-ratio:4/3;object-fit:cover;border-radius:14px;z-index:2;box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
 .qsrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.qsrow .dcm{flex:1;min-width:0}
 .qsintro{display:flex;flex-direction:column;gap:6px}.btn.big1{min-height:54px;font-size:17px}
 
@@ -25168,6 +25168,13 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     L.forEach((l, i) => c.fillText(l.map(w => w.t).join(" "), W / 2, y + 22 + i * lh));
     c.restore();
   }
+  // a mirrored copy of a camera frame (one canvas, reused), so a flipped take is saved exactly as it was seen
+  const stMirCv = document.createElement("canvas");
+  function stMir(src) {
+    const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (!w || !h) return src;
+    if (stMirCv.width !== w || stMirCv.height !== h) { stMirCv.width = w; stMirCv.height = h; }
+    const x = stMirCv.getContext("2d"); x.setTransform(-1, 0, 0, 1, w, 0); x.drawImage(src, 0, 0, w, h); x.setTransform(1, 0, 0, 1, 0, 0); return stMirCv;
+  }
   function stFrame(c, fc, o, W, H, z, bg) {
     const fw = fc.videoWidth || fc.width, fh = fc.videoHeight || fc.height; if (!fw || !fh) return { y: H * 0.66 };
     const wide = W > H;
@@ -25273,7 +25280,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         for await (const w of sink.canvases(f0 + a + x, f0 + a + y)) {
           const ts = Math.round(((w.timestamp - f0 - a - x) / SP + oo0) * 1e6) / 1e6; if (ts < oo0 - 0.001 || ts <= last || ts >= total) continue;
           if (last >= 0 && ts - last < 1 / 30 - 1e-4) continue; last = ts;
-          draw(w.canvas, ts);
+          draw(o.flipCam ? stMir(w.canvas) : w.canvas, ts);
           await vsrc.add(ts, Math.min(1 / 30, total - ts), { keyFrame: n++ % 60 === 0 });
           if (n % 8 === 0) { onP && onP(Math.min(0.99, ts / total)); await yieldUi(); }
         }
@@ -25514,14 +25521,14 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
               const k = W / 1080; c.setTransform(k, 0, 0, k, 0, 0); const now = performance.now();
               if (t >= b - a - 0.03 && L.end !== false && !v.paused && !endAt.current) { endAt.current = now; v.pause(); }
               if (endAt.current) { const e = (now - endAt.current) / 1000; zs.ending(c, e, lec ? { brand: "halaqa", who: whoR } : {}); if (e > zs.END) { endAt.current = 0; v.currentTime = a; v.play().then(() => setPlay(true)).catch(() => {}); } }
-              else { if (t > b - a) v.currentTime = a; zs.frame(c, v, { brand: lec ? "halaqa" : "", faceless: lec && !!L.faceless, who: whoR, subs: relSubs, both: L.tr === "both", hook, all: lec || L.hookAll, focus: L.focus, fit: L.fit, total: b - a, end: L.end !== false, groups: relSubs ? null : zplan.groups, vis: lec ? [] : zplan.vis }, Math.max(0, t)); }
+              else { if (t > b - a) v.currentTime = a; zs.frame(c, L.flipCam ? stMir(v) : v, { brand: lec ? "halaqa" : "", faceless: lec && !!L.faceless, who: whoR, subs: relSubs, both: L.tr === "both", hook, all: lec || L.hookAll, focus: L.focus, fit: L.fit, total: b - a, end: L.end !== false, groups: relSubs ? null : zplan.groups, vis: lec ? [] : zplan.vis }, Math.max(0, t)); }
             }
             raf = requestAnimationFrame(tick); return;
           }
           if (t > b - a) { v.currentTime = a; }
           c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
           const bg = { tiny: cref.tiny || (cref.tiny = Object.assign(document.createElement("canvas"), { width: wide ? 48 : 27, height: wide ? 27 : 48 })), band: cref.band || (cref.band = (() => { const x = document.createElement("canvas"); x.width = W; x.height = H; const g = x.getContext("2d"); const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, zmMine() ? "#0E1013" : "#132B4E"); gr.addColorStop(1, zmMine() ? "#0E1013" : "#0B1728"); g.fillStyle = gr; g.fillRect(0, 0, W, H); return x; })()) };
-          const band = L.look === "band" && !wide, at = stFrame(c, v, L, W, H, 1, bg), k = W / U.UW; c.setTransform(k, 0, 0, k, 0, 0);
+          const band = L.look === "band" && !wide, at = stFrame(c, L.flipCam ? stMir(v) : v, L, W, H, 1, bg), k = W / U.UW; c.setTransform(k, 0, 0, k, 0, 0);
           if (qa && qB && qB.zs) { qaFrame(c, { qa, hook, mark: L.logo !== false, total: b - a }, t, U.UW, U.UH, qB); raf = requestAnimationFrame(tick); return; }
           if (band) postMark(c, 540, 170, 56, stAcc(), null); else if (L.logo) { if (qa) qaMark(c, U.UW, U.UH, qB, null); else postMark(c, U.UW - 80, 90, wide ? 34 : 40, stAcc(), null); }
           if (qa) { const x = qaAt(qa, t); if (x) qaCard(c, x, t, U.UW, U.UH, qB); }
@@ -25866,7 +25873,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
   function StudioRecorder({ idea, fmt0, fileIn, onClose, onMade, onAuto, qa, onAnswered }) {   // qa: the questions to answer on camera
     const vref = useRef(null), strm = useRef(null), mr = useRef(null), scr = useRef(null), t0 = useRef(0), rid = useRef(null), q = useRef(Promise.resolve()), sq = useRef(0);
     const [fmt, setFmt] = useState(fmt0 || (idea && idea.fmt) || "tall"), wide = fmt === "wide", MAX = wide || qa ? 3600 : 180;
-    const [script, setScript] = useState(() => (idea && idea.script) || stLs("rc.stScript", "")), [facing, setFacing] = useState("user"), [err, setErr] = useState("");
+    const [script, setScript] = useState(() => (idea && idea.script) || stLs("rc.stScript", "")), [facing, setFacing] = useState("user"), [err, setErr] = useState(""), [mir, setMir] = useState(() => { try { return localStorage.getItem("vm.mirror") !== "0"; } catch (e) { return true; } }), mirAt = useRef(false);
     const [count, setCount] = useState(0), [rec, setRec] = useState(false), [secs, setSecs] = useState(0), [take, setTake] = useState(null), [speed, setSpeed] = useState(() => stLs("rc.stSpeed", 1)), [size, setSize] = useState(() => stLs("rc.stSize", 30)), [edit, setEdit] = useState(!qa && !((idea && idea.script) || stLs("rc.stScript", "")));
     const [L0, setL0] = useStLookFor(fmt), zmQ = !!qa && isZmOrg(), [Lz, setLz] = useState(() => Object.assign({ look: "fill", caps: "pop", hl: ST_HL[0], cut: true, zoom: false, bar: false, logo: true, hookAll: false, focus: 0.5, end: true }, stLs("rc.qaLook", {}))), L = zmQ ? Lz : qa && (L0.look === "zamarket" || L0.look === "band") ? Object.assign({}, L0, { look: "fill" }) : L0, setL = zmQ ? p => { const n = Object.assign({}, Lz, p); setLz(n); stLsSet("rc.qaLook", n); } : setL0, [hook, setHook] = useState((idea && idea.title) || ""), [prog, setProg] = useState(null), [msg, setMsg] = useState(""), [out, setOut] = useState(null), [kit, setKit] = useState(null), [portrait, setPortrait] = useState(() => innerHeight > innerWidth);
     useBack(() => { if (rec) return; if (take && !out && !confirm("Leave without making anything? The take stays in Your videos.")) return; onClose(); }, true);
@@ -25920,9 +25927,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         let f = new File(parts, (wide ? "video." : "short.") + (type.includes("mp4") ? "mp4" : "webm"), { type }), fixed = type.includes("mp4");
         if (!fixed) { setMsg("Getting the video ready…"); try { const bl = await fixVideo(f, () => {}); f = new File([bl], f.name, { type: bl.type }); } catch (e) {} setMsg(""); }
         try { const r = await classRec.get("recs", id); if (r) await classRec.put("recs", Object.assign(r, { secs: secs2, size: f.size })); } catch (e) {}
-        setTake({ file: f, url: URL.createObjectURL(f), secs: secs2, id, qa: qa ? log.current.slice() : null });
+        setTake({ file: f, url: URL.createObjectURL(f), secs: secs2, id, qa: qa ? log.current.slice() : null, flip: mirAt.current });
         if (strm.current) strm.current.getTracks().forEach(t => t.stop());
       };
+      mirAt.current = facing === "user" && mir;
       t0.current = Date.now(); endAt.current = 0; pz.current = { at: 0, total: 0 }; setPaused(false); setHold(false); setSecs(0); m.start(2000); setRec(true);
     }
     const endAt = useRef(0);
@@ -25936,7 +25944,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         const needWords = L.caps !== "off" || wide;
         if (needWords && stCanAi()) { setMsg(wide ? "Listening (for captions, chapters and the post kit)…" : "Writing the captions from your voice…"); try { W = await stListen(take.file, 0, take.secs + 1, p => setProg(p * 0.3)); if (qB.zs) W = qB.zs.fixNames(W); } catch (e) { if (qPlan && L.caps !== "off" && !confirm("No captions: " + stHearErr(e) + "\n\nMake the video without captions? Cancel to try again.")) { setProg(null); setMsg(""); return; } if (!qPlan) toast("No captions this time. " + stHearErr(e)); } }
         setMsg(wide ? "Polishing your video…" : "Making your Short…"); const logo = L.logo ? await postLogo(store.s.orgInfo).catch(() => null) : false, org = store.s.orgInfo;
-        const blob = await studioRender(take.file, 0, take.secs + 1, Object.assign({}, L, { fmt, look: L.look === "band" ? "fill" : L.look, words: L.caps === "off" ? [] : W, hook: hook.trim(), logo: L.logo ? logo : false, academy: org && org.name }, qPlan ? { qa: qPlan.show, drop: qPlan.drop, qaZm: !!qB.zs } : {}), (p, m) => { if (m) setMsg(m); setProg(0.3 + p * 0.7); });
+        const blob = await studioRender(take.file, 0, take.secs + 1, Object.assign({}, L, { fmt, flipCam: !!take.flip, look: L.look === "band" ? "fill" : L.look, words: L.caps === "off" ? [] : W, hook: hook.trim(), logo: L.logo ? logo : false, academy: org && org.name }, qPlan ? { qa: qPlan.show, drop: qPlan.drop, qaZm: !!qB.zs } : {}), (p, m) => { if (m) setMsg(m); setProg(0.3 + p * 0.7); });
         const title = hook.trim() || (idea && idea.title) || (qa ? "Questions and answers" : wide ? "My video" : "My Short"), id = await stKeep(blob, title, { shape: fmt, kit: { title }, words: W.slice(0, 20000) });
         if (!fileIn) { if (!wide) await dropTake(); else await keepTake(title + " (as recorded)"); }
         setOut({ id, blob, url: URL.createObjectURL(blob), title, words: W, secs: blob.secs }); onMade && onMade(id);
@@ -25953,7 +25961,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${kit ? html`<${PostKit} k=${kit} onClose=${() => setKit(null)}/>` : null}</div>`;
     if (take) return html`<div class="full studio stfull" role="dialog" aria-label="Your take"><div class="fhead"><span>Your take · ${fmtDur(take.secs)}</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody stbody"><div class=${"stmom" + (wide ? " wide" : "")}>
-        <div class="stmomprev"><${StPreview} file=${take.file} a=${0} b=${take.secs} fmt=${fmt} L=${Object.assign({}, L, { look: L.look === "band" ? "fill" : L.look })} hook=${hook} words=${[]} safe=${!wide} qa=${qPlan ? qPlan.show : null} qB=${qB}/></div>
+        <div class="stmomprev"><${StPreview} file=${take.file} a=${0} b=${take.secs} fmt=${fmt} L=${Object.assign({}, L, { look: L.look === "band" ? "fill" : L.look, flipCam: !!take.flip })} hook=${hook} words=${[]} safe=${!wide} qa=${qPlan ? qPlan.show : null} qB=${qB}/></div>
         <div class="stmomside">
           ${prog != null ? html`<div class="card"><b>${msg}</b><div class="stbar"><i style=${"width:" + Math.round(prog * 100) + "%"}></i></div><p class="help">${Math.round(prog * 100)}%. Keep this screen open.${wide && take.secs > 300 ? " A long video takes a while: about as long as the video itself on a computer." : ""}</p></div>` : html`
           <div class="field"><label for="sthk">${wide ? "Title card (shown big for the first 3 seconds, optional)" : "Hook on screen (first 3 seconds)"}</label><input id="sthk" dir="auto" maxlength="80" value=${hook} placeholder=${qa ? "e.g. Your questions, answered" : wide ? "e.g. Learn the Arabic alphabet in 10 minutes" : "e.g. 3 things that break your wudu"} onInput=${e => setHook(e.target.value)}/></div>
@@ -25971,8 +25979,8 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       return html`<div class=${"full strecord qarec" + (wide ? " wide" : " tall")} role="dialog" aria-label="Record your answers">
       <div class="qatop"><button class="iconbtn" onClick=${() => { if (!rec) onClose(); }} disabled=${rec} aria-label="Close"><${Ic.x}/></button>
         ${rec ? html`<span class=${"strec" + (paused ? " paused" : "")}><i></i>${paused ? "Paused · " : ""}${fmtDur(secs)}</span>` : html`<div class="stfmt" role="radiogroup" aria-label="Shape"><button role="radio" aria-checked=${wide ? "true" : "false"} class=${wide ? "on" : ""} onClick=${() => setFmt("wide")}>Video 16:9</button><button role="radio" aria-checked=${!wide ? "true" : "false"} class=${!wide ? "on" : ""} onClick=${() => setFmt("tall")}>Short 9:16</button></div>`}
-        ${rec ? html`<span class="qaleft">${queue.length} left</span>` : html`<${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/><button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
-      <div class="qastage"><div class="qaframe"><video ref=${vref} class=${facing === "user" ? "mirror" : ""} playsinline muted autoplay></video><canvas ref=${qcv} width=${U.UW * (wide ? 0.6667 : 1)} height=${U.UH * (wide ? 0.6667 : 1)}></canvas>
+        ${rec ? html`<span class="qaleft">${queue.length} left</span>` : html`<button class=${"chip" + (mir ? " on" : "")} title="Flip the picture left to right. What you see is what is saved." onClick=${() => { const v = !mir; setMir(v); try { localStorage.setItem("vm.mirror", v ? "1" : "0"); } catch (e) {} }}>↔ ${mir ? "Flipped (mirror)" : "Not flipped"}</button><${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/>${typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? html`<button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Front or back camera"><${Ic.swap}/></button>` : null}`}</div>
+      <div class="qastage"><div class="qaframe"><video ref=${vref} class=${facing === "user" && mir ? "mirror" : ""} playsinline muted autoplay></video><canvas ref=${qcv} width=${U.UW * (wide ? 0.6667 : 1)} height=${U.UH * (wide ? 0.6667 : 1)}></canvas>
         ${count ? html`<div class="stcount">${count}</div>` : null}
         ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide video</div>` : null}${err ? html`<p class="sterr">${err}</p>` : null}${msg && !rec ? html`<p class="sterr">${msg}</p>` : null}</div></div>
       <div class="qactl"><div class="stmeter" aria-hidden="true"><i style=${"width:" + Math.min(100, Math.round(lvl * 160)) + "%"} class=${lvl > 0.85 ? "loud" : ""}></i></div>
@@ -25989,11 +25997,11 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         <button class="btn" onClick=${() => setQOpen(false)}>Done</button></div></div>` : null}
     </div>`; }
     return html`<div class=${"full strecord" + (wide ? " wide" : "")} role="dialog" aria-label="Record">
-      <video ref=${vref} class=${"stcam" + (facing === "user" ? " mirror" : "")} playsinline muted autoplay></video>
+      <video ref=${vref} class=${"stcam" + (facing === "user" && mir ? " mirror" : "")} playsinline muted autoplay></video>
       ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide YouTube video</div>` : null}
       <div class="sttop"><button class="iconbtn" onClick=${() => { if (!rec) onClose(); }} aria-label="Close"><${Ic.x}/></button>
         ${rec ? html`<span class=${"strec" + (paused ? " paused" : "")}><i></i>${paused ? "Paused · " : ""}${fmtDur(secs)}${wide ? "" : " / 3:00"}</span>` : html`<div class="stfmt" role="radiogroup" aria-label="Shape"><button role="radio" aria-checked=${!wide ? "true" : "false"} class=${!wide ? "on" : ""} onClick=${() => setFmt("tall")}>Short 9:16</button><button role="radio" aria-checked=${wide ? "true" : "false"} class=${wide ? "on" : ""} onClick=${() => setFmt("wide")}>Video 16:9</button></div>`}
-        ${rec ? null : html`<${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/><button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
+        ${rec ? null : html`<button class=${"chip" + (mir ? " on" : "")} title="Flip the picture left to right. What you see is what is saved." onClick=${() => { const v = !mir; setMir(v); try { localStorage.setItem("vm.mirror", v ? "1" : "0"); } catch (e) {} }}>↔ ${mir ? "Flipped (mirror)" : "Not flipped"}</button><${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/>${typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? html`<button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Front or back camera"><${Ic.swap}/></button>` : null}`}</div>
       ${script.trim() && !edit ? html`<div class=${"stprompt" + (hold ? " hold" : "")} ref=${scr} style=${"font-size:" + size + "px"} onClick=${() => setHold(!hold)} title="Tap to hold or carry on scrolling"><div dir="auto">${script}</div><div class="stpad"></div>${hold ? html`<span class="sthold">Held · tap to carry on</span>` : null}</div>` : null}
       ${err ? html`<p class="sterr">${err}</p>` : null}
       ${msg && !rec ? html`<p class="sterr">${msg}</p>` : null}
