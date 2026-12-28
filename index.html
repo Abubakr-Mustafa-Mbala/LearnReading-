@@ -24878,7 +24878,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     { k: "band", t: "Lesson band", d: "Board video in the middle, title above" },
   ];
   // the ZaMarket look lives in its own file, fetched the first time it's needed
-  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=9"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
+  let zsP = null; const loadZS = () => zsP || (zsP = new Promise((res, rej) => { if (window.ZS) return res(window.ZS); const sc = document.createElement("script"); sc.src = "zashorts.js?v=10"; sc.onload = () => (window.ZS ? res(window.ZS) : rej(new Error("zs"))); sc.onerror = () => { zsP = null; rej(new Error("zs")); }; document.head.appendChild(sc); }));
   const ST_ZM_TAGS = "#shorts #zambia #lusaka #affiliatemarketing #sellonline #zamarket";
   const zmMine = () => !!(store.s.platform || /zamarket/i.test((store.s.orgInfo && store.s.orgInfo.name) || ""));   // the ZaMarket look is offered only to you and ZaMarket's own academy
   // your Shorts are always in your colours: violet, black and white. Other academies keep the gold.
@@ -25094,10 +25094,10 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
         const ww = c.measureText(w.t + " ").width * s0, now = t >= w.a - 0.02 && t <= w.b + 0.08, tw = c.measureText(w.t).width;
         c.save(); const cx = rtl ? x - tw * s0 / 2 : x + tw * s0 / 2, sc = s0 * (now && pop ? 1.1 : 1);
         c.translate(cx, y); c.scale(sc, sc); c.textAlign = "center";
-        if ((!pop || hl === "#7C5CFF") && now) { c.fillStyle = hl; c.beginPath(); const px = 14, ph = size * 0.62; c.roundRect ? c.roundRect(-tw / 2 - px, -ph - 4, tw + px * 2, ph * 2 + 8, 16) : c.rect(-tw / 2 - px, -ph - 4, tw + px * 2, ph * 2 + 8); c.fill(); }
-        if (pop && !(now && hl === "#7C5CFF")) { c.lineWidth = 16; c.strokeStyle = "#000"; c.strokeText(w.t, 0, 0); }
+        if (!pop && now && hl !== "#7C5CFF") { c.fillStyle = hl; c.beginPath(); const px = 14, ph = size * 0.62; c.roundRect ? c.roundRect(-tw / 2 - px, -ph - 4, tw + px * 2, ph * 2 + 8, 16) : c.rect(-tw / 2 - px, -ph - 4, tw + px * 2, ph * 2 + 8); c.fill(); }
+        if (pop || hl === "#7C5CFF") { c.lineWidth = 16; c.lineJoin = "round"; c.strokeStyle = now && hl === "#7C5CFF" ? "#fff" : "#000"; c.strokeText(w.t, 0, 0); }
         else { c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 14; c.shadowOffsetY = 4; }
-        c.fillStyle = hl === "#7C5CFF" ? "#fff" : pop ? (now ? hl : "#fff") : now ? "#111" : "#fff"; c.fillText(w.t, 0, 0); c.restore();
+        c.fillStyle = hl === "#7C5CFF" ? (now ? hl : "#fff") : pop ? (now ? hl : "#fff") : now ? "#111" : "#fff"; c.fillText(w.t, 0, 0); c.restore();
         x += rtl ? -ww : ww;
       }
     });
@@ -25337,9 +25337,9 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     let A = []; const as = 54 * S; if (both && x[3]) { c.font = "700 " + as + "px Amiri, serif"; A = wrap(x[3]).slice(0, 2); }
     const lh = size * 1.28, al = as * 1.5, pad = 26 * S, h = pad * 2 + L.length * lh + (A.length ? A.length * al + 12 * S : 0);
     c.font = "700 " + size + "px Inter, sans-serif"; let bw = Math.max(...L.map(l => c.measureText(l).width)); if (A.length) { c.font = "700 " + as + "px Amiri, serif"; bw = Math.max(bw, ...A.map(l => c.measureText(l).width)); } bw += pad * 2.4;
-    let y = Math.min(y0 - h / 2, H * (wide ? 0.95 : 0.79) - h); c.fillStyle = zmMine() ? "rgba(124,92,255,.94)" : "rgba(10,12,16,.8)"; c.beginPath(); c.roundRect((W - bw) / 2, y, bw, h, 26 * S); c.fill(); y += pad;
-    if (A.length) { c.font = "700 " + as + "px Amiri, serif"; c.fillStyle = zmMine() ? "#FAF9F6" : "#E9D9AE"; c.direction = "rtl"; A.forEach((l, i) => c.fillText(l, W / 2, y + as * 0.2 + i * al)); y += A.length * al + 12 * S; }
-    c.direction = "ltr"; c.font = "700 " + size + "px Inter, sans-serif"; c.fillStyle = "#fff"; L.forEach((l, i) => c.fillText(l, W / 2, y + (lh - size) / 2 + i * lh)); c.restore();
+    let y = Math.min(y0 - h / 2, H * (wide ? 0.95 : 0.79) - h); const bare = zmMine(); if (!bare) { c.fillStyle = "rgba(10,12,16,.8)"; c.beginPath(); c.roundRect((W - bw) / 2, y, bw, h, 26 * S); c.fill(); } else { c.lineWidth = 14 * S; c.lineJoin = "round"; c.strokeStyle = "rgba(14,16,19,.92)"; } const say = (l, x, y2) => { if (bare) c.strokeText(l, x, y2); c.fillText(l, x, y2); }; y += pad;
+    if (A.length) { c.font = "700 " + as + "px Amiri, serif"; c.fillStyle = zmMine() ? "#FAF9F6" : "#E9D9AE"; c.direction = "rtl"; A.forEach((l, i) => say(l, W / 2, y + as * 0.2 + i * al)); y += A.length * al + 12 * S; }
+    c.direction = "ltr"; c.font = "700 " + size + "px Inter, sans-serif"; c.fillStyle = "#fff"; L.forEach((l, i) => say(l, W / 2, y + (lh - size) / 2 + i * lh)); c.restore();
   }
   // checking it: every line of this Short, the Arabic and its English, to correct
   function StTrans({ units, tr, put, redo, busy, err, again, onSeek, a, shift, setShift }) {

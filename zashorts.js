@@ -84,7 +84,7 @@
     const lh = size * 1.32, top = y0 - (L.length - 1) * lh / 2, k = 0.94 + 0.06 * ease((t - g[0][0] + 0.06) / 0.12);
     c.save(); c.direction = rtl ? "rtl" : "ltr"; c.translate(W1 / 2, y0); c.scale(k, k); c.translate(-W1 / 2, -y0); c.textBaseline = "middle"; c.textAlign = "center";
     L.forEach((l, i) => { const lw = l.reduce((n, w) => n + w.w, 0) + sp() * (l.length - 1), y = top + i * lh; let x = rtl ? W1 / 2 + lw / 2 : W1 / 2 - lw / 2;
-      for (const w of l) { const cx = rtl ? x - w.w / 2 : x + w.w / 2; if (w === now) { c.fillStyle = VIO; { const p = o.W ? size * 0.17 : 20; rr(c, cx - w.w / 2 - p, y - size * 0.6, w.w + p * 2, size * 1.2, 24 * Math.min(1, size / 80)); }; c.fill(); } if (o.W) { c.shadowColor = w === now ? "transparent" : "rgba(0,0,0,.75)"; c.shadowBlur = size * 0.3; c.shadowOffsetY = 3; } c.fillStyle = INK; c.fillText(w.t, cx, y + size * 0.03); c.shadowColor = "transparent"; x += (w.w + sp()) * (rtl ? -1 : 1); } });
+      for (const w of l) { const cx = rtl ? x - w.w / 2 : x + w.w / 2; if (w === now && !o.plain) { c.fillStyle = VIO; { const p = o.W ? size * 0.17 : 20; rr(c, cx - w.w / 2 - p, y - size * 0.6, w.w + p * 2, size * 1.2, 24 * Math.min(1, size / 80)); }; c.fill(); } if (o.W) { c.shadowColor = w === now ? "transparent" : "rgba(0,0,0,.75)"; c.shadowBlur = size * 0.3; c.shadowOffsetY = 3; } c.fillStyle = o.plain && w === now ? VIO : INK; c.fillText(w.t, cx, y + size * 0.03); c.shadowColor = "transparent"; x += (w.w + sp()) * (rtl ? -1 : 1); } });
     c.restore();
   }
   function card(c, v, t) {
@@ -114,14 +114,14 @@
   const whoL = w => (Array.isArray(w) ? w : w ? [[0, w]] : []).map(q => [q[0], String(q[1] || "").trim()]);
   function whoAt(w, t) { const L = whoL(w); let x = L[0] || [0, ""]; for (const q of L) if (t >= q[0] - 0.02) x = q; return { name: x[1], k: x[0] > 0.05 ? ease((t - x[0]) / 0.35) : 1 }; }
   const whoAll = w => { const N = [...new Set(whoL(w).map(q => q[1]).filter(Boolean))]; return N.length < 2 ? N[0] || "" : N.every(rtlOf) ? N.join(" و") : N.slice(0, -1).join(", ") + " and " + N[N.length - 1]; };
-  // the translation under the picture: [start, end, English, Arabic]. The English sits on the violet, so it is ours in every style.
+  // the translation under the picture: [start, end, English, Arabic]. Plain words, never in a box: a thin violet line over them.
   function talk(c, L, t, both) {
     let x = null; for (let i = 0; i < (L || []).length; i++) { const q = L[i], nx = L[i + 1], end = Math.min(q[1] + 0.7, nx ? nx[0] - 0.01 : 1e9); if (t >= q[0] - 0.05 && t <= end) { x = q; break; } } if (!x) return;
-    const F = fit(c, x[2], 700, 66, 48, CW - 80, 3); let A = []; if (both && x[3]) { c.font = "700 56px Amiri, serif"; A = wrap(c, x[3], CW - 40).slice(0, 2); }
-    const lh = F.size * 1.26, al = 84, pad = 26, eh = F.L.length * lh + pad * 2, h = eh + (A.length ? A.length * al + 26 : 0); let y = Math.max(1216, 1382 - h / 2);
+    const F = fit(c, x[2], 700, 72, 50, CW - 40, 3); let A = []; if (both && x[3]) { c.font = "700 56px Amiri, serif"; A = wrap(c, x[3], CW - 40).slice(0, 2); }
+    const lh = F.size * 1.26, al = 84, pad = 0, eh = F.L.length * lh, h = eh + (A.length ? A.length * al + 26 : 0); let y = Math.max(1252, 1392 - h / 2); c.save(); c.fillStyle = VIO; rr(c, W / 2 - 50, y - 38, 100, 8, 4); c.fill(); c.restore();
     const k = 0.95 + 0.05 * ease((t - x[0]) / 0.14); c.save(); c.translate(W / 2, y + h / 2); c.scale(k, k); c.translate(-W / 2, -(y + h / 2));
     c.textAlign = "center"; c.textBaseline = "top"; if (A.length) { c.font = "700 56px Amiri, serif"; c.fillStyle = INK; c.direction = "rtl"; A.forEach((l, i) => c.fillText(l, W / 2, y + 4 + i * al)); y += A.length * al + 26; }
-    c.direction = "ltr"; c.font = "700 " + F.size + "px " + FONT; const bw = Math.max(...F.L.map(l => c.measureText(l).width)) + 72; c.fillStyle = VIO; rr(c, (W - bw) / 2, y, bw, eh, 34); c.fill(); c.fillStyle = INK; F.L.forEach((l, i) => c.fillText(l, W / 2, y + pad + (lh - F.size) / 2 + i * lh)); c.restore();
+    c.direction = "ltr"; c.font = "700 " + F.size + "px " + FONT; c.fillStyle = INK; F.L.forEach((l, i) => c.fillText(l, W / 2, y + pad + (lh - F.size) / 2 + i * lh)); c.restore();
   }
   // Faceless: the words are the picture. The line being said is bright, the one before and the next are faint, and they move up as he speaks.
   const PG = new WeakMap();
@@ -137,12 +137,13 @@
     for (let i = Math.max(0, k - 3); i < Math.min(P.length, k + 4); i++) size(P[i]);
     const GAP = 96, mid = (y0 + 1500) / 2, m = k ? ease((t - P[k].s + LD) / 0.3) : 1, shift = k ? (1 - m) * ((P[k - 1].h + P[k].h) / 2 + GAP) : 0;
     const one = (g, y, a) => {
-      if (y > y1 || y + g.h < y0 || a <= 0) return; c.save(); const lit = clamp((a - 0.24) / 0.76, 0, 1), mx = (p, q, k) => p.map((v, i) => Math.round(v + (q[i] - v) * k)), back = mx([14, 16, 19], [124, 92, 255], lit), css = q => "rgb(" + q.join(",") + ")", tone = (r, g2, b) => css(mx(back, [r, g2, b], Math.max(a, lit)));
-      if (lit > 0.01) { c.fillStyle = css(back); rr(c, X - 34, y - 26, CW + 68, g.h + 52, 40); c.fill(); }
+      if (y > y1 || y + g.h < y0 || a <= 0) return; c.save(); const lit = clamp((a - 0.24) / 0.76, 0, 1), tone = (r, g2, b) => "rgb(" + [[14, r], [16, g2], [19, b]].map(q => Math.round(q[0] + (q[1] - q[0]) * a)).join(",") + ")";
+      if (lit > 0.01) { c.save(); c.globalAlpha = lit; c.fillStyle = VIO; rr(c, g.rtl ? W - 34 : 22, y + 8, 12, g.h - 16, 6); c.fill(); c.restore(); }   // one thin line beside what is being said
       c.textBaseline = "top"; const R0 = g.rtl ? W - X : X; c.textAlign = g.rtl ? "right" : "left";
       if (g.A.length) { c.font = "700 66px Amiri, serif"; c.fillStyle = tone(250, 249, 246); c.direction = "rtl"; c.textAlign = "right"; c.textBaseline = "middle"; g.A.forEach((l, i) => c.fillText(l, W - X, y + 52 + i * 100)); y += g.A.length * 100 + 24; c.textAlign = g.rtl ? "right" : "left"; }
       c.direction = g.rtl ? "rtl" : "ltr"; c.textBaseline = "middle"; c.font = "800 " + g.z + "px " + (g.rtl ? "Cairo, Amiri" : FONT);
-      g.L.forEach((l, i) => l.forEach(q => { c.fillStyle = g.w && g === P[k] && t < q.a - 0.03 ? css([194, 180, 255]) : tone(250, 249, 246); c.fillText(q.t, R0 + (g.rtl ? -q.x : q.x), y + (i + 0.5) * g.lh); })); c.restore();
+      let nowW = null; if (g.w && g === P[k]) for (const l of g.L) for (const q of l) if (t >= q.a - 0.03) nowW = q;
+      g.L.forEach((l, i) => l.forEach(q => { c.fillStyle = q === nowW ? VIO : g.w && g === P[k] && t < q.a - 0.03 ? tone(112, 119, 129) : tone(250, 249, 246); c.fillText(q.t, R0 + (g.rtl ? -q.x : q.x), y + (i + 0.5) * g.lh); })); c.restore();
     };
     c.save(); c.beginPath(); c.rect(0, y0, W, y1 - y0); c.clip(); const top = mid - P[k].h / 2 + shift; one(P[k], top, 0.28 + 0.72 * m);
     let y = top; for (let i = k - 1; i >= Math.max(0, k - 3); i--) { y -= P[i].h + GAP; one(P[i], y, i === k - 1 ? 0.24 + 0.76 * (1 - m) : 0.24); } y = top + P[k].h + GAP; for (let i = k + 1; i < Math.min(P.length, k + 4); i++) { one(P[i], y, 0.24); y += P[i].h + GAP; }
@@ -169,7 +170,7 @@
       c.scale(z, z); if (whole) contain(c, src, -CW / 2, -h / 2, CW, h); else cover(c, src, -CW / 2, -h / 2, CW, h, o.focus, 0.35);
     }
     c.restore(); if (v) card(c, v, t);
-    if (o.subs) talk(c, o.subs, t, o.both); else if (caps) captions(c, o.groups, t, lec ? 1366 : 1478);
+    if (o.subs) talk(c, o.subs, t, o.both); else if (caps) captions(c, o.groups, t, lec ? 1366 : 1478, lec ? { plain: true } : null);
     c.fillStyle = LINE; c.fillRect(0, H - 18, W, 18); c.fillStyle = VIO; c.fillRect(0, H - 18, W * clamp(t / Math.max(0.1, o.total + (o.end ? END : 0)), 0, 1), 18);
     c.restore();
   }
