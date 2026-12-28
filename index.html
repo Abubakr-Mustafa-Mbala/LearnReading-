@@ -23585,15 +23585,15 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
     return navigator.mediaDevices.getUserMedia({ video, audio });
   }
   // a small "Camera" chooser, shown only on a computer that has two or more cameras
-  function CamPick({ onPick }) {
+  function CamPick({ onPick, tick }) {
     const [list, setList] = useState([]), [sel, setSel] = useState(camPref());
-    useEffect(() => { let alive = true;
-      const load = () => navigator.mediaDevices && navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices().then(d => { if (alive) setList(d.filter(x => x.kind === "videoinput")); }).catch(() => {}) : null;
-      load(); const t = setTimeout(load, 1500);
+    useEffect(() => { let alive = true, n = 0;
+      // the browser lists every camera only once one has been opened, so look again after it opens
+      const load = () => navigator.mediaDevices && navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices().then(d => { if (alive) setList(d.filter(x => x.kind === "videoinput" && x.deviceId)); }).catch(() => {}) : null;
+      load(); const iv = setInterval(() => { if (++n > 10) clearInterval(iv); else load(); }, 1000);
       if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", load);
-      return () => { alive = false; clearTimeout(t); if (navigator.mediaDevices && navigator.mediaDevices.removeEventListener) navigator.mediaDevices.removeEventListener("devicechange", load); }; }, []);
-    const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-    if (touch || list.length < 2) return null;
+      return () => { alive = false; clearInterval(iv); if (navigator.mediaDevices && navigator.mediaDevices.removeEventListener) navigator.mediaDevices.removeEventListener("devicechange", load); }; }, [tick]);
+    if (list.length < 2) return null;
     const cur = list.some(x => x.deviceId === sel) ? sel : "";
     return html`<select class="chipsel" aria-label="Camera" value=${cur} onChange=${e => { setSel(e.target.value); setCamPref(e.target.value); onPick && onPick(e.target.value); }}>
       <option value="">Camera: automatic</option>
@@ -25979,7 +25979,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       return html`<div class=${"full strecord qarec" + (wide ? " wide" : " tall")} role="dialog" aria-label="Record your answers">
       <div class="qatop"><button class="iconbtn" onClick=${() => { if (!rec) onClose(); }} disabled=${rec} aria-label="Close"><${Ic.x}/></button>
         ${rec ? html`<span class=${"strec" + (paused ? " paused" : "")}><i></i>${paused ? "Paused · " : ""}${fmtDur(secs)}</span>` : html`<div class="stfmt" role="radiogroup" aria-label="Shape"><button role="radio" aria-checked=${wide ? "true" : "false"} class=${wide ? "on" : ""} onClick=${() => setFmt("wide")}>Video 16:9</button><button role="radio" aria-checked=${!wide ? "true" : "false"} class=${!wide ? "on" : ""} onClick=${() => setFmt("tall")}>Short 9:16</button></div>`}
-        ${rec ? html`<span class="qaleft">${queue.length} left</span>` : html`<button class=${"chip" + (mir ? " on" : "")} title="Flip the picture left to right. What you see is what is saved." onClick=${() => { const v = !mir; setMir(v); try { localStorage.setItem("vm.mirror", v ? "1" : "0"); } catch (e) {} }}>↔ ${mir ? "Flipped (mirror)" : "Not flipped"}</button><${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/>${typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? html`<button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Front or back camera"><${Ic.swap}/></button>` : null}`}</div>
+        ${rec ? html`<span class="qaleft">${queue.length} left</span>` : html`<button class=${"chip" + (mir ? " on" : "")} title="Flip the picture left to right. What you see is what is saved." onClick=${() => { const v = !mir; setMir(v); try { localStorage.setItem("vm.mirror", v ? "1" : "0"); } catch (e) {} }}>↔ ${mir ? "Flipped (mirror)" : "Not flipped"}</button><${CamPick} tick=${camN} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/><button class="iconbtn" title="Switch camera" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
       <div class="qastage"><div class="qaframe"><video ref=${vref} class=${facing === "user" && mir ? "mirror" : ""} playsinline muted autoplay></video><canvas ref=${qcv} width=${U.UW * (wide ? 0.6667 : 1)} height=${U.UH * (wide ? 0.6667 : 1)}></canvas>
         ${count ? html`<div class="stcount">${count}</div>` : null}
         ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide video</div>` : null}${err ? html`<p class="sterr">${err}</p>` : null}${msg && !rec ? html`<p class="sterr">${msg}</p>` : null}</div></div>
@@ -26001,7 +26001,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
       ${wide && portrait && !rec ? html`<div class="stturn">↻ Turn your phone sideways for a wide YouTube video</div>` : null}
       <div class="sttop"><button class="iconbtn" onClick=${() => { if (!rec) onClose(); }} aria-label="Close"><${Ic.x}/></button>
         ${rec ? html`<span class=${"strec" + (paused ? " paused" : "")}><i></i>${paused ? "Paused · " : ""}${fmtDur(secs)}${wide ? "" : " / 3:00"}</span>` : html`<div class="stfmt" role="radiogroup" aria-label="Shape"><button role="radio" aria-checked=${!wide ? "true" : "false"} class=${!wide ? "on" : ""} onClick=${() => setFmt("tall")}>Short 9:16</button><button role="radio" aria-checked=${wide ? "true" : "false"} class=${wide ? "on" : ""} onClick=${() => setFmt("wide")}>Video 16:9</button></div>`}
-        ${rec ? null : html`<button class=${"chip" + (mir ? " on" : "")} title="Flip the picture left to right. What you see is what is saved." onClick=${() => { const v = !mir; setMir(v); try { localStorage.setItem("vm.mirror", v ? "1" : "0"); } catch (e) {} }}>↔ ${mir ? "Flipped (mirror)" : "Not flipped"}</button><${CamPick} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/>${typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? html`<button class="iconbtn" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Front or back camera"><${Ic.swap}/></button>` : null}`}</div>
+        ${rec ? null : html`<button class=${"chip" + (mir ? " on" : "")} title="Flip the picture left to right. What you see is what is saved." onClick=${() => { const v = !mir; setMir(v); try { localStorage.setItem("vm.mirror", v ? "1" : "0"); } catch (e) {} }}>↔ ${mir ? "Flipped (mirror)" : "Not flipped"}</button><${CamPick} tick=${camN} onPick=${() => { if (facing === "user") cam("user"); else setFacing("user"); }}/><button class="iconbtn" title="Switch camera" onClick=${() => setFacing(facing === "user" ? "environment" : "user")} aria-label="Switch camera"><${Ic.swap}/></button>`}</div>
       ${script.trim() && !edit ? html`<div class=${"stprompt" + (hold ? " hold" : "")} ref=${scr} style=${"font-size:" + size + "px"} onClick=${() => setHold(!hold)} title="Tap to hold or carry on scrolling"><div dir="auto">${script}</div><div class="stpad"></div>${hold ? html`<span class="sthold">Held · tap to carry on</span>` : null}</div>` : null}
       ${err ? html`<p class="sterr">${err}</p>` : null}
       ${msg && !rec ? html`<p class="sterr">${msg}</p>` : null}
