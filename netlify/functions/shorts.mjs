@@ -29,7 +29,7 @@ function prompt(b) {
     const u = (Array.isArray(b.urls) ? b.urls : []).filter(x => ZM_PHOTO.test(String(x))).slice(0, 8); if (!u.length || u.length !== (b.urls || []).length) return null; b.pics = u;
     return "There are " + u.length + " product photos, numbered 1 to " + u.length + " in order. Which of them show any person or part of a person's face or body, including models, mannequins with faces, or people printed on packaging? If unsure, include it.\n" + 'JSON: {"people":[1]}';
   }
-  const lang = b.lang === "ar" ? "Write the titles and hooks in Arabic." : "Write in the same language as the transcript (English if unsure).";
+  const lang = b.out === "English" ? "The talk will be posted with English subtitles: write every title, hook, reason, description and hashtag in English, whatever language is spoken. Say only what the speaker says." : b.lang === "ar" ? "Write the titles and hooks in Arabic." : "Write in the same language as the transcript (English if unsure).";
   if (b.mode === "moments") {
     const n = Math.max(1, Math.min(8, +b.count || 3)), max = Math.max(20, Math.min(180, +b.maxLen || 55));
     return "Below is a transcript with times in seconds, one sentence per line, as [start-end] text.\n" +
@@ -54,7 +54,7 @@ function prompt(b) {
     return "Write what to post with this short video. What's said in it:\n\"" + String(b.text || "").slice(0, 4000) + "\"\nIts working title: \"" + String(b.title || "").slice(0, 120) + "\"\n" +
       "Give: titles (3 options, max 70 characters each, curiosity without lying), desc (2-3 short sentences ending with a question to drive comments), " +
       "youtube (5-8 hashtags in one string, include #shorts), tiktok (5-8 hashtags in one string, mix broad and niche), instagram (8-12 hashtags in one string), " +
-      "time (one short sentence: a good time of day to post for " + (b.brand === "zamarket" ? "people in Zambia" : "a Muslim audience in Africa and the UK") + ", and why). Same language as the video.\n" +
+      "time (one short sentence: a good time of day to post for " + (b.brand === "zamarket" ? "people in Zambia" : "a Muslim audience in Africa and the UK") + ", and why). " + (b.out === "English" ? "Write everything in English, whatever language is spoken." : "Same language as the video.") + "\n" +
       'JSON: {"titles":["","",""],"desc":"","youtube":"","tiktok":"","instagram":"","time":""}';
   }
   if (b.mode === "script") {
