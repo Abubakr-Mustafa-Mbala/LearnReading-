@@ -3421,7 +3421,6 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 
 .lbstudy{overflow:hidden}
 .lbwatch{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);gap:14px;padding:0 16px 14px;color:#1F2A33}
-@media (min-width:901px){body.akopen .lbwl{padding-bottom:304px}body:has(.lbstudy) .arkdock{left:16px;right:auto;margin:0;transform:none;width:min(760px,calc((100vw - 46px)*.6));max-width:none;border-radius:12px 12px 0 0}}
 body:has(.lbwn textarea:focus) .akpill{display:none}
 .lbwl{display:flex;flex-direction:column;min-height:0;min-width:0;gap:10px}
 .lbwv{flex:0 1 auto;min-height:130px;aspect-ratio:16/9;max-height:min(56vh,560px);background:#0E1724;border-radius:12px;overflow:hidden;color:#DCE4F0;display:flex;align-items:center;justify-content:center;width:100%}
@@ -3447,6 +3446,16 @@ body.akopen .lbwv{flex:1 1 0}
 .lbwf{display:flex;align-items:center;gap:10px;border-top:1px solid #EEE7D6;padding-top:10px}.lbwf small{flex:1;color:#5B6270;line-height:1.4}
 .lbcont .lbcm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.lbcont .lbbar{height:6px;border-radius:3px;background:var(--paper-2);overflow:hidden;max-width:360px;margin:4px 0 2px}.lbduel{margin:0}.lbdone{color:var(--green,#2E9E6B);font-weight:700}
 @media (max-width:900px){.lbstudy{overflow:auto}.lbwatch{display:flex;flex-direction:column;flex:none;padding-bottom:40px}.lbwv{max-height:none;position:sticky;top:0;z-index:2;flex:none}.lbwn{flex:none;min-height:0}.lbnotes{flex:none;max-height:240px}.lbwr{height:70vh}.lbwpart{display:none}}
+.arbox{position:fixed;left:0;right:0;bottom:0;z-index:96;background:#DDD5C2;color:#1F2A33;border-top:1px solid #C9BFA6;padding:6px 14px 7px;font-family:Inter,sans-serif}
+.arkeysm{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:3px}.ark{display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border:1px solid #D5CCB6;background:#FFFDF7;color:#1F2A33;border-radius:6px;padding:0 2px}.ark.h{background:#FBF1DC}.ark b{font:400 18px/1 Amiri,'Noto Naskh Arabic',serif}.ark small{font:700 11px Inter,sans-serif;color:#1D4E89}
+.arctl{display:flex;gap:16px;align-items:center;font-size:12px;padding-top:5px}.arctl span{flex:1}.arctl .linkbtn{font-size:12px;min-height:24px;padding:0}
+@media (min-width:900px){body.arbar .lbwatch{padding-bottom:112px}body.arbar .lbscroll{padding-bottom:130px}body.arbar .lbwv{max-height:28vh}body.arbar .lbwn{flex:3 1 170px}}
+.lbwatch.nbig .lbwv{max-height:min(30vh,260px)}.lbwatch.nbig .lbwn{flex:3 1 200px}
+.lbnbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.lbnote1 textarea{width:100%;flex:none}
+.lbntb{overflow-x:auto}.lbntb table{border-collapse:collapse;min-width:min(100%,420px);width:100%;background:#fff}.lbntb th,.lbntb td{border:1px solid #D5CCB6;padding:0}.lbntb th{background:#FBF1DC}.lbntb input{width:100%;min-width:74px;box-sizing:border-box;border:0;background:none;color:#1F2A33;font:400 18px/1.4 Amiri,'Noto Naskh Arabic',Inter,serif;padding:4px 8px;min-height:36px;margin:0;border-radius:0}.lbntb th input{font-weight:700}.lbntb input:focus{outline:2px solid #1D4E89;outline-offset:-2px;background:#fff}
+.lbntc{display:flex;gap:14px;flex-wrap:wrap}.lbntc .linkbtn{font-size:13px}.lbnpic{max-width:min(100%,520px);border-radius:8px;border:1px solid #E8E0CC;display:block}
+.lbnmw{position:relative}.lbnmenu{position:absolute;z-index:5;top:calc(100% + 4px);right:0;background:#FFFDF7;border:1px solid #C9BFA6;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);display:flex;flex-direction:column;min-width:250px;padding:6px}.lbnmenu button{border:0;background:none;color:#1F2A33;text-align:left;padding:10px 12px;border-radius:8px;font:500 14px Inter,sans-serif}.lbnmenu button:hover{background:#FBF4E4}
+.lbwnh{flex-wrap:wrap}.lbnbook section{margin-top:18px}.lbnbin{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #F1EADA}.lbnbin span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbnbin small{color:#5B6270}.lbnbook .lbnote1{padding:6px 0;border-bottom:1px solid #F1EADA}.lbnbook .lbnote1 textarea{border-color:transparent}
 .lbqh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.lbqs{font-size:14px}
 .lbhalt{border-color:var(--gold)}.lbhalt p{margin:0}
 .lbcard.lbleft{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}.lbleft>span{display:flex;flex-direction:column}.lbleft small{color:var(--ink-3)}
@@ -30733,13 +30742,52 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     else el.setRangeText(text, a, z, "end");
     el.dispatchEvent(new Event("input", { bubbles: true }));
   }
+  const lbPhysOn = () => innerWidth >= 900 && !!document.querySelector(".lbk");
+  // by sound: k gives ك, b gives ب. The small capitals are the heavy letters (S ص, D ض, T ط, Z ظ, H ح).
+  const AR_SOUND = { a: "ا", b: "ب", t: "ت", C: "ث", j: "ج", H: "ح", x: "خ", d: "د", v: "ذ", r: "ر", z: "ز", s: "س", c: "ش", S: "ص", D: "ض", T: "ط", Z: "ظ", e: "ع", g: "غ", f: "ف", q: "ق", k: "ك", l: "ل", m: "م", n: "ن", h: "ه", w: "و", y: "ي",
+    p: "ة", Y: "ى", "'": "ء", "[": "أ", "]": "إ", "{": "آ", W: "ؤ", E: "ئ", A: "َ", i: "ِ", u: "ُ", o: "ْ", "=": "ّ", O: "ً", I: "ٍ", U: "ٌ", ",": "،", ";": "؛", "?": "؟" };
+  const AR_STD = { KeyQ: "ضَ", KeyW: "صً", KeyE: "ثُ", KeyR: "قٌ", KeyT: "ف", KeyY: "غإ", KeyU: "ع", KeyI: "ه", KeyO: "خ", KeyP: "ح؛", BracketLeft: "ج", BracketRight: "د", KeyA: "شِ", KeyS: "سٍ", KeyD: "ي", KeyF: "ب", KeyG: "ل", KeyH: "اأ", KeyJ: "ت", KeyK: "ن،", KeyL: "م", Semicolon: "ك", Quote: "ط",
+    Backquote: "ذّ", KeyZ: "ئ", KeyX: "ءْ", KeyC: "ؤ", KeyV: "ر", KeyN: "ىآ", KeyM: "ة", Comma: "و", Period: "ز", Slash: "ظ؟" };
+  const AR_STDK = { BracketLeft: "[", BracketRight: "]", Semicolon: ";", Quote: "'", Backquote: "`", Comma: ",", Period: ".", Slash: "/" };
+  const arHar = ch => /[\u064B-\u0652]/.test(ch) ? "ـ" + ch : ch;
+  function LbArType() {
+    const [field, setField] = useState(null), [on, setOn0] = useState(() => lsGet("rc.arPhys") === "1"), [map, setMap0] = useState(() => lsGet("rc.arMap") !== "0"), [std, setStd0] = useState(() => lsGet("rc.arStd") === "1"), [pos, setPos] = useState(null);
+    const R = useRef({}); R.current = { field, on, std };
+    const setOn = v => { setOn0(v); lsSet("rc.arPhys", v ? "1" : "0"); window.dispatchEvent(new CustomEvent("rc-arphys", { detail: v })); }, setMap = v => { setMap0(v); lsSet("rc.arMap", v ? "1" : "0"); }, setStd = v => { setStd0(v); lsSet("rc.arStd", v ? "1" : "0"); };
+    useEffect(() => {
+      const place = () => { const el = R.current.field; if (!el || !el.isConnected) return; const b = el.getBoundingClientRect(); setPos({ top: Math.round(b.top > 60 ? b.top - 32 : b.bottom + 4), right: Math.max(8, Math.round(innerWidth - b.right)) }); };
+      const inn = e => { const el = e.target; if (!lbPhysOn() || !akField(el) || !el.closest(".lbk")) return; R.current.field = el; setField(el); place(); };
+      const out = () => setTimeout(() => { const a = document.activeElement; if (a && (a === R.current.field || (a.closest && a.closest(".artype")))) return; if (!akField(a) || !a.closest(".lbk")) setField(null); }, 160);
+      const key = e => {
+        const el = e.target; if (!lbPhysOn() || !akField(el) || !el.closest(".lbk")) return;
+        if (e.ctrlKey && e.code === "Space") { e.preventDefault(); setOn(!R.current.on); return; }
+        if (!R.current.on || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key.length !== 1) return;
+        let ch = null; if (R.current.std) { const v = AR_STD[e.code]; if (v) { const L = [...v]; ch = e.shiftKey ? L[1] : L[0]; } } else ch = e.getModifierState && e.getModifierState("CapsLock") && /[a-z]/i.test(e.key) ? AR_SOUND[e.shiftKey ? e.key.toUpperCase() : e.key.toLowerCase()] : AR_SOUND[e.key];
+        if (ch) { e.preventDefault(); akType(el, ch); }
+      };
+      const flip = () => setOn(!R.current.on);
+      document.addEventListener("focusin", inn); document.addEventListener("focusout", out); document.addEventListener("keydown", key, true); window.addEventListener("rc-ak", flip); window.addEventListener("scroll", place, true); window.addEventListener("resize", place);
+      return () => { document.removeEventListener("focusin", inn); document.removeEventListener("focusout", out); document.removeEventListener("keydown", key, true); window.removeEventListener("rc-ak", flip); window.removeEventListener("scroll", place, true); window.removeEventListener("resize", place); };
+    }, []);
+    const bar = !!field && on && map; useEffect(() => { document.body.classList.toggle("arbar", bar); return () => document.body.classList.remove("arbar"); }, [bar]);
+    if (!field) return null;
+    const keep = e => e.preventDefault();
+    const K = (ch, lab) => html`<button type="button" class=${"ark" + (/[\u064B-\u0652]/.test(ch) ? " h" : "")} key=${lab} onPointerDown=${keep} onClick=${() => akType(R.current.field, ch)} aria-label=${ch + ", key " + lab}><b>${arHar(ch)}</b><small>${lab}</small></button>`;
+    const pill = !field.closest(".lbwn") ? html`<button type="button" class="akpill artype" style=${pos ? "top:" + pos.top + "px;right:" + pos.right + "px" : ""} onPointerDown=${keep} onClick=${() => setOn(!on)}><b>${on ? "EN" : "ع"}</b>${on ? "Back to English" : "Type in Arabic"}</button>` : null;
+    if (!bar) return pill;
+    const keys = std ? [].concat(...Object.entries(AR_STD).map(([c, v]) => { const L = [...v], k = AR_STDK[c] || c.slice(3).toLowerCase(); return [[L[0], k]].concat(L[1] ? [[L[1], "⇧" + (AR_STDK[c] || k.toUpperCase())]] : []); })) : Object.entries(AR_SOUND).map(([k, ch]) => [ch, /[A-Z]/.test(k) ? "⇧" + k : k === "{" ? "⇧[" : k === "?" ? "⇧/" : k]);
+    keys.sort((a, b) => (/[\u064B-\u0652]/.test(a[0]) ? 1 : 0) - (/[\u064B-\u0652]/.test(b[0]) ? 1 : 0));
+    return html`${pill}<div class="artype arbox" role="group" aria-label="Which key types which letter"><div class="arkeysm">${keys.map(([ch, l]) => K(ch, l))}</div>
+      <div class="arctl"><span><b>Typing in Arabic</b> on your own keyboard. The small letter is the key to press; ⇧ is Shift. Ctrl + Space goes back to English.</span>
+        <button type="button" class="linkbtn" onPointerDown=${keep} onClick=${() => setStd(!std)}>${std ? "Use letters by sound" : "Use the standard Arabic layout"}</button><button type="button" class="linkbtn" onPointerDown=${keep} onClick=${() => setMap(false)}>Hide this guide</button></div></div>`;
+  }
   function ArKeyDock() {
     const [field, setField] = useState(null), [open, setOpen] = useState(false), [layer, setLayer] = useState("ar"), [bottom, setBottom] = useState(0), [pos, setPos] = useState(null);
     const want = () => { try { return localStorage.getItem("rc.arkb") === "1"; } catch (e) { return false; } };
     const fieldRef = useRef(null), openRef = useRef(false); openRef.current = open;
     useEffect(() => {
       const onIn = e => {
-        const el = e.target; if (!akField(el) || !arKbContext()) return;
+        const el = e.target; if (!akField(el) || !arKbContext() || lbPhysOn()) return;   // Lesson books on a computer: the real keyboard types the Arabic (LbArType)
         el.setAttribute("autocorrect", "off"); el.setAttribute("autocapitalize", "off"); el.setAttribute("spellcheck", "false"); if (el.tagName === "INPUT") el.setAttribute("autocomplete", "off");
         if (fieldRef.current && fieldRef.current !== el) fieldRef.current.removeAttribute("inputmode");
         fieldRef.current = el; setField(el); place();
@@ -31598,6 +31646,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       <div class="sbody"><div class="lbwrap"><div class="dempty"><p>Lesson books need this website's database update first (version ${LB_VER}).</p><p class="help">On your dashboard, open the yellow update banner, copy the code, run it in Supabase's SQL Editor, then reopen this page.</p></div></div></div></div>`;
     if (view && view.k === "lesson") return html`<${LbLesson} key=${view.id} s=${s} id=${view.id} watch0=${view.watch} onOpen=${id => { lbLoad(); setView({ k: "lesson", id, watch: true }); }} onClose=${() => { setView(null); setTimeout(lbLoad, 400); }}/>`;
     if (view && view.k === "review") return html`<${LbReview} s=${s} onClose=${() => { setView(null); lbLoad(); }} onOpen=${id => setView({ k: "lesson", id })}/>`;
+    if (view && view.k === "note") return html`<${LbNotebook} s=${s} bookId=${view.book} onClose=${() => { setView(null); setTimeout(lbLoad, 400); }} onOpen=${id => setView({ k: "lesson", id, watch: true })}/>`;
     if (view && view.k === "words") return html`<${LbAllWords} s=${s} bookId=${view.book} onClose=${() => setView(null)} onOpen=${id => setView({ k: "lesson", id })}/>`;
     if (view && view.k === "res") return html`<${LbResources} s=${s} bookId=${view.book} onClose=${() => { setView(null); lbLoad(); }}/>`;
     const all = s.lbBooks, books = all && all.filter(b => !b.hidden), away = (all || []).filter(b => b.hidden), job = s.lbJob, due = lbDue(s);
@@ -31651,6 +31700,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
           return html`<section class="lbcard lbbook" key=${B.id}>
             <div class="lbbh"><span><b dir="auto">${B.title}</b><small dir="auto">${B.teacher ? B.teacher + " · " : ""}${LL.length} lesson${LL.length === 1 ? "" : "s"}</small></span>${LL.some(l => l.status === "check" || l.status === "ready") ? html`<button class="btn slim sec" onClick=${() => lbPrintBook(s, B.id)}><${Ic.download} size=${16}/>The whole book as PDF</button>` : null}<button class="iconbtn" aria-label="Edit the book" onClick=${() => setSheet({ k: "book", B })}><${Ic.edit} size=${18}/></button></div>
             <button class="lbres" onClick=${() => setView({ k: "res", book: B.id })}>${RR.length ? RR.map(r => html`<span class="lbtag" key=${r.id}>${r.name}${r.status !== "ready" ? " · reading" : ""}</span>`) : html`<span class="lbtag add">+ Add the book's PDF, handouts or cards</span>`}</button>
+            ${LL.some(l => (wOf(l.id).notes || []).length || (wOf(l.id).bin || []).length) ? html`<button class="lbres lballw" onClick=${() => setView({ k: "note", book: B.id })}><${Ic.edit} size=${16}/><b>My notebook</b><span class="dsp"></span><span aria-hidden="true">›</span></button>` : null}
             ${LL.some(l => l.status === "check" || l.status === "ready") ? html`<button class="lbres lballw" onClick=${() => setView({ k: "words", book: B.id })}><${Ic.book} size=${16}/><b>All the words of this book</b><span class="dsp"></span><span aria-hidden="true">›</span></button>` : null}
             ${LL.map(L => { const W = workOf(L.id), A = W ? Object.values(W.answers || {}).filter(x => x && x.ok).length : 0, live = job && job.id === L.id;
               return html`<div class="lbrow" key=${L.id}>
@@ -31924,11 +31974,52 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       if (l && g[0] - l.b < 2.5 && g[1] - l.a < 14 && (l.x.length < 45 || !/[.?!؟]$/.test(l.x)) && l.x.length + x.length < 150) { l.x += " " + x; l.b = g[1]; } else o.push({ a: +g[0] || 0, b: +g[1] || 0, x }); });
     return o;
   }
+  // your own notebook: a line of writing, a table, or a picture of the board to work under. Kept apart from the lesson's book.
+  const LB_PRON = ["هُوَ", "هُمَا", "هُمْ", "هِيَ", "هُمَا", "هُنَّ", "أَنْتَ", "أَنْتُمَا", "أَنْتُمْ", "أَنْتِ", "أَنْتُمَا", "أَنْتُنَّ", "أَنَا", "نَحْنُ"];
+  const LB_TBL = [["blank", "Empty table", () => ({ cols: ["", "", ""], rows: [["", "", ""], ["", "", ""], ["", "", ""]] })],
+    ["verb", "Verb conjugation (14 pronouns)", () => ({ cols: ["الضَّمِير", "الْمَاضِي", "الْمُضَارِع", "الْأَمْر"], rows: LB_PRON.map(x => [x, "", "", ""]) })],
+    ["num", "Singular, dual, plural", () => ({ cols: ["مُفْرَد", "مُثَنَّى", "جَمْع"], rows: [["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""]] })],
+    ["gen", "Masculine and feminine", () => ({ cols: ["مُذَكَّر", "مُؤَنَّث"], rows: [["", ""], ["", ""], ["", ""], ["", ""]] })],
+    ["word", "Word, meaning, sentence", () => ({ cols: ["الْكَلِمَة", "Meaning", "الْجُمْلَة"], rows: [["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""]] })]];
   function LbNote({ n, onSet, onDel, onPlay }) {
     const ref = useRef(null), fit = () => { const e = ref.current; if (e) { e.style.height = "auto"; e.style.height = e.scrollHeight + "px"; } };
     useEffect(fit, [n.x]);
-    return html`<div class="lbnote1"><${LbTime} t=${n.t} onPlay=${onPlay}/><textarea ref=${ref} rows="1" dir="auto" aria-label=${"Note at " + lbMMSS(n.t)} value=${n.x} onInput=${e => { onSet(e.target.value); fit(); }}></textarea>
+    const T = n.tb, put = f => { const t = JSON.parse(JSON.stringify(T)); f(t); onSet({ tb: t }); };
+    const text = ph => html`<textarea ref=${ref} rows="1" dir="auto" aria-label=${"Note" + (n.t != null ? " at " + lbMMSS(n.t) : "")} placeholder=${ph || ""} value=${n.x || ""} onInput=${e => { onSet({ x: e.target.value }); fit(); }}></textarea>`;
+    return html`<div class="lbnote1">${onPlay ? html`<${LbTime} t=${n.t} onPlay=${onPlay}/>` : null}<div class="lbnbody">
+        ${T ? html`<div class="lbntb"><table dir="rtl"><thead><tr>${T.cols.map((c, ci) => html`<th key=${ci}><input dir="auto" value=${c} aria-label=${"Heading " + (ci + 1)} onInput=${e => { const v = e.target.value; put(t => { t.cols[ci] = v; }); }}/></th>`)}</tr></thead>
+            <tbody>${T.rows.map((row, ri) => html`<tr key=${ri}>${row.map((c, ci) => html`<td key=${ci}><input dir="auto" value=${c} aria-label=${"Row " + (ri + 1) + ", " + (T.cols[ci] || "column " + (ci + 1))} onInput=${e => { const v = e.target.value; put(t => { t.rows[ri][ci] = v; }); }}/></td>`)}</tr>`)}</tbody></table></div>
+            <div class="lbntc"><button class="linkbtn" onClick=${() => put(t => { t.rows.push(t.cols.map(() => "")); })}>+ Row</button><button class="linkbtn" onClick=${() => put(t => { t.cols.push(""); t.rows.forEach(x => x.push("")); })}>+ Column</button>
+              ${T.rows.length > 1 && T.rows[T.rows.length - 1].every(x => !x) ? html`<button class="linkbtn" onClick=${() => put(t => { t.rows.pop(); })}>Remove the empty last row</button>` : null}${T.cols.length > 1 && !T.cols[T.cols.length - 1] && T.rows.every(x => !x[T.cols.length - 1]) ? html`<button class="linkbtn" onClick=${() => put(t => { t.cols.pop(); t.rows.forEach(x => x.pop()); })}>Remove the empty column</button>` : null}</div>` : null}
+        ${n.p ? html`<${LbImg} class="lbnpic" p=${n.p} alt="The board"/>` : null}
+        ${T ? null : text(n.p ? "Write your answers here" : "")}</div>
       <button class="iconbtn" aria-label="Delete this note" title="Delete this note" onClick=${onDel}><${Ic.x} size=${15}/></button></div>`;
+  }
+  // the whole notebook of a book, lesson by lesson, with its own PDF
+  function LbNotebook({ s, bookId, onClose, onOpen }) {
+    useBack(onClose, true);
+    const B = (s.lbBooks || []).find(b => b.id === bookId) || {}, LL = (s.lbLessons || []).filter(l => l.book === bookId && l.status !== "deleted").sort((a, b) => a.no - b.no);
+    const [M, setM] = useState(null), tm = useRef({}), [f, setF] = useState(""), [bin, setBin] = useState(false);
+    useEffect(() => { q(sb.from("lb_work").select("lesson,watch").in("lesson", LL.map(l => l.id))).then(W => { const m = {}; (W || []).forEach(w => { m[w.lesson] = w.watch || {}; }); setM(m); }, e => { toast(errText(e)); setM({}); }); return () => { Object.values(tm.current).forEach(x => { clearTimeout(x.h); x.go(); }); }; }, [bookId]);
+    const save = (id, w) => { setM(x => Object.assign({}, x, { [id]: w })); const o = tm.current[id]; if (o) clearTimeout(o.h); const go = () => { delete tm.current[id]; q(sb.from("lb_work").upsert({ lesson: id, watch: w, updated_at: new Date().toISOString() })).catch(e => toast(errText(e))); }; tm.current[id] = { h: setTimeout(go, 900), go }; };
+    const hit = n => !f || JSON.stringify([n.x, n.tb]).toLowerCase().includes(f.toLowerCase()), has = LL.filter(l => M && ((M[l.id] || {}).notes || []).some(hit));
+    async function pdf() {
+      const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups for this site to save it.");
+      const head = [...document.querySelectorAll('link[rel="stylesheet"],style')].map(x => x.outerHTML).join("");
+      w.document.open(); w.document.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>My notebook</title>" + head + "<style>" + LB_PRINT_CSS + "</style></head><body><div id='lbp'></div></body></html>"); w.document.close();
+      const L2 = LL.filter(l => ((M[l.id] || {}).notes || []).length); try { await lbSign([].concat(...L2.map(l => M[l.id].notes.map(n => n.p).filter(Boolean)))); } catch (e) {}
+      render(html`<div class="lbprint"><div class="lbpbar"><b>My notebook · ${B.title}</b><button class="btn" onClick=${() => w.print()}>Save as PDF</button><small>Choose “Save as PDF” as the printer.</small></div>
+        ${L2.map(l => html`<article class="lbpaper" key=${l.id}><h2 dir="auto">Lesson ${l.no}${l.title ? ": " + l.title : ""}</h2>${M[l.id].notes.map(n => html`<div class="lbpn" key=${n.id}>${n.p ? html`<${LbImg} p=${n.p} alt=""/>` : null}${n.tb ? html`<table dir="rtl" class="lbpt"><tr>${n.tb.cols.map((c, i) => html`<th key=${i} dir="auto">${c}</th>`)}</tr>${n.tb.rows.map((x, i) => html`<tr key=${i}>${x.map((c, k) => html`<td key=${k} dir="auto">${c}</td>`)}</tr>`)}</table>` : null}${n.x ? html`<p dir="auto">${n.x}</p>` : null}</div>`)}</article>`)}</div>`, w.document.getElementById("lbp"));
+      setTimeout(() => lbPrintReady(w), 300);
+    }
+    return html`<div class="full lbk lbbook2" role="dialog" aria-label="My notebook"><div class="lbbar2"><button class="iconbtn" onClick=${onClose} aria-label="Back to your books"><${Ic.back} size=${22}/></button><span class="lbbt"><small dir="auto">${B.title}</small><b>My notebook</b></span>${has.length ? html`<button class="btn slim sec" onClick=${pdf}><${Ic.download} size=${16}/>Save as PDF</button>` : null}</div>
+      <div class="lbscroll"><article class="lbpaper lbnbook">${M == null ? html`<p class="help">Opening…</p>` : html`
+        <div class="lbwtools"><input class="arin" dir="auto" value=${f} placeholder="Find in my notebook" aria-label="Find in my notebook" onInput=${e => setF(e.target.value)}/></div>
+        ${!has.length ? html`<div class="dempty"><p>${f ? "Nothing matches that." : "Your notebook is empty. Write in it while you watch a lesson."}</p></div>` : null}
+        ${has.map(l => { const w = M[l.id]; return html`<section key=${l.id}><button class="lbwlh" onClick=${() => onOpen(l.id)}><b dir="auto">Lesson ${l.no}${l.title ? ": " + l.title : ""}</b><small>Open the lesson ›</small></button>
+          ${w.notes.filter(hit).map(n => html`<${LbNote} key=${n.id} n=${n} onSet=${o => save(l.id, Object.assign({}, w, { notes: w.notes.map(x => x.id === n.id ? Object.assign({}, x, o) : x) }))} onDel=${() => save(l.id, Object.assign({}, w, { notes: w.notes.filter(x => x.id !== n.id), bin: (w.bin || []).concat([n]) }))}/>`)}</section>`; })}
+        ${(() => { const G = [].concat(...LL.map(l => ((M[l.id] || {}).bin || []).map(n => ({ l, n })))); return G.length ? html`<section><button class="linkbtn" onClick=${() => setBin(!bin)}>Taken out (${G.length}) ${bin ? "▾" : "›"}</button>
+          ${bin ? G.map(({ l, n }) => html`<div class="lbnbin" key=${n.id}><small>Lesson ${l.no}</small><span dir="auto">${n.tb ? "Table: " + n.tb.cols.filter(Boolean).join(" · ") : n.p ? "Board picture. " + (n.x || "") : n.x}</span><button class="btn slim sec" onClick=${() => { const w = M[l.id]; save(l.id, Object.assign({}, w, { bin: w.bin.filter(x => x.id !== n.id), notes: (w.notes || []).concat([n]).sort((a, b) => a.t - b.t) })); }}>Bring it back</button></div>`) : null}</section>` : null; })()}`}</article></div></div>`;
   }
   const LB_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
   function LbWatch({ L, W0, onWatch, seekRef, tabs, tab, setTab, panel, onFinish, nextNo }) {
@@ -31968,7 +32059,18 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     const N = w.current.notes, change = f => { f(); redraw(x => x + 1); touch(1200); }, sortN = () => N.sort((a, b) => a.t - b.t);
     const addNote = (t, x) => { x = String(x || "").trim(); if (!x) return; change(() => { N.push({ id: uid(), t: Math.max(0, Math.round(t)), x }); sortN(); }); setTimeout(() => { const b = document.querySelector(".lbnotes"); if (b) { const k = N.findIndex(n => n.x === x); const el = b.children[k]; if (el) el.scrollIntoView({ block: "nearest" }); } }, 30); };
     const put = () => { addNote(draftT.current != null ? draftT.current : now, draft); setDraft(""); draftT.current = null; };
-    const box = useRef(null);
+    const box = useRef(null), [menu, setMenu] = useState(false), [wide, setWide] = useState(() => lsGet("rc.lbNbBig") === "1"), [arOn, setArOn] = useState(() => lsGet("rc.arPhys") === "1"), [snap, setSnap] = useState(false);
+    useEffect(() => { const h = e => setArOn(!!e.detail); window.addEventListener("rc-arphys", h); return () => window.removeEventListener("rc-arphys", h); }, []);
+    const seeNote = id => setTimeout(() => { const el = document.querySelector('.lbnotes [data-n="' + id + '"]'); if (el) el.scrollIntoView({ block: "nearest" }); }, 60);
+    const addTable = mk => { setMenu(false); const id = uid(); change(() => { N.push({ id, t: Math.round(V.time() || now), tb: mk() }); sortN(); }); if (!wide) { setWide(true); lsSet("rc.lbNbBig", "1"); } seeNote(id); };
+    // what's on his board this moment, into the notebook, to write under
+    async function addBoard() {
+      const v = vref.current; if (yt || !v || !v.videoWidth) return toast(yt ? "That works with a video on this computer." : "Open the video first.");
+      setSnap(true); const t = Math.round(v.currentTime), id = uid();
+      try { const c = document.createElement("canvas"); c.width = Math.min(1280, v.videoWidth); c.height = Math.round(c.width * v.videoHeight / v.videoWidth); c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+        const bl = await new Promise(y => c.toBlob(y, "image/jpeg", 0.82)), pth = "lb/" + L.id + "/n" + id + ".jpg"; await lbUpload(pth, bl, "image/jpeg"); change(() => { N.push({ id, t, p: pth, x: "" }); sortN(); }); if (!wide) { setWide(true); lsSet("rc.lbNbBig", "1"); } seeNote(id); } catch (e) { toast("Couldn't keep that picture: " + errText(e)); }
+      setSnap(false);
+    }
     // ---- following along
     let ci = -1; if (lines.length) { let a = 0, b = lines.length - 1; while (a <= b) { const m = (a + b) >> 1; if (lines[m].a <= now + 0.3) { ci = m; a = m + 1; } else b = m - 1; } }
     const list = useRef(null), auto = useRef(0);
@@ -31976,24 +32078,27 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     const userScroll = () => setFree(true);
     const rows = useMemo(() => lines.map((l, i) => html`<div class=${"lbfl" + (i === ci ? " now" : "")} key=${i} onClick=${e => { if (!e.target.closest("button")) seekRef.current(l.a + 1); }}>
       <button class="lbtime" onClick=${() => seekRef.current(l.a + 1)} aria-label=${"Go to " + lbMMSS(l.a)}>${lbMMSS(l.a)}</button><span dir="auto"><${LbMix} v=${l.x}/></span>
-      ${i === ci ? html`<div class="lbflb"><button class="btn slim sec" onClick=${() => seekRef.current(l.a + 1)}>Hear it again</button><button class="btn slim sec" onClick=${() => { addNote(l.a, l.x); toast("In your notes"); }}>Add to my notes</button></div>` : null}</div>`), [lines, ci]);
+      ${i === ci ? html`<div class="lbflb"><button class="btn slim sec" onClick=${() => seekRef.current(l.a + 1)}>Hear it again</button><button class="btn slim sec" onClick=${() => { addNote(l.a, l.x); toast("In your notebook"); }}>Add to my notebook</button></div>` : null}</div>`), [lines, ci]);
     const secsAll = +L.secs || 0, SEC = (L.chapter && L.chapter.sections) || [], si = SEC.reduce((k, x, i) => (x.t >= 0 && x.t <= now + 1 ? i : k), -1), pct = lbPct(w.current, secsAll);
     const shots = (L.frames || []).filter(f => f.p).slice().sort((a, b) => a.t - b.t), shot = shots.reduce((k, f, i) => (f.t <= now + 1 ? i : k), -1);
     const finish = () => { change(() => { w.current.done = w.current.done ? 0 : Date.now(); }); flush(); if (w.current.done) onFinish(); };
     const cv = !yt && url ? html`<video ref=${vref} src=${url} controls playsinline onLoadedMetadata=${e => { const v = e.target; v.playbackRate = rate; const t = w.current.t || 0; if (t > 3 && t < (v.duration || 1e9) - 5) v.currentTime = t; }} onTimeUpdate=${tick} onSeeking=${() => { last.current = null; }} onPlay=${e => { e.target.playbackRate = rate; setOn(true); }} onPause=${() => { setOn(false); flush(); }} onEnded=${() => { setOn(false); flush(); }}></video>`
       : yt ? html`<${YtPlayer} id=${yt} start=${w.current.t || 0} onApi=${a => { api.current = a; V.rate(rate); }}/>`
       : need ? html`<div class="lbneed"><p>His video is on your computer. Open it once and this page finds it again next time.${L.video && L.video.name ? html`<br/><small dir="auto">${L.video.name}</small>` : null}</p><button class="btn" onClick=${openIt}>Open the video</button></div>` : html`<div class="lbneed"><p>Opening the video…</p></div>`;
-    return html`<div class="lbwatch">
+    return html`<div class=${"lbwatch" + (wide ? " nbig" : "")}>
       <div class="lbwl">
         <div class="lbwv">${cv}</div>
         <div class="lbwc"><button class="btn slim sec" onClick=${() => V.seek(V.time() - 10)} title="Left arrow key">Back 10 s</button><button class="btn slim" onClick=${V.toggle} disabled=${!yt && !url} title="Space bar">${on ? "Pause" : "Play"}</button>
           <span class="lbsp" role="group" aria-label="Speed">${LB_SPEEDS.map(x => html`<button key=${x} class=${rate === x ? "on" : ""} aria-pressed=${rate === x} onClick=${() => speed(x)}>${x}×</button>`)}</span>
           <span class="dsp"></span><small class="lbwpart" dir="auto">${si >= 0 ? "Part " + (si + 1) + " of " + SEC.length + ": " + (SEC[si].title || "") : pct ? "Watched " + pct + "%" : ""}</small></div>
-        <section class="lbwn"><div class="lbwnh"><h2>My notes</h2><small aria-live="polite">${saved ? (N.length || pct ? "Saved" : "") : "Saving…"}</small><span class="dsp"></span>
-            <button class="btn slim sec" onPointerDown=${e => e.preventDefault()} onClick=${() => { const a = document.activeElement; if (!(a && a.closest && a.closest(".lbwn") && a.tagName === "TEXTAREA")) box.current.focus(); setTimeout(() => window.dispatchEvent(new Event("rc-ak")), 30); }}><b class="lbarab">ع</b> Arabic keyboard</button></div>
-          <div class="lbnotes">${N.map(n => html`<${LbNote} key=${n.id} n=${n} onPlay=${t => seekRef.current(t)} onSet=${x => change(() => { n.x = x; })} onDel=${() => { change(() => { N.splice(N.indexOf(n), 1); }); setUndo(n); }}/>`)}</div>
-          ${undo ? html`<p class="lbundo">Note deleted. <button class="linkbtn" onClick=${() => { const n = undo; setUndo(null); change(() => { N.push(n); sortN(); }); }}>Bring it back</button></p>` : null}
-          <div class="lbnew"><textarea ref=${box} rows="1" dir="auto" placeholder="Write a note, then press Enter" aria-label="Write a note" value=${draft} onInput=${e => { if (draftT.current == null || !draft) draftT.current = V.time() || now; setDraft(e.target.value); }} onKeyDown=${e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); put(); } }}></textarea><button class="btn slim" disabled=${!draft.trim()} onPointerDown=${e => e.preventDefault()} onClick=${put}>Add</button></div></section>
+        <section class="lbwn"><div class="lbwnh"><h2>My notebook</h2><small aria-live="polite">${saved ? (N.length || pct ? "Saved" : "") : "Saving…"}</small><span class="dsp"></span>
+            <span class="lbnmw"><button class="btn slim sec" aria-expanded=${menu} onClick=${() => setMenu(!menu)}>+ Table</button>${menu ? html`<div class="lbnmenu" role="menu">${LB_TBL.map(([k, t, mk]) => html`<button key=${k} role="menuitem" onClick=${() => addTable(mk)}>${t}</button>`)}</div>` : null}</span>
+            <button class="btn slim sec" disabled=${snap} onClick=${addBoard}>${snap ? "Keeping it…" : "+ The board now"}</button>
+            <button class=${"btn slim" + (arOn ? "" : " sec")} aria-pressed=${arOn} title="Ctrl + Space" onPointerDown=${e => e.preventDefault()} onClick=${() => { const a = document.activeElement; if (!(a && a.closest && a.closest(".lbwn") && akField(a))) box.current.focus(); setTimeout(() => window.dispatchEvent(new Event("rc-ak")), 30); }}>${innerWidth >= 900 ? (arOn ? "Typing Arabic" : "Type in Arabic") : "Arabic keyboard"}</button>
+            <button class="btn slim sec" onClick=${() => { setWide(!wide); lsSet("rc.lbNbBig", wide ? null : "1"); }}>${wide ? "Smaller" : "Bigger"}</button></div>
+          <div class="lbnotes">${N.map(n => html`<div key=${n.id} data-n=${n.id}><${LbNote} n=${n} onPlay=${t => seekRef.current(t)} onSet=${o => change(() => { Object.assign(n, o); })} onDel=${() => { change(() => { N.splice(N.indexOf(n), 1); (w.current.bin = w.current.bin || []).push(n); }); setUndo(n); }}/></div>`)}</div>
+          ${undo ? html`<p class="lbundo">Taken out of your notebook. <button class="linkbtn" onClick=${() => { const n = undo; setUndo(null); change(() => { w.current.bin = (w.current.bin || []).filter(x => x !== n); N.push(n); sortN(); }); }}>Bring it back</button></p>` : null}
+          <div class="lbnew"><textarea ref=${box} rows="1" dir="auto" placeholder="Write in your notebook, then press Enter" aria-label="Write a note" value=${draft} onInput=${e => { if (draftT.current == null || !draft) draftT.current = V.time() || now; setDraft(e.target.value); }} onKeyDown=${e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); put(); } }}></textarea><button class="btn slim" disabled=${!draft.trim()} onPointerDown=${e => e.preventDefault()} onClick=${put}>Add</button></div></section>
       </div>
       <aside class="lbwr">
         <nav class="lbseg">${tabs.map(([k, t]) => html`<button key=${k} class=${tab === k ? "on" : ""} onClick=${() => setTab(k)}>${t}</button>`)}</nav>
@@ -32293,7 +32398,6 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       const ids = [...new Set((JSON.stringify(LL.map(l => l.chapter)).match(/"(p[a-z0-9]{8,})"/g) || []).map(x => x.replace(/"/g, "")))];
       const P = ids.length ? await q(sb.from("lb_pages").select("id,printed,name,path,about,resource").in("id", ids)) || [] : [];
       const pages = {}; P.forEach(p => { const rr = (s.lbRes || []).find(x => x.id === p.resource); pages[p.id] = Object.assign({ label: (rr ? rr.name + " · " : "") + (p.printed ? "page " + p.printed : p.name) }, p); });
-      const NT = {}; (await q(sb.from("lb_work").select("lesson,watch").in("lesson", LL.map(l => l.id))).catch(() => []) || []).forEach(x => { NT[x.lesson] = ((x.watch || {}).notes || []).filter(n => String(n.x || "").trim()); });
       await lbSign([].concat(P.map(p => p.path), ...LL.map(l => (l.frames || []).map(f => f.p))));
       const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const head = [...document.querySelectorAll('link[rel="stylesheet"],style')].map(x => x.outerHTML).join("");
@@ -32306,7 +32410,6 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
           <section class="lbpaper lbtoc"><h2>Contents</h2>${LL.map(l => html`<div class="lbtocrow" key=${l.id}><span>Lesson ${l.no}</span><b dir="auto">${l.title || (l.chapter && l.chapter.title) || ""}</b></div>`)}</section>` : null}
         ${LL.map(l => { const fr = t => (l.frames || []).find(f => "F" + f.t === t && f.p);
           return html`<article class="lbpaper" key=${l.id}><${LbChapter} L=${l} ch=${l.chapter} fr=${fr} pages=${pages} edit=${false} onSave=${noop} onPlay=${noop} onPage=${noop} print=${true}/></article>
-            ${(NT[l.id] || []).length ? html`<article class="lbpaper"><h2>My notes · Lesson ${l.no}</h2>${NT[l.id].map(n => html`<p key=${n.id} dir="auto" class="lbpn">${n.x}</p>`)}</article>` : null}
             ${(l.chapter.exercises || []).length || (l.chapter.tables || []).some(T => (T.rows || []).length) ? html`<article class="lbpaper"><${LbWorkbook} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}
             ${(l.chapter.homework || []).length ? html`<article class="lbpaper"><${LbHomework} s=${s} L=${l} ch=${l.chapter} W=${null} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages} onPage=${noop} print=${true}/></article>` : null}`; })}
       </div>`, w.document.getElementById("lbp"));
@@ -32319,7 +32422,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     ".lbprint .lbshots img{max-height:300px;object-fit:contain}.lbprint .lbblank{display:block;border-bottom:1px solid #999;height:30px;min-width:120px}" +
     ".lbcover{min-height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:3px double #C9A55A;border-radius:12px;margin-bottom:14px;break-after:page;page-break-after:always;background:#FFFDF7}" +
     ".lbcover small{letter-spacing:.2em;color:#A8741A;font:700 13px Inter,sans-serif}.lbcover h1{font:700 44px Amiri,Georgia,serif;margin:6px 0 0;color:#10233F}.lbcover p{margin:0;font-size:18px}.lbcover i{color:#64748b}" +
-    ".lbpn{margin:6px 0;font-size:16px;line-height:1.7}.lbtocrow{display:flex;gap:12px;padding:8px 0;border-bottom:1px dotted #ccc}.lbtocrow span{color:#A8741A;font-weight:700;min-width:80px}" +
+    ".lbpn{margin:10px 0;font-size:16px;line-height:1.7;break-inside:avoid}.lbpn p{margin:0;white-space:pre-wrap}.lbpt{border-collapse:collapse;width:100%}.lbpt td,.lbpt th{border:1px solid #C9BFA6;padding:6px 10px;height:26px;font-size:17px}.lbtocrow{display:flex;gap:12px;padding:8px 0;border-bottom:1px dotted #ccc}.lbtocrow span{color:#A8741A;font-weight:700;min-width:80px}" +
     ".lbpbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0 16px}.lbpbar b{flex:1;font:700 17px Inter,sans-serif}.lbpbar small{flex-basis:100%;color:#64748b}.lbpbar .btn{display:inline-flex!important}" +
     "@media print{.lbpbar{display:none!important}.lbprint .lbpaper{border:none}}";
   function LbSaid({ L, onPlay }) {
@@ -32385,7 +32488,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     else if (s.media) body = html`<${MediaShell} s=${s}/>`;
     else if (s.guardian) body = html`<${ParentShell} s=${s}/>`;
     else body = html`<${StudentHome} s=${s} ix=${ix}/>`;
-    return html`${body}<${VidJobPill}/><${ArKeyDock}/><${DeleteAsk}/>${s.pwReset && sb ? html`<${NewPassword} onDone=${() => store.set({ pwReset: false })}/>` : null}${s.certNo && sb ? html`<${CertCheck} no=${s.certNo} onClose=${() => { store.set({ certNo: null }); try { history.replaceState(null, "", "/"); } catch (e) {} }}/>` : null}${s.toast ? html`<div class="toast" role="status" key=${s.toast.id}>${s.toast.text}</div>` : null}`;
+    return html`${body}<${VidJobPill}/><${ArKeyDock}/><${LbArType}/><${DeleteAsk}/>${s.pwReset && sb ? html`<${NewPassword} onDone=${() => store.set({ pwReset: false })}/>` : null}${s.certNo && sb ? html`<${CertCheck} no=${s.certNo} onClose=${() => { store.set({ certNo: null }); try { history.replaceState(null, "", "/"); } catch (e) {} }}/>` : null}${s.toast ? html`<div class="toast" role="status" key=${s.toast.id}>${s.toast.text}</div>` : null}`;
   }
 
   window.__rc = { call, live, classRec, wb, tilePlayer, mixer };
