@@ -3426,6 +3426,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lbsheet.lbmany{max-width:640px}
 .lbmlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-card);max-height:min(30vh,340px);overflow:auto;flex:none}
 .lbaway{border-top:0;padding:4px 0}
+.lbpick.busy{opacity:.75}.lbnote{margin:0;padding:10px 12px;border-radius:12px;background:var(--gold-soft);font-size:14px}
 .lbmhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 14px;background:var(--paper-2);position:sticky;top:0;z-index:1}.lbmhead small{color:var(--ink-3)}
 .lbmrow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-bottom:1px solid var(--line)}.lbmrow:last-child{border-bottom:0}.lbmrow.off .lbrm b,.lbmrow.off .lbmno{opacity:.5}
 .lbmrow .lbrm{flex:1;min-width:0}.lbmrow .lbrm b{font-size:14px;text-align:left;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -31146,7 +31147,8 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     if (lbMoving) return; lbMoving = true;
     try {
       const old = sb.storage.from("class"), all = [], ls = async (st, d) => { const r = await st.list(d, { limit: 1000 }); if (r.error) throw r.error; return r.data || []; };
-      for (const d of await ls(old, "lb")) for (const f of await ls(old, "lb/" + d.name)) all.push({ d: d.name, f: f.name, size: (f.metadata || {}).size });
+      const deep = async (st, d, out) => { for (const x of await ls(st, d)) { if (x.id || x.metadata) out.push({ d: d.slice(3), f: x.name, size: (x.metadata || {}).size }); else await deep(st, d + "/" + x.name, out); } return out; };
+      await deep(old, "lb", all);
       if (!all.length) return;
       let n = 0, bad = 0; const say = () => store.set({ lbMove: { n, of: all.length } }); say();
       await lbPool(all, 4, async x => {
@@ -31480,12 +31482,43 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     const z = N[N.length - 1]; return +z[1];
   };
   const LB_VIDRE = /\.(mp4|m4v|mkv|webm|mov)$/i;
-  // everything dropped or chosen, folders opened up: [{ file, handle, dir }]
-  async function lbUnpack(hs) {
-    const out = [];
-    const walk = async (d, top, deep) => { for await (const h of d.values()) { if (h.kind === "file") { if (LB_VIDRE.test(h.name)) out.push({ file: await h.getFile(), handle: h, dir: top }); } else if (deep < 3) await walk(h, top, deep + 1); } };
-    for (const x of hs) { if (x.handle && x.handle.kind === "directory") await walk(x.handle, x.handle, 0); else if (x.file && (LB_VIDRE.test(x.file.name) || /^video\//.test(x.file.type))) out.push(x); }
-    return out;
+  const lbSoon = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why || "It took too long")), ms))]);   // nothing here may hang the page
+  const lbIsVid = f => !!f && (LB_VIDRE.test(f.name) || /^video\//.test(f.type));
+  // what was dropped: files at once, folders opened up. "hp" is the browser's own handle, which lets the page find the video again later; it's never waited for.
+  function lbDropped(dt) {
+    // asked for all at once: the browser empties the drop as soon as anything waits
+    const its = [...((dt && dt.items) || [])].filter(i => i.kind === "file").map(i => { let en = null, hp = null; try { en = i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; } catch (e) {} const file = i.getAsFile(); try { hp = i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null; } catch (e) {} return { en, file, hp }; });
+    return (async () => {
+      const out = [];
+      const walk = async (en, path, hp, deep) => {
+        if (en.isFile) { if (LB_VIDRE.test(en.name)) out.push({ file: await lbSoon(new Promise((y, n) => en.file(y, n)), 15000, en.name), hp, path }); return; }
+        if (deep > 3) return; const rd = en.createReader();
+        for (;;) { const L = await lbSoon(new Promise((y, n) => rd.readEntries(y, n)), 15000, "The folder didn't open"); if (!L.length) break; for (const x of L) await walk(x, path.concat(x.name), hp, deep + 1); }
+      };
+      for (const x of its) { if (x.en && x.en.isDirectory) await walk(x.en, [], x.hp, 0); else if (lbIsVid(x.file)) out.push({ file: x.file, hp: x.hp, path: [] }); }
+      return out;
+    })();
+  }
+  // the lasting handle of one dropped file: its own, or found inside the dropped folder
+  async function lbHandle(x) {
+    try {
+      if (x.handle) return { handle: x.handle, dir: null };
+      const h = x.hp ? await lbSoon(x.hp, 20000) : null; if (!h) return null;
+      if (h.kind === "file") return { handle: h, dir: null };
+      let d = h; for (const n of x.path.slice(0, -1)) d = await lbSoon(d.getDirectoryHandle(n), 10000);
+      return { handle: await lbSoon(d.getFileHandle(x.path[x.path.length - 1]), 10000), dir: h };
+    } catch (e) { return null; }
+  }
+  // how long a video is, and whether all of it is really there (a download still running leaves the rest missing or empty)
+  async function lbLook(file) {
+    const MB = await loadMux(), inp = new MB.Input({ source: new MB.BlobSource(file), formats: MB.ALL_FORMATS }), secs = Math.round(await inp.computeDuration());
+    const t = (await inp.getPrimaryAudioTrack()) || (await inp.getPrimaryVideoTrack()); if (!t || !secs) throw new Error("no track");
+    let whole = true;
+    try {
+      const f0 = await t.getFirstTimestamp(), end = await t.computeDuration(), sink = new MB.EncodedPacketSink(t);
+      for (const x of [0.02, 0.25, 0.5, 0.75, 0.9, 0.995]) { const k = await sink.getPacket(f0 + (end - f0) * x); if (!k || !k.data || !k.data.length || !k.data.some(b => b)) { whole = false; break; } }
+    } catch (e) { whole = false; }
+    return { secs, whole };
   }
   async function lbPickMany(simple) {
     if (window.showOpenFilePicker && !simple) {
@@ -31564,7 +31597,9 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     };
     const Q = s.lbQueue, busyQ = !!(job || Q), left = (s.lbLessons || []).filter(l => lbWaiting(l) && (books || []).some(b => b.id === l.book)).sort((a, b) => (books.findIndex(x => x.id === a.book) - books.findIndex(x => x.id === b.book)) || a.no - b.no);
     const place = id => { const i = Q ? Q.ids.indexOf(id) : -1; return i < 0 ? "Waiting" : i === 0 ? "Waiting: next" : "Waiting: " + i + " before it"; };
-    return html`<div class="full sheetpage lbk" role="dialog" aria-label="Lesson books"><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
+    // videos dropped anywhere on this page open "Add lessons" with them (else the browser would leave the page to play one)
+    const dropHere = e => { e.preventDefault(); if (sheet || !(books || []).length) return; const p = lbDropped(e.dataTransfer); setSheet({ k: "add", dropped: p }); };
+    return html`<div class="full sheetpage lbk" role="dialog" aria-label="Lesson books" onDragOver=${e => e.preventDefault()} onDrop=${dropHere}><div class="fhead"><span class="bktitle"><${Ic.book} size=${22}/>Lesson books</span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
       <div class="sbody"><div class="lbwrap">
         ${s.lbErr ? html`<p class="help lberr">${s.lbErr}</p>` : null}
         <div class="lbtop"><p class="help">Your teachers' recorded lessons, written into a book you can study, fill in and revise. Only you can see them.</p>
@@ -31600,7 +31635,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
           <select class="chipsel" aria-label="Which AI reads the board and books" value=${lbAIPick()} onChange=${e => { try { localStorage.setItem("rc.lbAI", e.target.value); } catch (er) {} toast("From now on: " + (e.target.value === "openai" ? "OpenAI" : "Anthropic")); }}><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option></select>, on your own keys.</p>
       </div></div>
       ${sheet && sheet.k === "book" ? html`<${LbBookSheet} B=${sheet.B} onClose=${() => setSheet(null)}/>` : null}
-      ${sheet && sheet.k === "add" ? html`<${LbAddSheet} s=${s} onClose=${() => setSheet(null)}/>` : null}
+      ${sheet && sheet.k === "add" ? html`<${LbAddSheet} s=${s} dropped=${sheet.dropped} onClose=${() => setSheet(null)}/>` : null}
     </div>`;
   }
   function LbBookSheet({ B, onClose }) {
@@ -31634,11 +31669,13 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     </div></div>`;
   }
   // one lesson or a whole course: drop the videos (or their folder), look over the numbers, and they're written one after another
-  function LbAddSheet({ s, onClose }) {
+  function LbAddSheet({ s, onClose, dropped }) {
     useBack(onClose, true);
     const books = (s.lbBooks || []).filter(b => !b.hidden);
     const [book, setBook] = useState(() => { try { const b = localStorage.getItem("rc.lbBook"); if (books.some(x => x.id === b)) return b; } catch (e) {} return books[0] && books[0].id; });
     const [rows, setRows] = useState([]), [over, setOver] = useState(false), [busy, setBusy] = useState(""), [title, setTitle] = useState(""), [yt, setYt] = useState("");
+    const hnd = useRef(new Map()), [note, setNote] = useState("");
+    useEffect(() => { loadMux().catch(() => {}); if (dropped) take(dropped); }, []);
     const live = (s.lbLessons || []).filter(l => l.status !== "deleted"), bName = id => ((s.lbBooks || []).find(b => b.id === id) || {}).title || "";
     // a teacher's course can have sections that each start again at 1: a file goes to the book whose Arabic name is in the file's name ("22-التعبير-…" → التعبير), else to the one chosen above
     const plain = v => String(v || "").normalize("NFC").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا");
@@ -31664,29 +31701,32 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     }
     async function take(list) {
       if (!list) return;
-      setBusy("Opening…");
+      setBusy("Reading what you dropped…"); setNote("");
       try {
-        const got = await lbUnpack(await list);
-        if (!got.length) { setBusy(""); return; }
-        const fresh = got.filter((x, i) => !rows.some(r => r.file.size === x.file.size) && got.findIndex(y => y.file.size === x.file.size) === i)
-          .map(x => ({ key: x.file.name + x.file.size, file: x.file, handle: x.handle || null, dir: x.dir || null, secs: 0, bad: false, move: false, old: known(x.file), no: 0 }));
-        let done = 0;
-        await lbPool(fresh, 3, async r => {
-          if (r.old && r.old.secs) r.secs = +r.old.secs;
-          else try { const MB = await loadMux(), inp = new MB.Input({ source: new MB.BlobSource(r.file), formats: MB.ALL_FORMATS }); r.secs = Math.round(await inp.computeDuration()); } catch (e) { r.bad = true; }
-          setBusy("Opening " + (++done) + " of " + fresh.length + "…");
+        const got = await lbSoon(Promise.resolve(list), 60000, "the folder didn't open in time");
+        if (!got) { setBusy(""); return; }
+        if (!got.length) { setNote("No videos were found in that. Drop the video files themselves, or the folder they're in."); setBusy(""); return; }
+        // the same video dropped again: kept once, but one that wasn't whole before is looked at again
+        const done = r => rows.some(x => x.file.size === r.file.size && !x.bad);
+        const fresh = got.filter((x, i) => !done(x) && got.findIndex(y => y.file.size === x.file.size && y.file.name === x.file.name) === i)
+          .map((x, i) => ({ key: x.file.name + x.file.size + "-" + Date.now() + i, file: x.file, secs: 0, bad: "", move: false, old: known(x.file), no: 0, x }));
+        const again = new Set(fresh.map(r => r.file.name));
+        setBusy("Getting ready…");
+        try { await lbSoon(loadMux(), 45000); } catch (e) { setNote("The internet is too slow right now to get ready. Try again in a moment."); setBusy(""); return; }
+        let n = 0; setBusy("Checking 1 of " + fresh.length + "…");
+        await lbPool(fresh, 2, async r => {
+          if (r.old && r.old.secs && !lbWaiting(r.old)) r.secs = +r.old.secs;
+          else try { const k = await lbSoon(lbLook(r.file), 25000, "slow"); r.secs = k.secs; if (!k.whole) r.bad = "part"; } catch (e) { r.bad = "open"; }
+          n++; setBusy("Checking " + Math.min(fresh.length, n + 1) + " of " + fresh.length + "…");
         });
-        setRows(R => number(R.concat(fresh), book));
-      } catch (e) { toast("Couldn't open those: " + errText(e)); }
+        // two files of exactly the same size are the same video under two names
+        const uniq = fresh.filter((r, i) => r.bad || fresh.findIndex(y => !y.bad && y.file.size === r.file.size) === i);
+        uniq.forEach(r => { hnd.current.set(r.key, lbHandle(r.x)); delete r.x; });
+        setRows(R => number(R.filter(r => !(r.bad && again.has(r.file.name))).concat(uniq), book));
+      } catch (e) { setNote("Those couldn't be read: " + errText(e) + ". Try fewer at a time, or use the simple file window."); }
       setBusy("");
     }
-    function drop(e) {
-      e.preventDefault(); setOver(false);
-      const its = [...((e.dataTransfer && e.dataTransfer.items) || [])].filter(i => i.kind === "file");
-      // asked for all at once: the browser empties the drop as soon as this function waits for anything
-      const hs = its.map(i => ({ file: i.getAsFile(), hp: i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null }));
-      take(Promise.all(hs.map(async h => ({ file: h.file, handle: h.hp ? await h.hp : null }))));
-    }
+    function drop(e) { e.preventDefault(); e.stopPropagation(); setOver(false); if (!busy) take(lbDropped(e.dataTransfer)); }
     const set = (key, o) => setRows(R => R.map(r => r.key === key ? Object.assign({}, r, o) : r));
     const bi = r => books.findIndex(b => b.id === r.bk), many = new Set(rows.map(r => r.bk)).size > 1 || rows.some(r => r.bk !== book);
     const go = rows.filter(adding).sort((a, b) => bi(a) - bi(b) || a.no - b.no), pay = go.filter(r => kindOf(r) !== "move"), secs = pay.reduce((a, r) => a + r.secs, 0), one = rows.length === 1 && kindOf(rows[0]) === "new" && !rows[0].bad;
@@ -31703,7 +31743,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
           const k = kindOf(r); let id = r.old && r.old.id;
           if (k === "new") { id = lbId("l"); ins.push({ id, book: r.bk, no: +r.no, title: one ? title.trim() : "", secs: r.secs, status: "new", video: { name: r.file.name, size: r.file.size, yt: (one && ytId(yt)) || "" } }); }
           else if (r.old.book !== r.bk || +r.old.no !== +r.no) await lbSave(id, { book: r.bk, no: +r.no });
-          LB_FILES.set(id, r.file); if (r.handle) { await lbIdbSet(id, r.handle); if (r.dir) await lbIdbSet("dir:" + id, r.dir); }
+          LB_FILES.set(id, r.file); const hp = hnd.current.get(r.key); if (hp) hp.then(async H => { if (H) { await lbIdbSet(id, H.handle); if (H.dir) await lbIdbSet("dir:" + id, H.dir); } });
           if (k !== "move") ids.push(id);
         }
         if (ins.length) await q(sb.from("lb_lessons").insert(ins));
@@ -31712,14 +31752,15 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         if (!ids.length) toast("Moved.");
       } catch (e) { toast(String((e && e.message) || errText(e))); setBusy(""); }
     }
-    return html`<div class="scrim" onClick=${() => { if (!busy) onClose(); }}><div class="sheet lbsheet lbmany" role="dialog" aria-label="Add lessons" onClick=${e => e.stopPropagation()}>
+    return html`<div class="scrim" onDragOver=${e => { e.preventDefault(); setOver(true); }} onDrop=${drop} onClick=${() => { if (!busy && !rows.length) onClose(); }}><div class="sheet lbsheet lbmany" role="dialog" aria-label="Add lessons" onClick=${e => e.stopPropagation()}>
       <h2>Add lessons</h2>
       <label class="fl"><span>Book</span><select class="arin" value=${book} onChange=${e => { const b = e.target.value; setBook(b); setRows(R => number(R.map(r => Object.assign({}, r, { move: false })), b)); }}>${books.map(b => html`<option key=${b.id} value=${b.id}>${b.title}${b.teacher ? " · " + b.teacher : ""}</option>`)}</select></label>
-      <button class=${"lbpick" + (over ? " over" : "")} disabled=${!!busy} onClick=${() => take(lbPickMany())} onDragOver=${e => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)} onDrop=${drop}><${Ic.film} size=${22}/><span><b>${busy || (rows.length ? "Add more videos" : "Drop all your lesson videos here, or their folder")}</b><small>${rows.length ? "Drop them here, or tap to choose" : "Or tap to choose: hold Ctrl to pick many. They stay on this computer."}</small></span></button>
+      <button class=${"lbpick" + (over ? " over" : "") + (busy ? " busy" : "")} aria-busy=${!!busy} onClick=${() => { if (!busy) take(lbPickMany()); }} onDragOver=${e => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)} onDrop=${drop}><${Ic.film} size=${22}/><span><b>${busy || (rows.length ? "Add more videos" : "Drop all your lesson videos here, or their folder")}</b><small>${rows.length ? "Drop them here, or tap to choose" : "Or tap to choose: hold Ctrl to pick many. They stay on this computer."}</small></span></button>
+      ${note ? html`<p class="lbnote" role="alert">${note}</p>` : null}
       <p class="help lbpickalt">If the file window gets stuck, <button class="linkbtn" onClick=${() => take(lbPickMany(true))}>use the simple file window</button>.</p>
       ${rows.length ? html`<div class="lbmlist">${rows.map((r, ri) => { const k = kindOf(r); return html`${many && (!ri || rows[ri - 1].bk !== r.bk) ? html`<div class="lbmhead" key=${"h" + r.bk}><b dir="auto">${bName(r.bk)}</b><small>${rows.filter(x => x.bk === r.bk).length} videos</small></div>` : null}<div class=${"lbmrow" + (adding(r) ? "" : " off")} key=${r.key}>
           <input class="arin lbmno" type="number" min="1" value=${r.no} disabled=${k === "have" || k === "else" || k === "dup" || r.bad} aria-label=${"Lesson number of " + r.file.name} onInput=${e => set(r.key, { no: e.target.value, ask: "" })}/>
-          <span class="lbrm"><b dir="auto">${r.file.name}</b><small class=${r.bad ? "bad" : k === "else" || k === "dup" || (r.ask && k === "new") ? "warn" : ""}>${r.bad ? "This video can't be opened. Try an MP4 copy of it." : k === "have" ? "Already written as lesson " + r.old.no + ": left out" : k === "dup" ? "Lesson " + r.dup + " is already written: left out" : k === "else" ? "Already in " + bName(r.old.book) + " as lesson " + r.old.no : k === "move" ? "Moves here from " + bName(r.old.book) + ", nothing to pay" : (k === "carry" ? "Carries on from where it stopped · " : "") + lbMMSS(r.secs) + (r.ask && k === "new" ? " · " + r.ask : "")}</small></span>
+          <span class="lbrm"><b dir="auto">${r.file.name}</b><small class=${r.bad ? "bad" : k === "else" || k === "dup" || (r.ask && k === "new") ? "warn" : ""}>${r.bad === "part" ? "Not fully downloaded yet: let it finish, then drop it again" : r.bad ? "This video can't be opened. If it's still downloading, let it finish first." : k === "have" ? "Already written as lesson " + r.old.no + ": left out" : k === "dup" ? "Lesson " + r.dup + " is already written: left out" : k === "else" ? "Already in " + bName(r.old.book) + " as lesson " + r.old.no : k === "move" ? "Moves here from " + bName(r.old.book) + ", nothing to pay" : (k === "carry" ? "Carries on from where it stopped · " : "") + lbMMSS(r.secs) + (r.ask && k === "new" ? " · " + r.ask : "")}</small></span>
           ${k === "else" || (r.move && r.old) ? html`<button class="btn slim sec" onClick=${() => set(r.key, { move: !r.move })}>${r.move ? "Don't move" : "Move it here"}</button>` : null}
           ${k === "dup" ? html`<button class="btn slim sec" onClick=${() => setRows(R => number(R.map(x => x.key === r.key ? Object.assign({}, x, { any: true }) : x), book))}>Add it anyway</button>` : null}
           <button class="iconbtn" aria-label=${"Leave out " + r.file.name} onClick=${() => setRows(R => R.filter(x => x.key !== r.key))}><${Ic.x} size=${16}/></button></div>`; })}</div>` : null}
