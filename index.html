@@ -3425,6 +3425,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lballw{align-items:center;color:var(--ink)}
 .lbsheet.lbmany{max-width:640px}
 .lbmlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-card);max-height:min(30vh,340px);overflow:auto;flex:none}
+.lbmhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 14px;background:var(--paper-2);position:sticky;top:0;z-index:1}.lbmhead small{color:var(--ink-3)}
 .lbmrow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-bottom:1px solid var(--line)}.lbmrow:last-child{border-bottom:0}.lbmrow.off .lbrm b,.lbmrow.off .lbmno{opacity:.5}
 .lbmrow .lbrm{flex:1;min-width:0}.lbmrow .lbrm b{font-size:14px;text-align:left;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 input.arin.lbmno{width:62px;flex:none;text-align:center;padding-left:4px;padding-right:4px;margin:0}
@@ -31627,12 +31628,19 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     const [book, setBook] = useState(() => { try { const b = localStorage.getItem("rc.lbBook"); if (books.some(x => x.id === b)) return b; } catch (e) {} return books[0] && books[0].id; });
     const [rows, setRows] = useState([]), [over, setOver] = useState(false), [busy, setBusy] = useState(""), [title, setTitle] = useState(""), [yt, setYt] = useState("");
     const live = (s.lbLessons || []).filter(l => l.status !== "deleted"), bName = id => (books.find(b => b.id === id) || {}).title || "";
+    // a teacher's course can have sections that each start again at 1: a file goes to the book whose Arabic name is in the file's name ("22-التعبير-…" → التعبير), else to the one chosen above
+    const plain = v => String(v || "").normalize("NFC").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا");
+    const bookFor = (f, bk) => { const n = plain(f.name); return (books.find(b => (plain(b.title).match(/[\u0621-\u064A]{4,}/g) || []).some(w => n.includes(w))) || { id: bk }).id; };
     // a video you've added before is known by its exact size, even if you renamed it: never written (or paid for) twice
     const known = f => live.find(l => l.video && +l.video.size === f.size && f.size > 0) || null;
-    const kindOf = r => !r.old ? (r.dup && !r.any ? "dup" : "new") : lbWaiting(r.old) ? (r.old.book === book ? "carry" : r.move ? "carry" : "else") : r.old.book === book ? "have" : r.move ? "move" : "else";
+    const kindOf = r => !r.old ? (r.dup && !r.any ? "dup" : "new") : lbWaiting(r.old) ? (r.old.book === r.bk ? "carry" : r.move ? "carry" : "else") : r.old.book === r.bk ? "have" : r.move ? "move" : "else";
     const adding = r => !r.bad && ["new", "carry", "move"].includes(kindOf(r));
     // numbers: the one in the file's name when it's free, else the next free one, in the files' order
-    function number(list, bk) {
+    function number(list, chosen) {
+      list.forEach(r => { r.bk = bookFor(r.file, chosen); });
+      return [].concat(...books.map(b => numberIn(list.filter(r => r.bk === b.id), b.id)));
+    }
+    function numberIn(list, bk) {
       const used = new Set(live.filter(l => l.book === bk).map(l => +l.no)), L2 = list.slice().sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true }));
       L2.forEach(r => { r.no = 0; if (r.old && r.old.book === bk) r.no = +r.old.no; });
       const written = new Set(used);
@@ -31668,20 +31676,21 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       take(Promise.all(hs.map(async h => ({ file: h.file, handle: h.hp ? await h.hp : null }))));
     }
     const set = (key, o) => setRows(R => R.map(r => r.key === key ? Object.assign({}, r, o) : r));
-    const go = rows.filter(adding).sort((a, b) => a.no - b.no), pay = go.filter(r => kindOf(r) !== "move"), secs = pay.reduce((a, r) => a + r.secs, 0), one = rows.length === 1 && kindOf(rows[0]) === "new" && !rows[0].bad;
+    const bi = r => books.findIndex(b => b.id === r.bk), many = new Set(rows.map(r => r.bk)).size > 1 || rows.some(r => r.bk !== book);
+    const go = rows.filter(adding).sort((a, b) => bi(a) - bi(b) || a.no - b.no), pay = go.filter(r => kindOf(r) !== "move"), secs = pay.reduce((a, r) => a + r.secs, 0), one = rows.length === 1 && kindOf(rows[0]) === "new" && !rows[0].bad;
     async function start() {
       if (!go.length) return toast("Choose your lessons' videos first.");
       if (one && yt && !ytId(yt)) return toast("That YouTube link doesn't look right.");
-      const mine = new Set(go.filter(r => r.old).map(r => r.old.id)), used = new Set(live.filter(l => l.book === book && !mine.has(l.id)).map(l => +l.no));
-      for (const r of go) { const n = +r.no; if (!(n >= 1)) return toast("Give every lesson a number."); if (used.has(n)) return toast("There are two lessons numbered " + n + ". Change one of them."); used.add(n); }
+      const mine = new Set(go.filter(r => r.old).map(r => r.old.id)), used = new Set(live.filter(l => !mine.has(l.id)).map(l => l.book + ":" + +l.no));
+      for (const r of go) { const n = +r.no; if (!(n >= 1)) return toast("Give every lesson a number."); if (used.has(r.bk + ":" + n)) return toast("There are two lessons numbered " + n + " in " + bName(r.bk) + ". Change one of them."); used.add(r.bk + ":" + n); }
       setBusy("Adding…");
       try {
         if (pay.length) await lbKeys();
         const ins = [], ids = [];
         for (const r of go) {
           const k = kindOf(r); let id = r.old && r.old.id;
-          if (k === "new") { id = lbId("l"); ins.push({ id, book, no: +r.no, title: one ? title.trim() : "", secs: r.secs, status: "new", video: { name: r.file.name, size: r.file.size, yt: (one && ytId(yt)) || "" } }); }
-          else if (r.old.book !== book || +r.old.no !== +r.no) await lbSave(id, { book, no: +r.no });
+          if (k === "new") { id = lbId("l"); ins.push({ id, book: r.bk, no: +r.no, title: one ? title.trim() : "", secs: r.secs, status: "new", video: { name: r.file.name, size: r.file.size, yt: (one && ytId(yt)) || "" } }); }
+          else if (r.old.book !== r.bk || +r.old.no !== +r.no) await lbSave(id, { book: r.bk, no: +r.no });
           LB_FILES.set(id, r.file); if (r.handle) { await lbIdbSet(id, r.handle); if (r.dir) await lbIdbSet("dir:" + id, r.dir); }
           if (k !== "move") ids.push(id);
         }
@@ -31696,7 +31705,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       <label class="fl"><span>Book</span><select class="arin" value=${book} onChange=${e => { const b = e.target.value; setBook(b); setRows(R => number(R.map(r => Object.assign({}, r, { move: false })), b)); }}>${books.map(b => html`<option key=${b.id} value=${b.id}>${b.title}${b.teacher ? " · " + b.teacher : ""}</option>`)}</select></label>
       <button class=${"lbpick" + (over ? " over" : "")} disabled=${!!busy} onClick=${() => take(lbPickMany())} onDragOver=${e => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)} onDrop=${drop}><${Ic.film} size=${22}/><span><b>${busy || (rows.length ? "Add more videos" : "Drop all your lesson videos here, or their folder")}</b><small>${rows.length ? "Drop them here, or tap to choose" : "Or tap to choose: hold Ctrl to pick many. They stay on this computer."}</small></span></button>
       <p class="help lbpickalt">If the file window gets stuck, <button class="linkbtn" onClick=${() => take(lbPickMany(true))}>use the simple file window</button>.</p>
-      ${rows.length ? html`<div class="lbmlist">${rows.map(r => { const k = kindOf(r); return html`<div class=${"lbmrow" + (adding(r) ? "" : " off")} key=${r.key}>
+      ${rows.length ? html`<div class="lbmlist">${rows.map((r, ri) => { const k = kindOf(r); return html`${many && (!ri || rows[ri - 1].bk !== r.bk) ? html`<div class="lbmhead" key=${"h" + r.bk}><b dir="auto">${bName(r.bk)}</b><small>${rows.filter(x => x.bk === r.bk).length} videos</small></div>` : null}<div class=${"lbmrow" + (adding(r) ? "" : " off")} key=${r.key}>
           <input class="arin lbmno" type="number" min="1" value=${r.no} disabled=${k === "have" || k === "else" || k === "dup" || r.bad} aria-label=${"Lesson number of " + r.file.name} onInput=${e => set(r.key, { no: e.target.value, ask: "" })}/>
           <span class="lbrm"><b dir="auto">${r.file.name}</b><small class=${r.bad ? "bad" : k === "else" || k === "dup" || (r.ask && k === "new") ? "warn" : ""}>${r.bad ? "This video can't be opened. Try an MP4 copy of it." : k === "have" ? "Already written as lesson " + r.old.no + ": left out" : k === "dup" ? "Lesson " + r.dup + " is already written: left out" : k === "else" ? "Already in " + bName(r.old.book) + " as lesson " + r.old.no : k === "move" ? "Moves here from " + bName(r.old.book) + ", nothing to pay" : (k === "carry" ? "Carries on from where it stopped · " : "") + lbMMSS(r.secs) + (r.ask && k === "new" ? " · " + r.ask : "")}</small></span>
           ${k === "else" || (r.move && r.old) ? html`<button class="btn slim sec" onClick=${() => set(r.key, { move: !r.move })}>${r.move ? "Don't move" : "Move it here"}</button>` : null}
