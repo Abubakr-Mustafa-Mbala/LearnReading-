@@ -3425,6 +3425,7 @@ html[dir=rtl] .board:not(.rtl),html[dir=rtl] .sboard,html[dir=rtl] .tqwrap,html[
 .lballw{align-items:center;color:var(--ink)}
 .lbsheet.lbmany{max-width:640px}
 .lbmlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-card);max-height:min(30vh,340px);overflow:auto;flex:none}
+.lbaway{border-top:0;padding:4px 0}
 .lbmhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 14px;background:var(--paper-2);position:sticky;top:0;z-index:1}.lbmhead small{color:var(--ink-3)}
 .lbmrow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-bottom:1px solid var(--line)}.lbmrow:last-child{border-bottom:0}.lbmrow.off .lbrm b,.lbmrow.off .lbmno{opacity:.5}
 .lbmrow .lbrm{flex:1;min-width:0}.lbmrow .lbrm b{font-size:14px;text-align:left;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -31507,7 +31508,9 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       store.set({ lbBooks: b || [], lbLessons: l || [], lbRes: r || [], lbWork: w || [], lbErr: "" });
     } catch (e) { store.set({ lbErr: errText(e) }); }
   }
-  const lbDue = s => { const d = lbDay(), gone = new Set((s.lbLessons || []).filter(l => l.status === "deleted").map(l => l.id)); let n = 0; (s.lbWork || []).filter(w => !gone.has(w.lesson)).forEach(w => Object.values(w.review || {}).forEach(x => { if (x && x.d <= d) n++; })); return n; };
+  // a book put away for now: out of sight, out of the review and the writing list, with everything in it kept
+  const lbAway = s => new Set((s.lbBooks || []).filter(b => b.hidden).map(b => b.id));
+  const lbDue = s => { const d = lbDay(), away = lbAway(s), gone = new Set((s.lbLessons || []).filter(l => l.status === "deleted" || away.has(l.book)).map(l => l.id)); let n = 0; (s.lbWork || []).filter(w => !gone.has(w.lesson)).forEach(w => Object.values(w.review || {}).forEach(x => { if (x && x.d <= d) n++; })); return n; };
 
   // ---- comparing an answer with the teacher's: the same letters and harakat (spaces, punctuation and tatweel don't count) ----
   const lbNorm = v => String(v || "").normalize("NFC").replace(/[ـٰ]/g, "").replace(/[.,،؛;:!?؟"'«»()\[\]\-–—]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -31532,7 +31535,8 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     if (view && view.k === "review") return html`<${LbReview} s=${s} onClose=${() => { setView(null); lbLoad(); }} onOpen=${id => setView({ k: "lesson", id })}/>`;
     if (view && view.k === "words") return html`<${LbAllWords} s=${s} bookId=${view.book} onClose=${() => setView(null)} onOpen=${id => setView({ k: "lesson", id })}/>`;
     if (view && view.k === "res") return html`<${LbResources} s=${s} bookId=${view.book} onClose=${() => { setView(null); lbLoad(); }}/>`;
-    const books = s.lbBooks, job = s.lbJob, due = lbDue(s);
+    const all = s.lbBooks, books = all && all.filter(b => !b.hidden), away = (all || []).filter(b => b.hidden), job = s.lbJob, due = lbDue(s);
+    const bringBack = async B => { try { await q(sb.from("lb_books").update({ hidden: false }).eq("id", B.id)); await lbLoad(); toast("“" + B.title + "” is back."); } catch (e) { toast(errText(e)); } };
     const workOf = id => (s.lbWork || []).find(w => w.lesson === id);
     // the bin: a lesson goes to "Deleted lessons" first and can be brought back; only "Delete forever" (typing its name) removes it
     const delLesson = async L => {
@@ -31571,7 +31575,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         ${!busyQ && s.lbHalt ? html`<div class="lbcard lbhalt" role="alert"><p>${s.lbHalt}</p></div>` : null}
         ${!busyQ && left.length ? html`<div class="lbcard lbleft"><span><b>${left.length} lesson${left.length === 1 ? "" : "s"} still to write</b><small>${left.some(l => l.secs) ? lbHM(left.reduce((a, l) => a + (+l.secs || 0), 0)) + " of video, " + lbCost(left.reduce((a, l) => a + (+l.secs || 0), 0)) + " of AI credit or so" : ""}</small></span><button class="btn slim" onClick=${() => lbCarryOn(left.map(l => l.id))}>Carry on</button></div>` : null}
         ${due ? html`<button class="lbcard lbrev" onClick=${() => setView({ k: "review" })}><span><b>Today's review</b><small>${due > 20 ? "20 of " + due : due} item${due === 1 ? "" : "s"} from your lessons</small></span><span class="btn slim">Start</span></button>` : null}
-        ${books == null ? html`<p class="help">Loading…</p>` : !books.length ? html`<div class="dempty"><p>Start with a book: the book your teacher taught, and who taught it.</p><button class="btn" onClick=${() => setSheet({ k: "book" })}>Add a book</button></div>` : null}
+        ${books == null ? html`<p class="help">Loading…</p>` : !all.length ? html`<div class="dempty"><p>Start with a book: the book your teacher taught, and who taught it.</p><button class="btn" onClick=${() => setSheet({ k: "book" })}>Add a book</button></div>` : null}
         ${(books || []).map(B => { const ALL = (s.lbLessons || []).filter(l => l.book === B.id).sort((a, b) => a.no - b.no), LL = ALL.filter(l => l.status !== "deleted"), BIN = ALL.filter(l => l.status === "deleted"), RR = (s.lbRes || []).filter(r => r.book === B.id);
           return html`<section class="lbcard lbbook" key=${B.id}>
             <div class="lbbh"><span><b dir="auto">${B.title}</b><small dir="auto">${B.teacher ? B.teacher + " · " : ""}${LL.length} lesson${LL.length === 1 ? "" : "s"}</small></span>${LL.some(l => l.status === "check" || l.status === "ready") ? html`<button class="btn slim sec" onClick=${() => lbPrintBook(s, B.id)}><${Ic.download} size=${16}/>The whole book as PDF</button>` : null}<button class="iconbtn" aria-label="Edit the book" onClick=${() => setSheet({ k: "book", B })}><${Ic.edit} size=${18}/></button></div>
@@ -31590,6 +31594,8 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
                 <button class="btn slim" onClick=${() => restore(L)}>Bring it back</button><button class="btn slim sec" onClick=${() => forever(L)}>Delete forever</button></div>`) : null}</div>` : null}
           </section>`; })}
         ${(books || []).length ? html`<button class="btn sec lbaddbook" onClick=${() => setSheet({ k: "book" })}><${Ic.plus} size=${16}/>Add another book</button>` : null}
+        ${away.length ? html`<div class="lbbin lbaway"><button class="linkbtn" onClick=${() => setBinOpen(Object.assign({}, binOpen, { away: !binOpen.away }))}>Put away for now (${away.length}) ${binOpen.away ? "▾" : "›"}</button>
+          ${binOpen.away ? away.map(B => html`<div class="lbrow lbbinrow" key=${B.id}><span class="lbrm"><b dir="auto">${B.title}</b><small dir="auto">${B.teacher || ""}</small></span><button class="btn slim" onClick=${() => bringBack(B)}>Bring it back</button></div>`) : null}</div>` : null}
         <p class="help lbfoot">Videos stay on your computer: only their sound (to write it down) and pictures of the board are used. Speech is written by OpenAI; the board and books are read by
           <select class="chipsel" aria-label="Which AI reads the board and books" value=${lbAIPick()} onChange=${e => { try { localStorage.setItem("rc.lbAI", e.target.value); } catch (er) {} toast("From now on: " + (e.target.value === "openai" ? "OpenAI" : "Anthropic")); }}><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option></select>, on your own keys.</p>
       </div></div>
@@ -31614,20 +31620,26 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         for (let i = 0; i < paths.length; i += 100) { try { await lbStore().remove(paths.slice(i, i + 100)); } catch (e) {} }
         await q(sb.from("lb_books").delete().eq("id", B.id)); await lbLoad(); onClose(); } catch (e) { toast(errText(e)); }
     }
+    async function putAway() {
+      if (((store.s.lbQueue || {}).ids || []).some(id => (store.s.lbLessons || []).some(l => l.id === id && l.book === B.id)) || (store.s.lbLessons || []).some(l => l.book === B.id && (store.s.lbJob || {}).id === l.id)) return toast("Its lessons are being written. Pause first.");
+      setBusy(true);
+      try { await q(sb.from("lb_books").update({ hidden: true }).eq("id", B.id)); await lbLoad(); toast("Put away. Bring it back any time from the bottom of this page."); onClose(); } catch (e) { toast(errText(e)); setBusy(false); }
+    }
     return html`<div class="scrim" onClick=${onClose}><div class="sheet lbsheet" role="dialog" aria-label="Book" onClick=${e => e.stopPropagation()}>
       <h2>${B ? "The book" : "Add a book"}</h2>
       <label class="fl"><span>The book</span><input class="arin" dir="auto" value=${t} placeholder="Madinah Book 1" onInput=${e => setT(e.target.value)}/></label>
       <label class="fl"><span>Who taught it</span><input class="arin" dir="auto" value=${who} placeholder="Sheikh Samir (USA)" onInput=${e => setWho(e.target.value)}/></label>
+      ${B ? html`<button class="btn sec" disabled=${busy} onClick=${putAway}>Put it away for now</button><p class="help">It leaves this page, your review and your words. Nothing in it is lost.</p>` : null}
       <div class="lbacts">${B ? html`<button class="btn sec" onClick=${del}><${Ic.trash} size=${16}/>Delete</button>` : null}<span class="dsp"></span><button class="btn sec" onClick=${onClose}>Cancel</button><button class="btn" disabled=${busy} onClick=${save}>Save</button></div>
     </div></div>`;
   }
   // one lesson or a whole course: drop the videos (or their folder), look over the numbers, and they're written one after another
   function LbAddSheet({ s, onClose }) {
     useBack(onClose, true);
-    const books = s.lbBooks || [];
+    const books = (s.lbBooks || []).filter(b => !b.hidden);
     const [book, setBook] = useState(() => { try { const b = localStorage.getItem("rc.lbBook"); if (books.some(x => x.id === b)) return b; } catch (e) {} return books[0] && books[0].id; });
     const [rows, setRows] = useState([]), [over, setOver] = useState(false), [busy, setBusy] = useState(""), [title, setTitle] = useState(""), [yt, setYt] = useState("");
-    const live = (s.lbLessons || []).filter(l => l.status !== "deleted"), bName = id => (books.find(b => b.id === id) || {}).title || "";
+    const live = (s.lbLessons || []).filter(l => l.status !== "deleted"), bName = id => ((s.lbBooks || []).find(b => b.id === id) || {}).title || "";
     // a teacher's course can have sections that each start again at 1: a file goes to the book whose Arabic name is in the file's name ("22-التعبير-…" → التعبير), else to the one chosen above
     const plain = v => String(v || "").normalize("NFC").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا");
     const bookFor = (f, bk) => { const n = plain(f.name); return (books.find(b => (plain(b.title).match(/[\u0621-\u064A]{4,}/g) || []).some(w => n.includes(w))) || { id: bk }).id; };
@@ -32137,10 +32149,10 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     useBack(onClose, true);
     const [items, setItems] = useState(null), [i, setI] = useState(0), [open, setOpen] = useState(false), [v, setV] = useState(""), [res, setRes] = useState(null), [got, setGot] = useState(0);
     useEffect(() => { (async () => {
-      const d = lbDay(), W = await q(sb.from("lb_work").select("*")) || [], due = W.filter(w => Object.values(w.review || {}).some(x => x && x.d <= d));
+      const d = lbDay(), away = lbAway(store.s), W = await q(sb.from("lb_work").select("*")) || [], due = W.filter(w => Object.values(w.review || {}).some(x => x && x.d <= d));
       const LL = (due.length ? await q(sb.from("lb_lessons").select("id,no,title,book,chapter,status").in("id", due.map(w => w.lesson))) || [] : []).filter(l => l.status !== "deleted");
       const out = [];
-      due.forEach(w => { const L = LL.find(l => l.id === w.lesson); if (!L || !L.chapter) return;
+      due.forEach(w => { const L = LL.find(l => l.id === w.lesson); if (!L || !L.chapter || away.has(L.book)) return;
         Object.entries(w.review || {}).forEach(([k, x]) => { if (!x || x.d > d) return;
           let it = null;
           if (k[0] === "v") { const vv = (L.chapter.vocab || [])[+k.slice(1)]; if (vv) it = { kind: "word", ar: vv.ar, en: vv.en, t: vv.t }; }
