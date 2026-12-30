@@ -31118,9 +31118,49 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     }
     return out;
   }
+  // the lessons are yours alone: their pictures live in a private store only the owner's account can open, shown through links that stop working after a few hours
+  const lbStore = () => sb.storage.from("lessonbooks"), LB_URLS = new Map();
+  const lbUrl = p => { const x = LB_URLS.get(p); return x && x.till > Date.now() ? x.u : ""; };
+  async function lbSign(paths) {
+    const need = [...new Set(paths.filter(p => p && !lbUrl(p)))];
+    for (let i = 0; i < need.length; i += 200) {
+      for (let k = 0; k < 3; k++) {
+        const r = await lbStore().createSignedUrls(need.slice(i, i + 200), 6 * 3600).catch(e => ({ error: e }));
+        if (!r.error) { (r.data || []).forEach(x => { if (x.signedUrl && !x.error) LB_URLS.set(x.path, { u: x.signedUrl, till: Date.now() + 5 * 3600e3 }); }); break; }
+        if (k === 2) throw r.error; await sleep(1000 * (k + 1));
+      }
+    }
+  }
+  let lbAskP = null, lbAskL = [];
+  const lbAsk = p => { lbAskL.push(p); if (!lbAskP) lbAskP = new Promise(res => setTimeout(res, 30)).then(() => { const L = lbAskL; lbAskL = []; lbAskP = null; return lbSign(L); }); return lbAskP; };   // many pictures on a page, one request
+  function LbImg({ p, ...o }) {
+    const [u, setU] = useState(() => lbUrl(p));
+    useEffect(() => { let on = true; const now = lbUrl(p); setU(now); if (!now) lbAsk(p).then(() => { if (on) setU(lbUrl(p)); }, () => {}); return () => { on = false; }; }, [p]);
+    return html`<img ...${o} src=${u || "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="}/>`;
+  }
+  // pictures saved before that (in the class's own store) move over once: copied, checked, then taken out of the old place
+  let lbMoving = false;
+  async function lbMoveIn() {
+    if (lbMoving) return; lbMoving = true;
+    try {
+      const old = sb.storage.from("class"), all = [], ls = async (st, d) => { const r = await st.list(d, { limit: 1000 }); if (r.error) throw r.error; return r.data || []; };
+      for (const d of await ls(old, "lb")) for (const f of await ls(old, "lb/" + d.name)) all.push({ d: d.name, f: f.name, size: (f.metadata || {}).size });
+      if (!all.length) return;
+      let n = 0, bad = 0; const say = () => store.set({ lbMove: { n, of: all.length } }); say();
+      await lbPool(all, 4, async x => {
+        const path = "lb/" + x.d + "/" + x.f;
+        try { const g = await old.download(path); if (g.error || !g.data || !g.data.size) throw g.error || new Error("empty"); await lbUpload(path, g.data, g.data.type); } catch (e) { x.bad = true; bad++; }
+        n++; if (n % 5 === 0) say();
+      });
+      const have = new Map(); for (const d of new Set(all.map(x => x.d))) for (const f of await ls(lbStore(), "lb/" + d)) have.set("lb/" + d + "/" + f.name, (f.metadata || {}).size);
+      const ok = all.filter(x => { const sz = have.get("lb/" + x.d + "/" + x.f); return !x.bad && sz && (!x.size || sz === x.size); }).map(x => "lb/" + x.d + "/" + x.f);
+      for (let i = 0; i < ok.length; i += 100) { const r = await old.remove(ok.slice(i, i + 100)); if (r.error) throw r.error; }
+      toast(ok.length === all.length ? "Your lesson pictures are private now: only your account can open them." : "Some lesson pictures still have to move ("+ (all.length - ok.length) + "). They'll try again next time you open this page.");
+    } catch (e) {} finally { lbMoving = false; if (store.s.lbMove) store.set({ lbMove: null }); }
+  }
   async function lbUpload(path, blob, type) {
     for (let i = 0; i < 4; i++) {
-      const r = await sb.storage.from("class").upload(path, blob, { contentType: type || blob.type || "image/jpeg", cacheControl: "31536000", upsert: false });
+      const r = await lbStore().upload(path, blob, { contentType: type || blob.type || "image/jpeg", cacheControl: "31536000", upsert: false });
       if (!r.error || /exist|duplicate/i.test(String(r.error.message || r.error.error || "")) || String(r.error.statusCode) === "409") return path;
       if (i === 3) throw r.error; await sleep(1500 * (i + 1));
     }
@@ -31205,7 +31245,8 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         const content = [{ type: "text", text: "Book: " + (book.title || "") + (book.teacher ? " · Teacher: " + book.teacher : "") + "\nLesson " + L.no + (L.title ? ": " + L.title : "") +
           "\nThis part: " + lbMMSS(a) + " to " + lbMMSS(b) + " (" + a + "s to " + b + "s).\n\nWhat the teacher says (written down by a machine, so check Arabic words against the board):\n" + (lines || "(nothing said in this part)") +
           "\n\nPictures of the board or screen in this part follow, each named with its id and time." }];
-        fr.forEach(f => { content.push({ type: "text", text: "F" + f.t + " at " + lbMMSS(f.t) + ":" }); content.push({ type: "image", source: { type: "url", url: publicUrl(f.p) } }); });
+        await lbSign(fr.map(f => f.p));
+        fr.forEach(f => { content.push({ type: "text", text: "F" + f.t + " at " + lbMMSS(f.t) + ":" }); content.push({ type: "image", source: { type: "url", url: lbUrl(f.p) } }); });
         content.push({ type: "text", text: "Write the notes for this part as JSON in exactly this shape (leave out empty lists):\n" + LB_WIN_SHAPE });
         notes[i] = await lbClaude(content, LB_SYS_WIN, 8000);
         L.notes = notes.slice(); await lbSave(L.id, { notes: L.notes });
@@ -31217,7 +31258,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []), near = [].concat(ch.exercises || [], ch.tables || [], ch.homework || []).map(x => +x.t).filter(x => x >= 0);
       L.frames.forEach(f => { if (near.some(x => f.t >= x - 60 && f.t <= x + 420)) used.add("F" + f.t); });
       const keepF = L.frames.filter(f => f.p && used.has("F" + f.t)), drop = L.frames.filter(f => f.p && !used.has("F" + f.t)).map(f => f.p);
-      for (let i = 0; i < drop.length; i += 100) { try { await sb.storage.from("class").remove(drop.slice(i, i + 100)); } catch (e) {} }
+      for (let i = 0; i < drop.length; i += 100) { try { await lbStore().remove(drop.slice(i, i + 100)); } catch (e) {} }
       L.frames = keepF.length ? keepF : [{ t: -1, p: "" }];
       const title = L.title || ch.title || "";
       await lbSave(L.id, { chapter: ch, frames: L.frames, title, status: "check", stage: "", progress: 1, usage: { audio: Math.round(LB_USE.audio), tok: LB_USE.tok } });
@@ -31265,7 +31306,8 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     for (const J of jobs) {
       const content = [{ type: "text", text: "An exercise from an Arabic lesson. Title: " + (J.E.title || "") + ". Instruction: " + (J.E.instr || "") + (J.E.where ? ". Where: " + J.E.where : "") +
         ((J.E.items || []).length ? "\nKnown answers from the teacher: " + JSON.stringify(J.E.items) : "") + "\nThe board, screen or book page with it:" }];
-      J.pics.forEach(p => content.push({ type: "image", source: { type: "url", url: publicUrl(p.path) } }));
+      await lbSign(J.pics.map(p => p.path));
+      J.pics.forEach(p => content.push({ type: "image", source: { type: "url", url: lbUrl(p.path) } }));
       content.push({ type: "text", text: 'Write out every question of this exercise exactly as shown, in its order and numbering, so the student can answer each one. For matching: one item per picture or line to match, q = its number and a few words saying what the picture shows (e.g. "1. a lion"), choices = all the words offered, copied exactly with their harakat. For other questions, q = the question as written. a = the answer only if the teacher gave it (see known answers), else empty. Reply as JSON: {"items":[{"q":"","choices":[],"a":""}]}' });
       try { const r = await lbClaude(content, "You copy exercises from pictures for a student's workbook, exactly as printed. Never invent questions that aren't in the picture. Reply with JSON only.", 4000);
         if ((r.items || []).length) { ch[J.kind][J.i].items = r.items; ch[J.kind][J.i].pics = J.pics.map(p => p.id || null).filter(Boolean).concat(J.E.pics || []).filter((x, k, A) => A.indexOf(x) === k); } } catch (e) {}
@@ -31336,7 +31378,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     let n = 0, failed = 0;
     await lbPool(groups, 2, async (G) => {
       const content = [{ type: "text", text: "Pictures follow, numbered." }];
-      G.forEach((p, k) => { content.push({ type: "text", text: "Picture " + (k + 1) + " (" + p.name + "):" }); content.push({ type: "image", source: { type: "url", url: publicUrl(p.path) } }); });
+      await lbSign(G.map(p => p.path)); G.forEach((p, k) => { content.push({ type: "text", text: "Picture " + (k + 1) + " (" + p.name + "):" }); content.push({ type: "image", source: { type: "url", url: lbUrl(p.path) } }); });
       content.push({ type: "text", text: 'Reply as JSON: {"pages":[{"n":1,"printed":"page number printed on it","lesson":"lesson number or name","about":"one line","body":"its text, exactly"}]}' });
       let j = {};
       try { j = await lbClaude(content, LB_SYS_PAGE, 8000); } catch (e) { failed++; n++; onP("Reading the pages", n / groups.length); return; }
@@ -31425,11 +31467,15 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     }
     return lbRun(ids);
   }
-  // the lesson's number, from how the file is named: "3-…", "#03 …", "Lesson 12", "الدرس ٤"
+  // the lesson's number, from how the file is named: "3-…", "المقدمة 15", "#03 …", "Lesson 12", "الدرس ٤". Dates, sizes and "Book 1" don't count.
   const lbNoOf = name => {
-    const x = String(name || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\.[a-z0-9]{2,4}$/i, "");
-    const m = x.match(/(?:lesson|class|part|درس|الدرس)\s*[#_.:-]?\s*0*(\d{1,3})(?!\d)/i) || x.match(/^\s*[#(\[]?\s*0*(\d{1,3})(?=\s*[-_.):\]،–—]|\s|$)/);
-    return m ? +m[1] : 0;
+    const x = String(name || "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\.[a-z0-9]{2,4}$/i, "")
+      .replace(/\d{4}[-_. ]\d{1,2}[-_. ]\d{1,2}|\d{1,2}[-_. ]\d{1,2}[-_. ]\d{4}|\d{3,4}\s*x\s*\d{3,4}|\d{3,4}p(?![a-z])|\d{1,2}:\d{2}/gi, " ").replace(/(book|level|unit|vol|كتاب|الكتاب|المستوى|الوحدة)\s*[#_.-]?\s*\d+/gi, " ");
+    const w = x.match(/(?:lesson|class|part|video|درس|الدرس)\s*[#_.:-]?\s*0*(\d{1,3})(?!\d)/i); if (w) return +w[1];
+    const y = x.replace(/\s*\(\d{1,2}\)\s*$/, ""), nums = t => [...t.matchAll(/(?<![A-Za-z\d])0*(\d{1,3})(?![A-Za-z\d])/g)].filter(m => +m[1] > 0), N = nums(y);
+    if (!N.length) { const c2 = nums(x); return c2.length === 1 ? +c2[0][1] : 0; }   // "المقدمة (9)": the bracket is the number itself
+    if (/^[\s#([_.-]*$/.test(y.slice(0, N[0].index))) return +N[0][1];
+    const z = N[N.length - 1]; return +z[1];
   };
   const LB_VIDRE = /\.(mp4|m4v|mkv|webm|mov)$/i;
   // everything dropped or chosen, folders opened up: [{ file, handle, dir }]
@@ -31474,7 +31520,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     const [binOpen, setBinOpen] = useState({});
     const [sheet, setSheet] = useState(null);
     const [vChk, setVChk] = useState((s.schemaVer || 0) < LB_VER);
-    useEffect(() => { lbLoad(); }, []);
+    useEffect(() => { lbLoad(); if ((s.schemaVer || 0) >= LB_VER) lbMoveIn(); }, []);
     // the version check at sign-in can miss (a slow connection): ask the database again before saying it needs an update
     useEffect(() => { if (!vChk) return; let n = 0; const go = () => sb.rpc("schema_version").then(v => { const x = Number(v && v.data) || 0; if (x >= LB_VER) { store.set({ schemaVer: x }); setVChk(false); } else if (++n < 3) setTimeout(go, 1500); else setVChk(false); }, () => { if (++n < 3) setTimeout(go, 1500); else setVChk(false); }); go(); }, []);
     useEffect(() => { const h = e => { if (store.s.lbJob || store.s.lbQueue) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, []);
@@ -31498,7 +31544,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       if (!(await askDelete({ title: "Delete lesson " + L.no + " forever?", lines: ["This can't be undone: its chapter, workbook, homework, your answers and its board pictures are gone for good. The video on your computer isn't touched."], typeName: nm, keep: false, okLabel: "Delete forever" }))) return;
       try {
         const full = await q(sb.from("lb_lessons").select("frames").eq("id", L.id).maybeSingle()), paths = ((full && full.frames) || []).map(f => f.p).filter(Boolean);
-        for (let i = 0; i < paths.length; i += 100) { try { await sb.storage.from("class").remove(paths.slice(i, i + 100)); } catch (e) {} }
+        for (let i = 0; i < paths.length; i += 100) { try { await lbStore().remove(paths.slice(i, i + 100)); } catch (e) {} }
         await q(sb.from("lb_lessons").delete().eq("id", L.id)); LB_FILES.delete(L.id); toast("Deleted for good."); lbLoad();
       } catch (e) { toast(errText(e)); }
     };
@@ -31520,6 +31566,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
           <button class="btn" disabled=${!(books || []).length} onClick=${() => setSheet({ k: "add" })}><${Ic.plus} size=${18}/>Add lessons</button></div>
         ${busyQ ? html`<div class="lbcard lbjob">${Q && Q.total > 1 ? html`<div class="lbqh"><b>Writing your lessons: ${Math.min(Q.total, Q.done + 1)} of ${Q.total}</b>${Q.ids.length ? html`<button class="btn slim sec" onClick=${() => { if (lbQ) { lbQ.stop = !lbQ.stop; lbQSet(); } }}>${Q.stop ? "Don't pause" : "Pause after this one"}</button>` : null}</div>` : null}
           ${(() => { const J = job && (s.lbLessons || []).find(l => l.id === job.id); return html`<span class="lbqs">${J ? "Lesson " + J.no + ": " : ""}${(job && job.stage) || "Getting ready"}…</span>`; })()}<div class="lbbar"><i style=${"width:" + Math.round(((job && job.p) || 0) * 100) + "%"}></i></div><small class="help">${Q && Q.stop ? "It pauses when this lesson is done." : "Keep this page open and the computer plugged in: the screen stays awake by itself. You can read other lessons meanwhile."}</small></div>` : null}
+        ${s.lbMove ? html`<div class="lbcard lbjob"><b>Moving your lesson pictures to private storage: ${s.lbMove.n} of ${s.lbMove.of}</b><small class="help">Once only. Keep this page open for a minute.</small></div>` : null}
         ${!busyQ && s.lbHalt ? html`<div class="lbcard lbhalt" role="alert"><p>${s.lbHalt}</p></div>` : null}
         ${!busyQ && left.length ? html`<div class="lbcard lbleft"><span><b>${left.length} lesson${left.length === 1 ? "" : "s"} still to write</b><small>${left.some(l => l.secs) ? lbHM(left.reduce((a, l) => a + (+l.secs || 0), 0)) + " of video, " + lbCost(left.reduce((a, l) => a + (+l.secs || 0), 0)) + " of AI credit or so" : ""}</small></span><button class="btn slim" onClick=${() => lbCarryOn(left.map(l => l.id))}>Carry on</button></div>` : null}
         ${due ? html`<button class="lbcard lbrev" onClick=${() => setView({ k: "review" })}><span><b>Today's review</b><small>${due > 20 ? "20 of " + due : due} item${due === 1 ? "" : "s"} from your lessons</small></span><span class="btn slim">Start</span></button>` : null}
@@ -31563,7 +31610,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       if (!(await askDelete({ title: "Delete “" + B.title + "”?", lines: ["Its pages and cards go too. This can't be undone."], typeName: B.title, keep: false, okLabel: "Delete it" }))) return;
       try { const P = await q(sb.from("lb_pages").select("path").eq("book", B.id)) || [], LL = await q(sb.from("lb_lessons").select("frames").eq("book", B.id)) || [];
         const paths = P.map(p => p.path).concat(...LL.map(l => (l.frames || []).map(f => f.p))).filter(Boolean);
-        for (let i = 0; i < paths.length; i += 100) { try { await sb.storage.from("class").remove(paths.slice(i, i + 100)); } catch (e) {} }
+        for (let i = 0; i < paths.length; i += 100) { try { await lbStore().remove(paths.slice(i, i + 100)); } catch (e) {} }
         await q(sb.from("lb_books").delete().eq("id", B.id)); await lbLoad(); onClose(); } catch (e) { toast(errText(e)); }
     }
     return html`<div class="scrim" onClick=${onClose}><div class="sheet lbsheet" role="dialog" aria-label="Book" onClick=${e => e.stopPropagation()}>
@@ -31580,15 +31627,18 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     const [book, setBook] = useState(() => { try { const b = localStorage.getItem("rc.lbBook"); if (books.some(x => x.id === b)) return b; } catch (e) {} return books[0] && books[0].id; });
     const [rows, setRows] = useState([]), [over, setOver] = useState(false), [busy, setBusy] = useState(""), [title, setTitle] = useState(""), [yt, setYt] = useState("");
     const live = (s.lbLessons || []).filter(l => l.status !== "deleted"), bName = id => (books.find(b => b.id === id) || {}).title || "";
-    // a video you've added before is known by its name and size: never written (or paid for) twice
-    const known = f => live.find(l => l.video && l.video.name === f.name && +l.video.size === f.size) || null;
-    const kindOf = r => !r.old ? "new" : lbWaiting(r.old) ? (r.old.book === book ? "carry" : r.move ? "carry" : "else") : r.old.book === book ? "have" : r.move ? "move" : "else";
+    // a video you've added before is known by its exact size, even if you renamed it: never written (or paid for) twice
+    const known = f => live.find(l => l.video && +l.video.size === f.size && f.size > 0) || null;
+    const kindOf = r => !r.old ? (r.dup && !r.any ? "dup" : "new") : lbWaiting(r.old) ? (r.old.book === book ? "carry" : r.move ? "carry" : "else") : r.old.book === book ? "have" : r.move ? "move" : "else";
     const adding = r => !r.bad && ["new", "carry", "move"].includes(kindOf(r));
     // numbers: the one in the file's name when it's free, else the next free one, in the files' order
     function number(list, bk) {
       const used = new Set(live.filter(l => l.book === bk).map(l => +l.no)), L2 = list.slice().sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true }));
       L2.forEach(r => { r.no = 0; if (r.old && r.old.book === bk) r.no = +r.old.no; });
-      L2.forEach(r => { if (r.no) return; const n = lbNoOf(r.file.name); if (n && !used.has(n)) { r.no = n; used.add(n); } });
+      const written = new Set(used);
+      L2.forEach(r => { r.dup = 0; r.ask = ""; if (r.no || r.bad) return; const n = lbNoOf(r.file.name);
+        if (n && !r.old && written.has(n)) { r.dup = n; if (!r.any) { r.no = n; return; } }
+        if (n && !used.has(n)) { r.no = n; used.add(n); } else r.ask = n ? "Another one is numbered " + n + ": check this number" : "No number in its name: check this number"; });
       let n = Math.max(0, ...used); L2.forEach(r => { if (!r.no) { r.no = ++n; used.add(n); } });
       return L2.sort((a, b) => a.no - b.no);
     }
@@ -31598,7 +31648,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       try {
         const got = await lbUnpack(await list);
         if (!got.length) { setBusy(""); return; }
-        const fresh = got.filter((x, i) => !rows.some(r => r.file.name === x.file.name && r.file.size === x.file.size) && got.findIndex(y => y.file.name === x.file.name && y.file.size === x.file.size) === i)
+        const fresh = got.filter((x, i) => !rows.some(r => r.file.size === x.file.size) && got.findIndex(y => y.file.size === x.file.size) === i)
           .map(x => ({ key: x.file.name + x.file.size, file: x.file, handle: x.handle || null, dir: x.dir || null, secs: 0, bad: false, move: false, old: known(x.file), no: 0 }));
         let done = 0;
         await lbPool(fresh, 3, async r => {
@@ -31618,7 +31668,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       take(Promise.all(hs.map(async h => ({ file: h.file, handle: h.hp ? await h.hp : null }))));
     }
     const set = (key, o) => setRows(R => R.map(r => r.key === key ? Object.assign({}, r, o) : r));
-    const go = rows.filter(adding), pay = go.filter(r => kindOf(r) !== "move"), secs = pay.reduce((a, r) => a + r.secs, 0), one = rows.length === 1 && kindOf(rows[0]) === "new" && !rows[0].bad;
+    const go = rows.filter(adding).sort((a, b) => a.no - b.no), pay = go.filter(r => kindOf(r) !== "move"), secs = pay.reduce((a, r) => a + r.secs, 0), one = rows.length === 1 && kindOf(rows[0]) === "new" && !rows[0].bad;
     async function start() {
       if (!go.length) return toast("Choose your lessons' videos first.");
       if (one && yt && !ytId(yt)) return toast("That YouTube link doesn't look right.");
@@ -31647,9 +31697,10 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       <button class=${"lbpick" + (over ? " over" : "")} disabled=${!!busy} onClick=${() => take(lbPickMany())} onDragOver=${e => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)} onDrop=${drop}><${Ic.film} size=${22}/><span><b>${busy || (rows.length ? "Add more videos" : "Drop all your lesson videos here, or their folder")}</b><small>${rows.length ? "Drop them here, or tap to choose" : "Or tap to choose: hold Ctrl to pick many. They stay on this computer."}</small></span></button>
       <p class="help lbpickalt">If the file window gets stuck, <button class="linkbtn" onClick=${() => take(lbPickMany(true))}>use the simple file window</button>.</p>
       ${rows.length ? html`<div class="lbmlist">${rows.map(r => { const k = kindOf(r); return html`<div class=${"lbmrow" + (adding(r) ? "" : " off")} key=${r.key}>
-          <input class="arin lbmno" type="number" min="1" value=${r.no} disabled=${k === "have" || k === "else" || r.bad} aria-label=${"Lesson number of " + r.file.name} onInput=${e => set(r.key, { no: e.target.value })}/>
-          <span class="lbrm"><b dir="auto">${r.file.name}</b><small class=${r.bad ? "bad" : k === "else" ? "warn" : ""}>${r.bad ? "This video can't be opened. Try an MP4 copy of it." : k === "have" ? "Already in this book" : k === "else" ? "Already in " + bName(r.old.book) + " as lesson " + r.old.no : k === "move" ? "Moves here from " + bName(r.old.book) + ", nothing to pay" : (k === "carry" ? "Carries on from where it stopped · " : "") + lbMMSS(r.secs)}</small></span>
+          <input class="arin lbmno" type="number" min="1" value=${r.no} disabled=${k === "have" || k === "else" || k === "dup" || r.bad} aria-label=${"Lesson number of " + r.file.name} onInput=${e => set(r.key, { no: e.target.value, ask: "" })}/>
+          <span class="lbrm"><b dir="auto">${r.file.name}</b><small class=${r.bad ? "bad" : k === "else" || k === "dup" || (r.ask && k === "new") ? "warn" : ""}>${r.bad ? "This video can't be opened. Try an MP4 copy of it." : k === "have" ? "Already written as lesson " + r.old.no + ": left out" : k === "dup" ? "Lesson " + r.dup + " is already written: left out" : k === "else" ? "Already in " + bName(r.old.book) + " as lesson " + r.old.no : k === "move" ? "Moves here from " + bName(r.old.book) + ", nothing to pay" : (k === "carry" ? "Carries on from where it stopped · " : "") + lbMMSS(r.secs) + (r.ask && k === "new" ? " · " + r.ask : "")}</small></span>
           ${k === "else" || (r.move && r.old) ? html`<button class="btn slim sec" onClick=${() => set(r.key, { move: !r.move })}>${r.move ? "Don't move" : "Move it here"}</button>` : null}
+          ${k === "dup" ? html`<button class="btn slim sec" onClick=${() => setRows(R => number(R.map(x => x.key === r.key ? Object.assign({}, x, { any: true }) : x), book))}>Add it anyway</button>` : null}
           <button class="iconbtn" aria-label=${"Leave out " + r.file.name} onClick=${() => setRows(R => R.filter(x => x.key !== r.key))}><${Ic.x} size=${16}/></button></div>`; })}</div>` : null}
       ${one ? html`<label class="fl"><span>Its name (optional: it's found from the lesson)</span><input class="arin" dir="auto" value=${title} onInput=${e => setTitle(e.target.value)}/></label>
         <label class="fl"><span>Its YouTube link, if it's there too (optional)</span><input class="arin" value=${yt} placeholder="https://youtu.be/…" onInput=${e => setYt(e.target.value)}/></label>` : null}
@@ -31704,7 +31755,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     async function del(r) {
       if (!(await askDelete({ title: "Remove “" + r.name + "”?", lines: ["Its pages leave this book. Chapters already written keep their text."], keep: false, okLabel: "Remove" }))) return;
       const P = await q(sb.from("lb_pages").select("path").eq("resource", r.id)).catch(() => []) || [];
-      for (let i = 0; i < P.length; i += 100) { try { await sb.storage.from("class").remove(P.slice(i, i + 100).map(p => p.path)); } catch (e) {} }
+      for (let i = 0; i < P.length; i += 100) { try { await lbStore().remove(P.slice(i, i + 100).map(p => p.path)); } catch (e) {} }
       await q(sb.from("lb_resources").delete().eq("id", r.id)).catch(e => toast(errText(e))); lbLoad();
     }
     return html`<div class="full sheetpage lbk" role="dialog" aria-label="The book's pages"><div class="fhead"><span class="bktitle"><${Ic.library} size=${22}/><span dir="auto">${B.title}: pages and cards</span></span><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div>
@@ -31715,7 +31766,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         ${RR.map(r => html`<div class="lbcard" key=${r.id}>
           <div class="lbbh"><button class="lbopen" onClick=${() => setOpen(open === r.id ? null : r.id)}><b dir="auto">${r.name}</b><small>${r.kind === "cards" ? "Cards" : r.kind === "pdf" ? "PDF" : "Picture"} · ${r.pages} page${r.pages === 1 ? "" : "s"}${r.status !== "ready" ? " · not all read yet" : ""}</small></button>
             ${r.status !== "ready" && !busy ? html`<button class="btn slim sec" onClick=${() => again(r)}>Read the rest</button>` : null}<button class="iconbtn" aria-label="Remove" onClick=${() => del(r)}><${Ic.trash} size=${18}/></button></div>
-          ${open === r.id ? html`<div class="lbthumbs">${pages.map(p => html`<button key=${p.id} class="lbthumb" onClick=${() => setBig(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><small>${p.printed ? "p. " + p.printed : p.name}</small></button>`)}</div>` : null}
+          ${open === r.id ? html`<div class="lbthumbs">${pages.map(p => html`<button key=${p.id} class="lbthumb" onClick=${() => setBig(p)}><${LbImg} loading="lazy" p=${p.path} alt=""/><small>${p.printed ? "p. " + p.printed : p.name}</small></button>`)}</div>` : null}
         </div>`)}
       </div></div>
       ${big ? html`<${LbPageView} p=${big} onClose=${() => setBig(null)}/>` : null}
@@ -31723,7 +31774,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
   }
   function LbPageView({ p, onClose }) {
     useBack(onClose, true);
-    return html`<div class="scrim lbpagev" onClick=${onClose}><div class="lbpagebox" onClick=${e => e.stopPropagation()}><div class="lbbh"><b dir="auto">${p.label || (p.printed ? "Page " + p.printed : p.name)}</b><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div><img src=${publicUrl(p.path)} alt=${p.about || ""}/>${p.about ? html`<p class="help" dir="auto">${p.about}</p>` : null}</div></div>`;
+    return html`<div class="scrim lbpagev" onClick=${onClose}><div class="lbpagebox" onClick=${e => e.stopPropagation()}><div class="lbbh"><b dir="auto">${p.label || (p.printed ? "Page " + p.printed : p.name)}</b><button class="iconbtn" onClick=${onClose} aria-label="Close"><${Ic.x}/></button></div><${LbImg} p=${p.path} alt=${p.about || ""}/>${p.about ? html`<p class="help" dir="auto">${p.about}</p>` : null}</div></div>`;
   }
   // the teacher, at that moment: from YouTube, or the video on this computer
   // the teacher, at that moment, in a small window you can drag aside while you read and write. From YouTube, or the video on this computer.
@@ -31815,7 +31866,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         const used = new Set(JSON.stringify(ch).match(/F\d+/g) || []), near = [].concat(ch.exercises || [], ch.tables || [], ch.homework || []).map(x => +x.t).filter(x => x >= 0);
         (L2.frames || []).forEach(x => { if (near.some(t0 => x.t >= t0 - 60 && x.t <= t0 + 420)) used.add("F" + x.t); });
         const keep = (L2.frames || []).filter(x => x.p && used.has("F" + x.t)), drop = (L2.frames || []).filter(x => x.p && !used.has("F" + x.t)).map(x => x.p);
-        for (let i = 0; i < drop.length; i += 100) { try { await sb.storage.from("class").remove(drop.slice(i, i + 100)); } catch (er) {} }
+        for (let i = 0; i < drop.length; i += 100) { try { await lbStore().remove(drop.slice(i, i + 100)); } catch (er) {} }
         await lbSave(id, { chapter: ch, frames: keep.length ? keep : L2.frames, title: L.title || ch.title || "" });
         const r = Object.assign({}, L2, { chapter: ch, frames: keep.length ? keep : L2.frames }); setL(r); loadPages(r); toast("Written again."); lbLoad();
       } catch (e) { toast(String((e && e.message) || e)); }
@@ -31885,8 +31936,8 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         ${(S.examples || []).length ? html`<div class="lbexrows">${S.examples.map((x, i) => html`<div class="lbexrow" key=${i}>
           <span class="lben" dir="auto">${edit ? html`<${LbTx} v=${x.en} edit=${edit} onSet=${v => set(["sections", si, "examples", i, "en"], v)}/>` : x.en || ""}</span>
           <span class="lbexar" dir="rtl">${edit ? html`<${LbTx} v=${x.ar} ar=${true} edit=${edit} onSet=${v => set(["sections", si, "examples", i, "ar"], v)}/>` : x.ar}</span></div>`)}</div>` : null}
-        ${(S.pages || []).map((pg, i) => { const p = pages[pg.id]; return p ? html`<button class="lbpref" key=${i} onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><span><b dir="auto">${p.label}</b><small dir="auto">${pg.why || p.about || ""}</small>${pg.t != null && !print ? html`<small>He opens it at ${lbMMSS(pg.t)}</small>` : null}</span></button>` : null; })}
-        ${shots.length ? (print || open[si] ? html`<div class="lbshots">${shots.map(x => html`<figure key=${x.id}>${x.f ? html`<img loading="lazy" src=${publicUrl(x.f.p)} alt="The board" onClick=${() => onPage({ path: x.f.p, label: "The board at " + lbMMSS(x.f.t) })}/>` : null}
+        ${(S.pages || []).map((pg, i) => { const p = pages[pg.id]; return p ? html`<button class="lbpref" key=${i} onClick=${() => onPage(p)}><${LbImg} loading="lazy" p=${p.path} alt=""/><span><b dir="auto">${p.label}</b><small dir="auto">${pg.why || p.about || ""}</small>${pg.t != null && !print ? html`<small>He opens it at ${lbMMSS(pg.t)}</small>` : null}</span></button>` : null; })}
+        ${shots.length ? (print || open[si] ? html`<div class="lbshots">${shots.map(x => html`<figure key=${x.id}>${x.f ? html`<${LbImg} loading="lazy" p=${x.f.p} alt="The board" onClick=${() => onPage({ path: x.f.p, label: "The board at " + lbMMSS(x.f.t) })}/>` : null}
               ${x.b.ar || edit ? html`<figcaption class="lbarab" dir="rtl">${edit ? html`<${LbTx} v=${x.b.ar} ar=${true} edit=${edit} area=${true} onSet=${v => set(["boards", x.id, "ar"], v)}/>` : x.b.ar}</figcaption>` : null}</figure>`)}</div>`
             : html`<button class="lbmore" onClick=${() => setOpen(Object.assign({}, open, { [si]: true }))}>See the board for this part (${shots.length} picture${shots.length === 1 ? "" : "s"}) ›</button>`) : null}
       </section>`; })}
@@ -31946,11 +31997,11 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         return html`<section class="lbexs" key=${ei}>
           <div class="lbsech"><h2 dir="auto">${ei + 1}. <${LbMix} v=${E.title || "Exercise"}/></h2><span class="lbwhere">${E.where ? html`<small dir="auto">${E.where}</small>` : null}${print ? null : html`<${LbTime} t=${E.t} onPlay=${onPlay}/>`}</span></div>
           ${E.instr ? html`<p class="lbinstr" dir="auto"><${LbMix} v=${E.instr}/></p>` : null}
-          ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
+          ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><${LbImg} loading="lazy" p=${p.path} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
           ${!print && pics.length && (!(E.items || []).length || (/match|صل|connect/i.test((E.kind || "") + (E.title || "") + (E.instr || "")) && !(E.items || []).some(it => (it.choices || []).length))) ? html`<button class="btn" disabled=${fill != null} onClick=${() => makeQs(ei)}>${fill === ei ? "Reading the picture…" : "Make the questions from the picture"}</button>` : null}
           <ol class="lbitems">${(E.items || []).map((it, ii) => { const ip = it.pic && lbPicOf(it.pic, fr, pages);
             return html`<li key=${ii} class="lbitem">
-            <div class="lbq">${ip ? html`<img class="lbqpic" loading="lazy" src=${publicUrl(ip.path)} alt="" onClick=${() => onPage(ip)}/>` : null}${edit ? html`<${LbTx} v=${it.q} ar=${lbIsAr(it.q)} edit=${edit} onSet=${v => set(["exercises", ei, "items", ii, "q"], v)}/>` : html`<span dir="auto"><${LbMix} v=${it.q}/></span>`}</div>
+            <div class="lbq">${ip ? html`<${LbImg} class="lbqpic" loading="lazy" p=${ip.path} alt="" onClick=${() => onPage(ip)}/>` : null}${edit ? html`<${LbTx} v=${it.q} ar=${lbIsAr(it.q)} edit=${edit} onSet=${v => set(["exercises", ei, "items", ii, "q"], v)}/>` : html`<span dir="auto"><${LbMix} v=${it.q}/></span>`}</div>
             ${print && (it.choices || []).length ? html`<div class="lbchoices lbarab" dir="rtl">${it.choices.join("   ·   ")}</div>` : null}
             ${print ? html`<div class="lbblank"></div>`
               : edit ? html`<label class="fl"><span>The teacher's answer (leave empty if he didn't give one)</span><input class="arin lbarab" dir="rtl" value=${it.a || ""} onChange=${e => set(["exercises", ei, "items", ii, "a"], e.target.value)}/></label>`
@@ -31984,7 +32035,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
         <div class="lbsech"><h2 dir="auto">${hi + 1}. <${LbMix} v=${h.title || "Homework"}/></h2><span class="lbwhere">${h.where ? html`<small dir="auto">${h.where}</small>` : null}${print ? null : html`<${LbTime} t=${h.t} onPlay=${onPlay}/>`}</span></div>
         ${h.instr ? html`<p class="lbinstr" dir="auto"><${LbMix} v=${h.instr}/></p>` : null}
         ${h.due ? html`<p class="help" dir="auto">Due: ${h.due}</p>` : null}
-        ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><img loading="lazy" src=${publicUrl(p.path)} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
+        ${pics.length ? html`<div class=${"lbexpics n" + Math.min(pics.length, 3)}>${pics.map((p, i) => html`<button key=${i} class="lbexpic" onClick=${() => onPage(p)}><${LbImg} loading="lazy" p=${p.path} alt=""/><small dir="auto">${p.label}</small></button>`)}</div>` : null}
         ${(h.items || []).length ? html`<ol class="lbitems">${h.items.map((it, ii) => { const k = "h" + hi + "." + ii, my = mine(k), key = lbKeyOf(it.a), ok = key && my && lbNorm(my) === lbNorm(key);
           return html`<li key=${ii} class="lbitem"><div class="lbq">${edit ? html`<${LbTx} v=${it.q} ar=${lbIsAr(it.q)} edit=${edit} onSet=${v => onSave(lbPut(ch, ["homework", hi, "items", ii, "q"], v))}/>` : html`<span dir="auto"><${LbMix} v=${it.q}/></span>`}</div>
             ${(it.choices || []).length ? html`<div class="lbchoices lbarab" dir="rtl">${it.choices.join("   ·   ")}</div>` : null}
@@ -32002,6 +32053,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
     const head = [...document.querySelectorAll('link[rel="stylesheet"],style')].map(x => x.outerHTML).join("");
     w.document.open(); w.document.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Homework · Lesson " + L.no + "</title>" + head + "<style>" + LB_PRINT_CSS + "</style></head><body><div id='lbp'></div></body></html>"); w.document.close();
     const noop = () => {}, fr = t => (L.frames || []).find(f => "F" + f.t === t && f.p);
+    try { await lbSign([].concat(Object.values(pages || {}).map(p => p.path), (L.frames || []).map(f => f.p))); } catch (e) {}
     render(html`<div class="lbprint"><div class="lbpbar"><b>Homework · Lesson ${L.no}</b><button class="btn" onClick=${() => w.print()}>Save as PDF</button><small>Choose “Save as PDF” as the printer.</small></div>
       <article class="lbpaper"><${LbHomework} s=${s} L=${L} ch=${ch} W=${W} edit=${false} onSaveW=${noop} onSave=${noop} onPlay=${noop} fr=${fr} pages=${pages || {}} onPage=${noop} print=${true}/></article></div>`, w.document.getElementById("lbp"));
     setTimeout(() => lbPrintReady(w), 300);
@@ -32037,6 +32089,7 @@ button.lbwcard{background:#fff;color:inherit;min-height:84px;justify-content:cen
       const ids = [...new Set((JSON.stringify(LL.map(l => l.chapter)).match(/"(p[a-z0-9]{8,})"/g) || []).map(x => x.replace(/"/g, "")))];
       const P = ids.length ? await q(sb.from("lb_pages").select("id,printed,name,path,about,resource").in("id", ids)) || [] : [];
       const pages = {}; P.forEach(p => { const rr = (s.lbRes || []).find(x => x.id === p.resource); pages[p.id] = Object.assign({ label: (rr ? rr.name + " · " : "") + (p.printed ? "page " + p.printed : p.name) }, p); });
+      await lbSign([].concat(P.map(p => p.path), ...LL.map(l => (l.frames || []).map(f => f.p))));
       const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const head = [...document.querySelectorAll('link[rel="stylesheet"],style')].map(x => x.outerHTML).join("");
       const title = (B.title || "Lesson book") + (only && LL.length === 1 ? " · Lesson " + LL[0].no : "");

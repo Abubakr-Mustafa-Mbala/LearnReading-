@@ -3859,3 +3859,8 @@ $$;
 alter table public.posts add column if not exists quote jsonb;
 alter table public.posts drop constraint if exists posts_quote_ok;
 alter table public.posts add constraint posts_quote_ok check (quote is null or (jsonb_typeof(quote) = 'object' and length(quote::text) < 12000));
+
+-- Lesson books: their pictures are in a private store, for the owner only
+insert into storage.buckets (id, name, public) values ('lessonbooks', 'lessonbooks', false) on conflict (id) do update set public = false;
+drop policy if exists "lesson books owner only" on storage.objects;
+create policy "lesson books owner only" on storage.objects for all to authenticated using (bucket_id = 'lessonbooks' and public.is_owner()) with check (bucket_id = 'lessonbooks' and public.is_owner());
