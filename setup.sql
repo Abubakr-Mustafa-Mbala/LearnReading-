@@ -3868,3 +3868,7 @@ create policy "lesson books owner only" on storage.objects for all to authentica
 -- Lesson books: a book can be put away for now
 alter table public.lb_books add column if not exists hidden boolean not null default false;
 notify pgrst, 'reload schema';
+
+-- Lesson books: the study screen (where you stopped, what you've watched, your notes)
+alter table public.lb_work add column if not exists watch jsonb not null default '{}'::jsonb;
+notify pgrst, 'reload schema';
